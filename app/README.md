@@ -138,3 +138,8 @@ Versión 1.1.68 (Code Name: Mountain):
 Versión 1.1.69 (Code Name: Mountain):
 - Tipografía Google Sans integrada localmente en el paquete IWA (sin dependencias remotas ni errores de CSP).
 - Corrección visual del menú principal: evita que las etiquetas de texto hereden el ancho de icono (`22px`) y añade desplazamiento vertical automático en pantallas bajas.
+
+Versión 1.1.70 (Code Name: Mountain):
+- Nuevos temas animados de alta calidad: Frutiger Aero (Aero Glass, cielo, pradera y burbujas flotantes), Cyberpunk (rejilla synthwave y escaneo neón), Sakura (pétalos cayendo en paralaje) y Magma (obsidiana y brasas ascendentes).
+- Limpieza de temas planos redundantes (Medianoche, Océano, Bosque, Rosa, Grafito y Atardecer) con migración automática a Firefox si estaban seleccionados.
+- Publicación automática de GitHub Release en cada actualización de `main`.

@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.69';
+const APP_VERSION = '1.1.70';
 const APP_CODENAME = 'Mountain';
 const FENDEV_VERSION = '1.2.1';
 const EASTER_EGG_URL = 'fendev://easter-egg';
