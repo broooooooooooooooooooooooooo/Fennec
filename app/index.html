@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#20123a">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/icon.png" type="image/png" sizes="512x512">
+  <link rel="stylesheet" href="/style.css">
+  <title>Fennec</title>
+</head>
+<body data-theme="firefox">
+  <header class="chrome">
+    <div id="auroraBorealisTop" class="aurora-borealis-top" aria-hidden="true">
+      <div class="aurora-sky-stars"></div>
+      <div class="aurora-curtain aurora-curtain-primary"></div>
+      <div class="aurora-curtain aurora-curtain-secondary"></div>
+      <div class="aurora-curtain aurora-curtain-violet"></div>
+      <div class="aurora-curtain-rays"></div>
+      <div class="aurora-glow-top"></div>
+    </div>
+    <div class="tab-strip" id="tabStrip" aria-label="Pestañas"></div>
+    <button id="tabGroupsButton" class="icon-button tab-groups-button" title="Grupos de pestañas" aria-label="Grupos de pestañas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="3" y="13" width="8" height="7" rx="2"/><rect x="13" y="13" width="8" height="7" rx="2"/></svg></button>
+    <button class="new-tab icon-button" id="newTab" title="Nueva pestaña" aria-label="Nueva pestaña"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-8-8h16"/></svg></button>
+  </header>
+  <div id="tabContextMenu" class="tab-context-menu" role="menu" aria-label="Opciones de pestaña" hidden>
+    <button id="tabContextOpen" type="button" role="menuitem" data-tab-action="open">Abrir pestaña</button>
+    <button id="tabContextClose" type="button" role="menuitem" data-tab-action="close">Cerrar pestaña</button>
+    <button id="tabContextToggleGroup" type="button" role="menuitem" data-tab-action="toggleGroup" hidden></button>
+    <div class="tab-context-divider"></div>
+    <p id="tabContextGroupLabel" class="tab-context-label">Añadir a un grupo</p>
+    <div id="tabContextGroupOptions" class="tab-context-group-options"></div>
+    <button id="tabContextRemoveGroup" type="button" role="menuitem" data-tab-action="removeGroup" hidden>Quitar del grupo</button>
+    <div class="tab-context-divider"></div>
+    <p class="tab-context-label">Posición de pestañas</p>
+    <button type="button" role="menuitem" data-tab-position-set="top">Pestañas arriba</button>
+    <button type="button" role="menuitem" data-tab-position-set="bottom">Pestañas abajo</button>
+  </div>
+  <nav class="toolbar" aria-label="Navegación">
+    <button id="back" title="Atrás" aria-label="Atrás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+    <button id="forward" title="Adelante" aria-label="Adelante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+    <button id="reload" title="Recargar" aria-label="Recargar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg></button>
+    <button id="home" title="Inicio" aria-label="Inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 12 3l9 6.5V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v7"/></svg></button>
+    <form id="addressForm" class="address-wrap">
+      <span class="site-lock" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1.5"/></svg></span>
+      <input id="address" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Busca o escribe una dirección">
+      <button class="bookmark" id="bookmark" type="button" title="Guardar marcador" aria-label="Guardar marcador"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+    </form>
+    <button id="extensionsButton" title="Extensiones y complementos" aria-label="Extensiones y complementos" aria-expanded="false" class="toolbar-icon extensions-toolbar-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a2 2 0 1 0 4 0h3a2 2 0 0 1 2 2v3a2 2 0 1 0 0 4v3a2 2 0 0 1-2 2h-3a2 2 0 1 0-4 0H7a2 2 0 0 1-2-2v-3a2 2 0 1 0 0-4V6a2 2 0 0 1 2-2z"/></svg><span id="extensionsBadge" class="extensions-badge" hidden>0</span></button>
+    <button id="menuButton" title="Menú" aria-label="Menú" aria-expanded="false" class="toolbar-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
+  </nav>
+  <div id="extensionsMenu" class="browser-menu extensions-menu" hidden>
+    <div class="extensions-menu-head">
+      <div><b>Extensiones activas</b><small id="extensionsMenuSite">En todas las páginas</small></div>
+      <button id="openCustomizeFromExtensions" type="button" class="text-button">Gestionar</button>
+    </div>
+    <div id="toolbarExtensionsList" class="toolbar-extensions-list"></div>
+  </div>
+  <div id="browserMenu" class="browser-menu" hidden>
+    <button data-menu-action="newtab"><span><svg viewBox="0 0 24 24"><path d="M12 4v16m-8-8h16"/></svg></span>Nueva pestaña <kbd>Ctrl+T</kbd></button>
+    <button data-menu-action="bookmarks"><span><svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>Marcadores</button>
+    <button id="historyMenuItem" data-menu-action="history"><span><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 3"/></svg></span>Historial</button>
+    <button data-menu-action="vault"><span><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>Carpeta cifrada</button>
+    <button data-menu-action="tabGroups"><span><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="3" y="13" width="8" height="7" rx="2"/><rect x="13" y="13" width="8" height="7" rx="2"/></svg></span>Grupos de pestañas</button>
+    <button data-menu-action="googleAccounts"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg></span>Cuentas de Google</button>
+    <button data-menu-action="shortcuts"><span><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></span>Accesos rápidos</button>
+    <button data-menu-action="audio"><span><svg viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>Reproductor de audio</button>
+    <button data-menu-action="customize"><span><svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".8"/><circle cx="17.5" cy="10.5" r=".8"/><circle cx="8.5" cy="7.5" r=".8"/><circle cx="6.5" cy="12.5" r=".8"/><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13 0-.92.75-1.67 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.55C22 6.01 17.5 2 12 2z"/></svg></span>Extensiones y temas</button>
+    <button data-menu-action="settings"><span><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Configuración</button>
+  </div>
+  <main class="stage">
+    <div class="loading-bar" id="loadingBar" hidden><span></span></div>
+    <section class="start-page" id="startPage">
+      <div class="start-layout">
+        <div class="home-main-column">
+          <header class="home-brand-card">
+            <div class="home-brand-copy"><span class="eyebrow">TU ESPACIO, A TU MANERA</span><h1>Fennec</h1><p>Tu punto de partida para explorar la web.</p></div>
+            <span class="home-version" id="homeVersion">Versión</span>
+          </header>
+          <div class="home-search-area">
+            <form id="searchForm" class="search-box">
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span><input id="search" type="search" placeholder="Busca con DuckDuckGo o escribe una dirección" autocomplete="off" aria-label="Buscar o escribir una dirección" aria-controls="searchSuggestions" aria-expanded="false"><kbd>↵</kbd>
+            </form>
+            <div id="searchSuggestions" class="search-suggestions" role="listbox" aria-label="Sugerencias de búsqueda" hidden></div>
+          </div>
+          <section class="shortcuts-section favorites-section" id="favoritesSection" hidden>
+            <div class="section-title"><h2>Favoritos</h2></div>
+            <div class="shortcuts" id="favorites"></div>
+          </section>
+          <section class="shortcuts-section" id="shortcutsSection">
+            <div class="section-title"><h2>Accesos rápidos</h2><button id="editShortcuts">Editar</button></div>
+            <div class="shortcuts" id="shortcuts"></div>
+            <div id="emptyShortcuts" class="empty-shortcuts"><span class="empty-shortcuts-icon" aria-hidden="true">＋</span><div><strong>Tu web, a un toque</strong><p>Añade tus sitios favoritos para tenerlos siempre a mano.</p></div><button type="button" id="addFirstShortcut">Añadir acceso</button></div>
+          </section>
+        </div>
+        <aside class="home-widgets-section" id="homeWidgetsSection">
+          <div class="section-title"><h2>Tu día</h2><button id="editHomePage" type="button">Widgets</button></div>
+          <div class="home-widgets" id="homeWidgets"></div>
+        </aside>
+      </div>
+    </section>
+    <div class="frames" id="frames"></div>
+    <section id="easterEggPage" class="internal-page" data-internal-page="easter-egg" hidden>
+      <div class="easter-card">
+        <p class="eyebrow">FENNEC DEVELOPER MODE</p>
+        <h1>El rincón secreto</h1>
+        <p class="subtitle">Una ballesta de lápices apunta al botón de cerrar.</p>
+        <div class="easter-stage">
+          <svg id="easterIllustration" viewBox="0 0 800 340" role="img" aria-labelledby="easterSvgTitle">
+            <title id="easterSvgTitle">Ballesta fabricada con lápices y una flecha de lápiz</title>
+            <path class="easter-ground" d="M40 303H760"/>
+            <circle class="easter-target-ring" cx="720" cy="46" r="44"/>
+            <circle class="easter-target-ring inner" cx="720" cy="46" r="27"/>
+            <path class="bow-string" d="M106 74Q130 190 106 308"/>
+            <g class="pencil-shaft pencil-blue" transform="translate(156 191) rotate(-113)">
+              <rect class="shaft" x="0" y="-9" width="127" height="18" rx="5"/><path class="wood" d="M127-9 146 0 127 9Z"/><path class="lead" d="m146 0 8-3v6Z"/><rect class="eraser" x="-12" y="-9" width="14" height="18" rx="4"/><path class="metal-band" d="M5-9v18M10-9v18"/>
+            </g>
+            <g class="pencil-shaft pencil-green" transform="translate(156 191) rotate(113)">
+              <rect class="shaft" x="0" y="-9" width="127" height="18" rx="5"/><path class="wood" d="M127-9 146 0 127 9Z"/><path class="lead" d="m146 0 8-3v6Z"/><rect class="eraser" x="-12" y="-9" width="14" height="18" rx="4"/><path class="metal-band" d="M5-9v18M10-9v18"/>
+            </g>
+            <g class="pencil-shaft pencil-yellow" transform="translate(128 190) rotate(-18)">
+              <rect class="shaft" x="0" y="-11" width="212" height="22" rx="6"/><path class="wood" d="m212-11 22 11-22 11Z"/><path class="lead" d="m234 0 8-3v6Z"/><rect class="eraser" x="-13" y="-11" width="16" height="22" rx="5"/><path class="metal-band" d="M6-11v22M12-11v22"/>
+            </g>
+            <g class="pencil-shaft pencil-red" transform="translate(201 192) rotate(77)">
+              <rect class="shaft" x="0" y="-9" width="92" height="18" rx="5"/><path class="wood" d="M92-9 109 0 92 9Z"/><path class="lead" d="m109 0 8-3v6Z"/><rect class="eraser" x="-12" y="-9" width="14" height="18" rx="4"/><path class="metal-band" d="M5-9v18M10-9v18"/>
+            </g>
+            <g id="pencilArrow" class="pencil-shaft pencil-arrow" transform="translate(205 130) rotate(-9)">
+              <rect class="shaft" x="0" y="-7" width="172" height="14" rx="4"/><path class="wood" d="m172-7 17 7-17 7Z"/><path class="lead" d="m189 0 7-2.5v5Z"/><rect class="eraser" x="-10" y="-7" width="12" height="14" rx="4"/><path class="metal-band" d="M4-7v14M8-7v14"/>
+            </g>
+          </svg>
+          <button id="easterCloseTarget" class="easter-close-target" type="button" aria-label="Cerrar Fennec al recibir el impacto">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg><span>Cerrar</span>
+          </button>
+        </div>
+        <p id="easterMessage" class="easter-message" role="status" aria-live="polite">Pulsa «Cerrar» para lanzar el lápiz. Al acertar, Fennec intentará cerrarse.</p>
+        <button id="easterRetry" class="text-button" type="button" hidden>Repetir disparo</button>
+        <small class="easter-address">fendev://easter-egg</small>
+      </div>
+    </section>
+    <section id="chatPage" class="internal-page internal-scroll" data-internal-page="chat" hidden>
+      <div class="internal-document chat-document">
+        <p class="eyebrow">FENDEV · CHAT DIRECTO</p>
+        <h1>Chat de Fennec</h1>
+        <p class="subtitle">Conecta con otras personas y chatea con el nombre que elijas.</p>
+        <div class="chat-bluetooth-note"><b>Acerca de Bluetooth</b><p>Esta IWA no puede anunciar Fennec como un dispositivo Bluetooth ni buscar automáticamente otras instalaciones. Chrome solo deja elegir dispositivos BLE compatibles; no los convierte en usuarios de chat. Para conversar, intercambia los códigos WebRTC de abajo con alguien de tu misma red.</p></div>
+        <label class="chat-name-field">Tu nombre en el chat<input id="chatDisplayName" maxlength="32" autocomplete="nickname" placeholder="Ej. Luna"></label>
+        <div class="chat-pair-grid">
+          <section class="chat-card">
+            <h2>1. Crear invitación</h2>
+            <p>Crea un código y envíaselo a la persona con la que quieras hablar.</p>
+            <button id="createChatInvite" class="primary-button" type="button">Crear código de invitación</button>
+            <textarea id="chatInviteCode" class="chat-code" readonly aria-label="Código de invitación generado" placeholder="El código aparecerá aquí"></textarea>
+            <button id="copyChatInvite" class="secondary-button" type="button">Copiar invitación</button>
+          </section>
+          <section class="chat-card">
+            <h2>2. Aceptar invitación</h2>
+            <p>Pega aquí el código que recibiste. Después devuelve la respuesta a quien lo creó.</p>
+            <textarea id="chatIncomingInvite" class="chat-code" aria-label="Invitación recibida" placeholder="Pega el código de invitación"></textarea>
+            <button id="acceptChatInvite" class="primary-button" type="button">Crear respuesta</button>
+            <textarea id="chatAnswerCode" class="chat-code" readonly aria-label="Respuesta generada" placeholder="La respuesta aparecerá aquí"></textarea>
+            <button id="copyChatAnswer" class="secondary-button" type="button">Copiar respuesta</button>
+          </section>
+        </div>
+        <section class="chat-card chat-answer-card">
+          <h2>3. Completar conexión</h2>
+          <p>Quien creó la invitación pega aquí la respuesta que le devolvieron.</p>
+          <textarea id="chatIncomingAnswer" class="chat-code" aria-label="Respuesta recibida" placeholder="Pega el código de respuesta"></textarea>
+          <button id="completeChatConnection" class="primary-button" type="button">Conectar</button>
+        </section>
+        <section class="chat-card chat-people-card">
+          <h2>Personas conectadas</h2>
+          <div id="chatPeerList" class="chat-peer-list"><p class="chat-empty">Todavía no hay conexiones.</p></div>
+        </section>
+        <section class="chat-card chat-messages-card">
+          <h2>Mensajes</h2>
+          <div id="chatMessages" class="chat-messages" aria-live="polite"><p class="chat-empty">Los mensajes aparecerán aquí.</p></div>
+          <form id="chatComposer" class="chat-composer">
+            <input id="chatMessageInput" maxlength="2000" autocomplete="off" placeholder="Escribe un mensaje" aria-label="Mensaje">
+            <button class="primary-button" type="submit">Enviar</button>
+          </form>
+        </section>
+        <p id="chatStatus" class="chat-status" role="status" aria-live="polite">Los códigos no pasan por servidores de Fennec. Compártelos solo con la persona elegida.</p>
+      </div>
+    </section>
+    <section id="aboutPage" class="internal-page internal-scroll" data-internal-page="about" hidden>
+      <div class="internal-document">
+        <p class="eyebrow">FENDEV · INFORMACIÓN</p>
+        <h1>Acerca de Fennec</h1>
+        <p class="subtitle">Versiones, motor, funciones disponibles y datos importantes.</p>
+        <div id="aboutDetails" class="about-details"></div>
+      </div>
+    </section>
+    <section id="readmePage" class="internal-page internal-scroll" data-internal-page="readme" hidden>
+      <div class="internal-document readme-document">
+        <p class="eyebrow">FENDEV · DOCUMENTACIÓN</p>
+        <h1>README.md</h1>
+        <p id="readmeStatus" class="subtitle" role="status">Cargando documentación…</p>
+        <button id="loadDevGuide" class="secondary-button readme-guide-button" type="button">Ver guía de extensiones y temas (.fcx/.fct)</button>
+        <pre id="readmeText" class="readme-text"></pre>
+      </div>
+    </section>
+    <section id="viewerPage" class="internal-page internal-scroll" data-internal-page="viewer" hidden>
+      <div class="internal-document viewer-document">
+        <p class="eyebrow">FENDEV · ARCHIVOS LOCALES</p>
+        <h1>Visor de archivos</h1>
+        <p class="subtitle">Vista previa de imágenes, SVG, PDF, vídeo, audio y texto sin subir los archivos.</p>
+        <label class="viewer-picker" for="viewerFiles">Seleccionar archivos</label>
+        <input id="viewerFiles" class="viewer-input" type="file" multiple>
+        <div id="viewerDropZone" class="viewer-drop-zone" tabindex="0">Arrastra archivos aquí o pulsa «Seleccionar archivos».</div>
+        <div class="viewer-layout">
+          <aside id="viewerFileList" class="viewer-file-list" aria-label="Archivos seleccionados"></aside>
+          <section id="viewerPreview" class="viewer-preview" aria-live="polite">
+            <p class="viewer-empty">Selecciona o arrastra un archivo para verlo aquí.</p>
+          </section>
+        </div>
+        <p class="viewer-note">El contenido HTML se muestra como texto y no se ejecuta. Los formatos sin vista previa pueden descargarse desde el visor.</p>
+      </div>
+    </section>
+    <section id="audioPage" class="internal-page internal-scroll" data-internal-page="audio" hidden>
+      <div class="internal-document audio-document">
+        <p class="eyebrow">FENDEV · AUDIO LOCAL</p>
+        <h1>Reproductor de audio</h1>
+        <p class="subtitle">Reproduce archivos .ogg, .mp3 y .wav dentro de Fennec.</p>
+        <label class="viewer-picker audio-picker" for="audioFiles">Elegir archivos de audio</label>
+        <input id="audioFiles" class="viewer-input" type="file" accept=".ogg,.mp3,.wav,audio/ogg,audio/mpeg,audio/wav" multiple>
+        <section class="audio-player" aria-label="Controles de reproducción">
+          <div class="audio-track-info"><b id="audioTrackTitle">Ningún archivo seleccionado</b><span id="audioStatus" role="status" aria-live="polite">La reproducción ocurre en esta página y no abre el reproductor externo de ChromeOS.</span></div>
+          <div class="audio-transport">
+            <button id="audioPrevious" class="secondary-button" type="button" aria-label="Pista anterior" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg></button>
+            <button id="audioPlayPause" class="primary-button" type="button" aria-label="Reproducir o pausar" disabled>Reproducir</button>
+            <button id="audioNext" class="secondary-button" type="button" aria-label="Pista siguiente" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg></button>
+          </div>
+          <div class="audio-seek-row"><span id="audioCurrentTime">0:00</span><input id="audioSeek" type="range" min="0" max="1000" value="0" disabled aria-label="Posición de reproducción"><span id="audioDuration">0:00</span></div>
+          <label class="audio-volume">Volumen <input id="audioVolume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volumen"></label>
+        </section>
+        <h2 class="audio-list-title">Lista de reproducción</h2>
+        <div id="audioPlaylist" class="audio-playlist"><p class="empty-bookmarks">Selecciona archivos .ogg, .mp3 o .wav para empezar.</p></div>
+        <p class="viewer-note">El audio se decodifica con Web Audio y se reproduce desde la memoria local de esta pestaña; Fennec no lo envía a ChromeOS como un archivo para abrir.</p>
+      </div>
+    </section>
+    <section id="vaultPage" class="internal-page" data-internal-page="vault" hidden>
+      <div class="internal-document vault-document">
+        <header class="vault-header">
+          <div class="vault-branding">
+            <span class="vault-shield-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/><path d="M12 11a2.5 2.5 0 0 0-2.5 2.5c0 1.05.65 1.95 1.57 2.32L10 18h4l-1.07-2.18c.92-.37 1.57-1.27 1.57-2.32A2.5 2.5 0 0 0 12 11z"/></svg>
+            </span>
+            <div>
+              <p class="eyebrow">FENNEC PRIVACY · ALMACENAMIENTO SEGURO</p>
+              <h1>Carpeta Cifrada de Fennec</h1>
+              <p class="subtitle">Bóveda privada con cifrado AES-GCM (256 bits). Ni ChromeOS, ni Windows, ni macOS pueden ver o acceder a tus archivos fuera de Fennec.</p>
+            </div>
+          </div>
+          <div id="vaultHeaderControls" class="vault-header-controls" hidden>
+            <span class="vault-badge">🔒 Cifrado AES-256 activo</span>
+            <button id="vaultLockBtn" class="secondary-button" type="button">Bloquear carpeta</button>
+            <button id="vaultChangePassBtn" class="secondary-button" type="button">Cambiar contraseña</button>
+          </div>
+        </header>
+
+        <div id="vaultLockedView" class="vault-locked-card">
+          <div class="vault-lock-illustration">
+            <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1.5"/></svg>
+          </div>
+          <div id="vaultSetupBox" hidden>
+            <h2>Configura tu contraseña maestra</h2>
+            <p>Elige una contraseña segura. Esta contraseña generará la clave criptográfica para cifrar tus archivos. Si la olvidas, nadie podrá recuperar el contenido.</p>
+            <form id="vaultSetupForm" class="vault-auth-form">
+              <label>Nueva contraseña <input id="vaultSetupPass" type="password" minlength="4" required placeholder="Contraseña"></label>
+              <label>Confirmar contraseña <input id="vaultSetupPassConfirm" type="password" minlength="4" required placeholder="Repite la contraseña"></label>
+              <button class="primary-button" type="submit">Crear carpeta cifrada</button>
+            </form>
+          </div>
+          <div id="vaultLoginBox">
+            <h2>Carpeta protegida</h2>
+            <p>Introduce tu contraseña para descifrar y visualizar tus archivos en memoria.</p>
+            <form id="vaultLoginForm" class="vault-auth-form">
+              <div class="vault-input-group">
+                <input id="vaultLoginPass" type="password" required placeholder="Contraseña de la carpeta">
+                <button class="primary-button" type="submit">Desbloquear</button>
+              </div>
+              <p id="vaultLoginError" class="vault-error-msg" hidden>Contraseña incorrecta. Inténtalo de nuevo.</p>
+            </form>
+          </div>
+        </div>
+
+        <div id="vaultUnlockedView" hidden>
+          <div class="vault-action-bar">
+            <label class="primary-button vault-upload-btn" for="vaultFileInput">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Cifrar y guardar archivo
+            </label>
+            <input id="vaultFileInput" type="file" multiple hidden>
+            <button id="vaultNewNoteBtn" class="secondary-button" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              Nueva nota secreta
+            </button>
+            <input id="vaultSearchInput" class="vault-search" type="search" placeholder="Buscar en la carpeta cifrada…">
+          </div>
+
+          <div id="vaultItemsContainer" class="vault-items-grid">
+            <p class="empty-bookmarks">Tu carpeta cifrada está vacía. Guarda archivos o crea notas secretas para protegerlos.</p>
+          </div>
+        </div>
+
+        <dialog id="vaultPreviewDialog" class="panel-dialog vault-preview-dialog">
+          <header class="dialog-header">
+            <h2 id="vaultPreviewTitle">Archivo cifrado</h2>
+            <button id="vaultPreviewClose" class="icon-button close" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          </header>
+          <div id="vaultPreviewBody" class="vault-preview-body"></div>
+          <footer class="vault-preview-footer">
+            <button id="vaultPreviewExport" class="primary-button" type="button">Exportar archivo</button>
+          </footer>
+        </dialog>
+
+        <dialog id="vaultNoteDialog" class="panel-dialog vault-note-dialog">
+          <header class="dialog-header">
+            <h2 id="vaultNoteDialogTitle">Nota secreta cifrada</h2>
+            <button id="vaultNoteClose" class="icon-button close" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          </header>
+          <form id="vaultNoteForm" class="vault-note-form">
+            <label>Título <input id="vaultNoteTitle" type="text" required placeholder="Título de la nota"></label>
+            <label>Contenido <textarea id="vaultNoteContent" rows="8" required placeholder="Escribe tu texto o nota secreta…"></textarea></label>
+            <div class="dialog-actions">
+              <button class="secondary-button" type="button" id="vaultNoteCancel">Cancelar</button>
+              <button class="primary-button" type="submit">Guardar y cifrar</button>
+            </div>
+          </form>
+        </dialog>
+
+        <dialog id="vaultChangePassDialog" class="panel-dialog vault-pass-dialog">
+          <header class="dialog-header">
+            <h2>Cambiar contraseña de la carpeta</h2>
+            <button id="vaultChangePassClose" class="icon-button close" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          </header>
+          <form id="vaultChangePassForm" class="vault-pass-form">
+            <label>Contraseña actual <input id="vaultCurrentPass" type="password" required></label>
+            <label>Nueva contraseña <input id="vaultNewPass" type="password" minlength="4" required></label>
+            <label>Confirmar nueva contraseña <input id="vaultNewPassConfirm" type="password" minlength="4" required></label>
+            <div class="dialog-actions">
+              <button class="secondary-button" type="button" id="vaultChangePassCancel">Cancelar</button>
+              <button class="primary-button" type="submit">Actualizar contraseña</button>
+            </div>
+          </form>
+        </dialog>
+      </div>
+    </section>
+  </main>
+  <section class="blocked-page" id="blockedPage" hidden>
+    <div class="blocked-card">
+      <span class="blocked-mark">!</span>
+      <p class="eyebrow">NO SE PUDO CARGAR</p>
+      <h2>Esta página no está disponible aquí.</h2>
+      <p id="blockedMessage">El sitio o la red rechazó la navegación integrada.</p>
+      <code id="blockedUrl"></code>
+      <div class="blocked-actions">
+        <button id="retryPage" class="primary-button">Intentar de nuevo</button>
+        <button id="openInChrome" class="secondary-button">Abrir en Chrome</button>
+        <button id="copyBlockedUrl" class="secondary-button">Copiar dirección</button>
+        <button id="blockedHome" class="secondary-button">Volver al inicio</button>
+      </div>
+      <small>Fennec usa Chromium y respeta las restricciones de ChromeOS y de la red. No puede saltarse un bloqueo aplicado al dispositivo o a la conexión.</small>
+    </div>
+  </section>
+  <dialog id="tabGroupsDialog" class="panel-dialog tab-groups-dialog">
+    <div class="dialog-head"><div><span class="eyebrow">ORGANIZACIÓN</span><h2>Grupos de pestañas</h2></div><button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <p class="dialog-copy">Agrupa, pliega y despliega pestañas. Las pestañas nuevas se añaden al grupo de la pestaña actual.</p>
+    <section class="tab-group-current">
+      <label for="tabGroupAssignment">Grupo de la pestaña actual</label>
+      <div class="tab-group-assignment"><select id="tabGroupAssignment"></select><button id="assignTabGroup" class="primary-button" type="button">Aplicar</button></div>
+    </section>
+    <form id="tabGroupForm" class="tab-group-form">
+      <label for="tabGroupName">Crear grupo</label>
+      <div class="tab-group-create"><input id="tabGroupName" maxlength="28" required placeholder="Ej. Trabajo"><select id="tabGroupColor" aria-label="Color del grupo"><option value="#ff7139">Coral</option><option value="#64b5f6">Azul</option><option value="#8bd5c6">Verde</option><option value="#bd93fa">Violeta</option><option value="#ffd166">Amarillo</option><option value="#f28ab2">Rosa</option></select><button class="primary-button" type="submit">Crear</button></div>
+    </form>
+    <div id="tabGroupList" class="tab-group-list"></div>
+  </dialog>
+  <dialog id="customizeDialog" class="panel-dialog">
+    <div class="dialog-head"><div><span class="eyebrow">APARIENCIA Y FUNCIONES</span><h2>Extensiones y temas</h2></div><button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <p class="dialog-copy">Cambia el aspecto y activa funciones integradas en las páginas.</p>
+    <h3>Temas</h3>
+    <div id="themeGrid" class="theme-grid">
+      <button data-theme-choice="firefox" class="theme-card"><span class="swatch swatch-firefox"></span><b>Firefox</b><small>Violeta y coral</small></button>
+      <button data-theme-choice="midnight" class="theme-card"><span class="swatch swatch-midnight"></span><b>Medianoche</b><small>Azul profundo</small></button>
+      <button data-theme-choice="space" class="theme-card"><span class="swatch swatch-space"></span><b>Espacio</b><small>Cosmos animado</small></button>
+      <button data-theme-choice="aurora" class="theme-card"><span class="swatch swatch-aurora"></span><b>Aurora</b><small>Aurora boreal animada</small></button>
+      <button data-theme-choice="light" class="theme-card"><span class="swatch swatch-light"></span><b>Claro</b><small>Lavanda suave</small></button>
+      <button data-theme-choice="ocean" class="theme-card"><span class="swatch swatch-ocean"></span><b>Océano</b><small>Turquesa y azul</small></button>
+      <button data-theme-choice="forest" class="theme-card"><span class="swatch swatch-forest"></span><b>Bosque</b><small>Verde y pino</small></button>
+      <button data-theme-choice="rose" class="theme-card"><span class="swatch swatch-rose"></span><b>Rosa</b><small>Ciruela y coral</small></button>
+      <button data-theme-choice="graphite" class="theme-card"><span class="swatch swatch-graphite"></span><b>Grafito</b><small>Gris y lima</small></button>
+      <button data-theme-choice="sunset" class="theme-card"><span class="swatch swatch-sunset"></span><b>Atardecer</b><small>Ámbar y violeta</small></button>
+      <button data-theme-choice="rainbow" class="theme-card"><span class="swatch swatch-rainbow"></span><b>Arcoíris</b><small>Espectro dinámico y mini arcoíris</small></button>
+      <button data-theme-choice="automatic" class="theme-card"><span class="swatch swatch-automatic"></span><b>Automático</b><small>Adaptativo a la página</small></button>
+      <label class="theme-card custom-theme"><span class="swatch custom-swatch">＋</span><b>Tu color</b><small>Elige un acento</small><input id="accentPicker" type="color" value="#ff7139" aria-label="Elige color de acento"></label>
+    </div>
+    <h3>Ratón y animación</h3>
+    <label class="setting-select">Estilo del cursor
+      <select id="cursorPreset"><option value="arrow">Flecha Fennec / Espacio (predeterminado) · borde blanco e interior negro</option><option value="nova">Nova estelar · borde blanco e interior negro</option><option value="tennis-ball">Tennis Ball · rebota al cargar</option><option value="fennec">Zorro Fennec · pulso al cargar</option><option value="default">Puntero estándar del sistema (ChromeOS)</option></select>
+    </label>
+    <h3>Disposición y pestañas</h3>
+    <label class="setting-select">Posición de pestañas y barras
+      <select id="tabsPosition"><option value="top">Arriba (predeterminado)</option><option value="bottom">Abajo (estilo inferior)</option></select>
+    </label>
+    <p class="panel-footnote">Puedes colocar las pestañas arriba o abajo según tus preferencias de navegación.</p>
+    <p class="panel-footnote">Los cursores personalizados se muestran dentro de Fennec. Tennis Ball usa una imagen PNG local con animación; el navegador del sistema conserva el cursor predeterminado.</p>
+    <h3 class="addons-heading">Funciones integradas <span>4</span></h3>
+    <div class="addon-list">
+      <label class="addon-row"><span class="addon-symbol reader"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10M4 20h8"/></svg></span><span class="addon-info"><b>Lectura cómoda</b><small>Mejora el ancho y la letra de los artículos</small></span><input type="checkbox" data-addon="reader"><i class="switch"></i></label>
+      <label class="addon-row"><span class="addon-symbol warm"><svg viewBox="0 0 24 24"><path d="M20.5 15.5A9 9 0 0 1 8.5 3.5 9 9 0 1 0 20.5 15.5Z"/></svg></span><span class="addon-info"><b>Tono nocturno</b><small>Aplica colores oscuros a la página actual</small></span><input type="checkbox" data-addon="night"><i class="switch"></i></label>
+      <label class="addon-row"><span class="addon-symbol clean"><svg viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3ZM19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16Z"/></svg></span><span class="addon-info"><b>Lectura sin distracciones</b><small>Reduce banners y elementos laterales</small></span><input type="checkbox" data-addon="clean"><i class="switch"></i></label>
+      <label class="addon-row"><span class="addon-symbol warm"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></span><span class="addon-info"><b>Bloquear imágenes y vídeos</b><small>Oculta imágenes, vídeos y fondos de las páginas</small></span><input type="checkbox" data-addon="images"><i class="switch"></i></label>
+    </div>
+    <h3>Paquetes de Fennec</h3>
+    <p class="dialog-copy package-copy">Importa o arrastra aquí temas `.fct` y extensiones `.fcx`. Se aplican al instante sin recargar la pestaña.</p>
+    <label class="package-picker" for="fennecPackageFiles">Importar archivos .fct o .fcx</label>
+    <input id="fennecPackageFiles" class="viewer-input" type="file" multiple accept=".fct,.fcx,.json,application/json,text/plain">
+    <p class="package-samples">Ejemplos incluidos (pulsa para activar o restaurar): <a href="/examples/aurora.fct" data-install-sample="/examples/aurora.fct">tema Aurora (.fct)</a>, <a href="/examples/espacio.fct" data-install-sample="/examples/espacio.fct">tema Espacio (.fct)</a>, <a href="/examples/oculta-anuncios.fcx" data-install-sample="/examples/oculta-anuncios.fcx">bloqueador visual (.fcx)</a> y <a href="/examples/resumen-local.fcx" data-install-sample="/examples/resumen-local.fcx">resumidor local (.fcx)</a>.</p>
+    <div id="userPackageList" class="user-package-list"></div>
+    <p id="emptyUserPackages" class="empty-user-packages">Todavía no has importado paquetes.</p>
+    <h3>Extensión compañera de Chrome</h3>
+    <p class="dialog-copy extension-copy">Fennec no instala archivos .crx. Una extensión de Chrome instalada puede intercambiar mensajes con esta app si autoriza su origen IWA; el puente no inyecta la extensión en las páginas.</p>
+    <label class="setting-select extension-id-label">ID de la extensión compañera
+      <input id="companionExtensionId" maxlength="32" spellcheck="false" autocomplete="off" placeholder="32 letras de la a a la p">
+    </label>
+    <div class="extension-actions"><button id="testCompanionExtension" class="secondary-button" type="button">Probar conexión</button><button id="openExtensionStore" class="secondary-button" type="button">Chrome Web Store</button></div>
+    <p id="companionStatus" class="companion-status" role="status" aria-live="polite">Sin extensión compañera configurada.</p>
+    <p class="extension-origin">Autoriza este origen en <code>externally_connectable.matches</code>: <code id="iwaOrigin"></code>. Fennec envía <code>fennec:hello</code>; la extensión debe responder <code>{ "ok": true }</code>.</p>
+    <p class="panel-footnote">Firefox Add-ons en formato .xpi tampoco se instalan en Fennec. La extensión compañera debe instalarse y configurarse por separado en ChromeOS.</p>
+  </dialog>
+  <dialog id="extensionActionDialog" class="panel-dialog extension-action-dialog">
+    <div class="dialog-head"><div><span class="eyebrow">EXTENSIÓN FCX</span><h2 id="extensionActionTitle">Resumen local</h2></div><button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <p id="extensionActionStatus" class="dialog-copy">Resumen extractivo generado en este dispositivo.</p>
+    <pre id="extensionActionText" class="extension-action-text"></pre>
+    <div class="extension-action-footer"><button id="copyExtensionActionText" class="secondary-button" type="button">Copiar texto</button></div>
+  </dialog>
+  <dialog id="settingsDialog" class="panel-dialog settings-dialog">
+    <div class="dialog-head"><div><span class="eyebrow">PREFERENCIAS</span><h2>Configuración</h2></div><button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <p class="dialog-copy">Configura la búsqueda, el contenido de las páginas y la privacidad.</p>
+    <h3 id="homeAppearanceHeading">Página de inicio</h3>
+    <div class="home-appearance-settings">
+      <label class="home-background-color">Color de fondo<input id="homeBackgroundColor" type="color" value="#171321" aria-label="Color de fondo de inicio"></label>
+      <label class="home-background-picker" for="homeBackgroundFile">Elegir imagen de fondo</label>
+      <input id="homeBackgroundFile" class="viewer-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+      <button id="clearHomeBackground" class="secondary-button" type="button">Quitar imagen</button>
+    </div>
+    <p class="panel-footnote">La imagen se guarda en este dispositivo. Se admiten PNG, JPG, WebP y GIF de hasta 6 MB.</p>
+    <div class="settings-list home-widget-settings">
+      <label class="addon-row"><span class="addon-symbol reader"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 6 12 12 16 14"/></svg></span><span class="addon-info"><b>Reloj y fecha</b><small>Muestra la hora local en el inicio</small></span><input type="checkbox" id="homeClockEnabled"><i class="switch"></i></label>
+      <label class="addon-row"><span class="addon-symbol clean"><svg viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></span><span class="addon-info"><b>Tiempo</b><small>Temperatura actual de tu ciudad</small></span><input type="checkbox" id="homeWeatherEnabled"><i class="switch"></i></label>
+      <label class="addon-row"><span class="addon-symbol warm"><svg viewBox="0 0 24 24"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/></svg></span><span class="addon-info"><b>Noticias</b><small>Últimas noticias de un canal RSS</small></span><input type="checkbox" id="homeNewsEnabled"><i class="switch"></i></label>
+    </div>
+    <label class="setting-select">Ciudad para el tiempo<input id="homeWeatherCity" maxlength="80" placeholder="Ej. Madrid, España"></label>
+    <label class="setting-select">Canal RSS de noticias<input id="homeNewsFeed" type="url" maxlength="500" placeholder="https://.../rss"></label>
+    <p class="panel-footnote">El tiempo usa Open-Meteo. Para las noticias, Fennec envía la dirección del canal al servicio RSS2JSON para convertir el feed. Puedes cambiarla o desactivar esos widgets.</p>
+    <h3>Buscador</h3>
+    <label class="setting-select">Buscador predeterminado
+      <select id="searchEngine"><option value="duckduckgo">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option></select>
+    </label>
+    <h3>Contenido</h3>
+    <label class="setting-select">Zoom predeterminado de páginas
+      <select id="pageZoom"><option value="75">75%</option><option value="90">90%</option><option value="100">100%</option><option value="110">110%</option><option value="125">125%</option><option value="150">150%</option></select>
+    </label>
+    <label class="setting-select">Posición de pestañas y controles
+      <select id="tabsPositionSettings"><option value="top">Arriba (predeterminado)</option><option value="bottom">Abajo (estilo inferior)</option></select>
+    </label>
+    <div class="settings-list">
+      <label class="addon-row"><span class="addon-symbol warm"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8l8 8M16 8l-8 8"/></svg></span><span class="addon-info"><b>Bloquear ventanas emergentes</b><small>Evita que las páginas abran ventanas y pestañas emergentes</small></span><input type="checkbox" id="blockPopups"><i class="switch"></i></label>
+      <label class="addon-row"><span class="addon-symbol clean"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></span><span class="addon-info"><b>Vista compacta</b><small>Reduce el tamaño de las tarjetas de inicio</small></span><input type="checkbox" id="compactMode"><i class="switch"></i></label>
+      <label class="addon-row"><span class="addon-symbol reader"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M7 8h3M7 12h3M7 16h3"/></svg></span><span class="addon-info"><b>Reducir animaciones</b><small>Minimiza transiciones y movimiento de la interfaz</small></span><input type="checkbox" id="reduceMotion"><i class="switch"></i></label>
+      <label class="addon-row"><span class="addon-symbol reader"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg></span><span class="addon-info"><b>Restaurar pestañas al iniciar</b><small>Reabre las páginas de la última sesión</small></span><input type="checkbox" id="restoreSession"><i class="switch"></i></label>
+      <label class="addon-row"><span class="addon-symbol clean"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16M8 3v4m8 3v4m-5 3v4"/></svg></span><span class="addon-info"><b>Mostrar inicio al arrancar</b><small>Abre la página de inicio junto a las pestañas restauradas</small></span><input type="checkbox" id="showHomeAtStartup"><i class="switch"></i></label>
+      <label class="addon-row"><span class="addon-symbol warm"><svg viewBox="0 0 24 24"><path d="M10 4H4v6M4 4l8 8M14 4h6v6M20 4l-8 8M10 20H4v-6m0 6 8-8m2 8h6v-6m0 6-8-8"/></svg></span><span class="addon-info"><b>Buscar en pestaña nueva</b><small>Abre las búsquedas de la barra y del inicio aparte</small></span><input type="checkbox" id="searchInNewTab"><i class="switch"></i></label>
+    </div>
+    <h3>Protección web</h3>
+    <div class="settings-list">
+      <label class="addon-row"><span class="addon-symbol clean"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg></span><span class="addon-info"><b>Bloquear anuncios</b><small>Impide solicitudes a dominios publicitarios conocidos</small></span><input type="checkbox" id="blockAds"><i class="switch"></i></label>
+      <label class="addon-row"><span class="addon-symbol reader"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="12" r="3"/><path d="M12 8v1M12 15v1"/></svg></span><span class="addon-info"><b>Bloquear rastreadores</b><small>Impide solicitudes a servicios conocidos de analítica y seguimiento</small></span><input type="checkbox" id="blockTrackers"><i class="switch"></i></label>
+    </div>
+    <p class="panel-footnote">El bloqueo usa una lista integrada de dominios y depende de la API Controlled Frame disponible en tu ChromeOS. No sustituye listas completas como EasyList.</p>
+    <h3>Permisos por sitio</h3>
+    <p class="dialog-copy">Cuando una página solicite ubicación, cámara, micrófono u otro permiso compatible, Fennec te preguntará. Las decisiones guardadas se pueden cambiar aquí.</p>
+    <div id="sitePermissionList" class="site-permission-list"></div>
+    <p id="emptySitePermissions" class="empty-site-permissions">Aún no hay permisos guardados. Puedes elegir «recordar» al responder a una solicitud.</p>
+    <button id="clearSitePermissions" class="secondary-button clear-site-permissions" type="button">Borrar decisiones guardadas</button>
+    <h3>Privacidad</h3>
+    <p class="dialog-copy privacy-copy">Borra el historial y los datos de sesión guardados por las páginas en Fennec. Puede cerrar tu sesión en algunos sitios.</p>
+    <button id="clearBrowsingData" class="danger-button" type="button">Borrar datos de navegación</button>
+    <div class="app-version">Versión actual: <span id="appVersion"></span></div>
+  </dialog>
+  <dialog id="permissionPromptDialog" class="panel-dialog permission-prompt-dialog" aria-labelledby="permissionPromptTitle">
+    <div class="dialog-head"><div><span class="eyebrow">SOLICITUD DE PERMISO</span><h2 id="permissionPromptTitle">¿Permitir este permiso?</h2></div><button id="permissionPromptDismiss" class="close" type="button" aria-label="Bloquear y cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="permission-request-site"><span class="permission-site-icon" aria-hidden="true">!</span><div><strong id="permissionPromptSite"></strong><small id="permissionPromptOrigin"></small></div></div>
+    <p class="permission-request-copy">Esta página solicita acceso a <strong id="permissionPromptName"></strong>.</p>
+    <div class="permission-prompt-actions">
+      <button class="secondary-button" type="button" data-permission-answer="deny">Bloquear</button>
+      <button class="secondary-button permission-remember" type="button" data-permission-answer="deny" data-remember-permission>Bloquear y recordar</button>
+      <button class="secondary-button permission-remember" type="button" data-permission-answer="allow" data-remember-permission>Permitir y recordar</button>
+      <button class="primary-button" type="button" data-permission-answer="allow">Permitir esta vez</button>
+    </div>
+    <p class="panel-footnote">La decisión solo se aplica a este sitio dentro de Fennec; no cambia los permisos del sitio en Chrome.</p>
+  </dialog>
+  <dialog id="bookmarksDialog" class="panel-dialog bookmarks-dialog">
+    <div class="dialog-head"><div><span class="eyebrow">BIBLIOTECA</span><h2>Marcadores</h2></div><button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div id="bookmarkList" class="bookmark-list"></div>
+    <p id="emptyBookmarks" class="empty-bookmarks">Todavía no has guardado marcadores.</p>
+  </dialog>
+  <dialog id="shortcutsDialog" class="panel-dialog shortcuts-dialog">
+    <div class="dialog-head"><div><span class="eyebrow">PÁGINA NUEVA</span><h2>Accesos rápidos</h2></div><button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <p class="dialog-copy">Añade y elimina enlaces. Pulsa una tarjeta para abrirla.</p>
+    <form id="shortcutForm" class="shortcut-form">
+      <label>Nombre<input id="shortcutName" required maxlength="28" placeholder="Ej. Noticias"></label>
+      <label>Dirección<input id="shortcutUrl" required inputmode="url" placeholder="https://ejemplo.com"></label>
+      <button class="primary-button" type="submit">Añadir acceso</button>
+    </form>
+    <div id="shortcutManagerList" class="shortcut-manager-list"></div>
+  </dialog>
+  <dialog id="historyDialog" class="panel-dialog history-dialog">
+    <div class="dialog-head"><div><span class="eyebrow">BIBLIOTECA</span><h2>Historial</h2></div><button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="history-toolbar"><p class="dialog-copy">Páginas visitadas recientemente.</p><button id="clearHistory" class="text-button">Borrar historial</button></div>
+    <div id="historyList" class="history-list"></div>
+    <p id="emptyHistory" class="empty-bookmarks">Todavía no hay páginas en el historial.</p>
+  </dialog>
+  <dialog id="googleAccountsDialog" class="panel-dialog google-accounts-dialog">
+    <div class="dialog-head"><div><span class="eyebrow">CUENTA</span><h2>Cuentas de Google</h2></div><button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <p class="dialog-copy">Elige qué quieres hacer. Las páginas se abrirán en una pestaña de Fennec.</p>
+    <div class="google-account-actions">
+      <button class="google-account-action" data-google-url="https://accounts.google.com/"><span><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg></span><b>Iniciar sesión</b><small>Accede a una cuenta existente</small></button>
+      <button class="google-account-action" data-google-url="https://accounts.google.com/signup"><span><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg></span><b>Crear cuenta</b><small>Registra una cuenta nueva</small></button>
+      <button class="google-account-action" data-google-url="https://accounts.google.com/AccountChooser?continue=https%3A%2F%2Fmyaccount.google.com%2F"><span><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><b>Añadir o elegir cuenta</b><small>Selecciona otra cuenta o añade una</small></button>
+      <button class="google-account-action" data-google-url="https://myaccount.google.com/"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg></span><b>Administrar cuenta</b><small>Edita los datos y la seguridad</small></button>
+    </div>
+    <p class="panel-footnote">Google puede limitar el inicio de sesión dentro de navegadores integrados. Las cuentas de Chrome y las de Fennec tienen sesiones separadas.</p>
+  </dialog>
+    <p class="panel-footnote">Google puede limitar el inicio de sesión dentro de navegadores integrados. Las cuentas de Chrome y las de Fennec tienen sesiones separadas.</p>
+  </dialog>
+  <div id="auroraPointerLight" class="aurora-pointer-light" aria-hidden="true"></div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>

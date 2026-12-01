@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">Fennec</title>
+  <desc id="desc">Emblema sencillo de un zorro color cobre sobre fondo ciruela.</desc>
+  <defs>
+    <linearGradient id="fur" x1="25" y1="20" x2="101" y2="108" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff9b45"/>
+      <stop offset="1" stop-color="#ed623d"/>
+    </linearGradient>
+    <linearGradient id="muzzle" x1="45" y1="55" x2="82" y2="101" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff2df"/>
+      <stop offset="1" stop-color="#efdbc5"/>
+    </linearGradient>
+    <clipPath id="badge"><circle cx="64" cy="64" r="61"/></clipPath>
+  </defs>
+  <g clip-path="url(#badge)">
+    <circle cx="64" cy="64" r="61" fill="#21182e"/>
+    <circle cx="64" cy="64" r="52" fill="#2b2039"/>
+    <path class="fox-ear fox-ear-left" fill="#b94638" d="m30 55-7-29 29 18z"/>
+    <path class="fox-ear fox-ear-right" fill="#b94638" d="m98 55 7-29-29 18z"/>
+    <path fill="url(#fur)" d="M25 24c11 5 22 11 30 19 6-2 12-2 18 0 8-8 19-14 30-19l-6 34c5 8 7 16 5 25-4 18-19 31-38 43-19-12-34-25-38-43-2-9 0-17 5-25l-6-34Z"/>
+    <path fill="#a94a39" opacity=".78" d="m34 36 16 11-14 12-2-23Zm60 0L78 47l14 12 2-23Z"/>
+    <path class="fox-glint fox-glint-left" fill="#ffe3ab" d="M23 75l1.7 4.8 4.8 1.7-4.8 1.7-1.7 4.8-1.7-4.8-4.8-1.7 4.8-1.7 1.7-4.8Z"/>
+    <path class="fox-glint fox-glint-right" fill="#ffe3ab" d="m105 59 1.2 3.5 3.5 1.2-3.5 1.2-1.2 3.5-1.2-3.5-3.5-1.2 3.5-1.2 1.2-3.5Z"/>
+    <path class="fox-mask" fill="url(#muzzle)" d="M35 63c7-8 17-10 27-2l2 5 2-5c10-8 20-6 27 2-3 18-13 31-29 42-16-11-26-24-29-42Z"/>
+    <path class="fox-eye fox-eye-left" fill="#302436" d="M42 63c5-4 11-4 16 0-4 5-11 6-16 0Z"/>
+    <path class="fox-eye fox-eye-right" fill="#302436" d="M70 63c5-4 11-4 16 0-5 6-12 5-16 0Z"/>
+    <path fill="#302436" d="m57 82 7-4 7 4-7 6-7-6Z"/>
+    <path fill="none" stroke="#9b665a" stroke-linecap="round" stroke-width="1.7" d="M64 88v3m-7 1-6 2m21-2 6 2"/>
+  </g>
+  <style>
+    .fox-eye{transform-box:fill-box;transform-origin:center;animation:blink 6s ease-in-out infinite}
+    .fox-eye-right{animation-delay:.1s}
+    .fox-ear-right{transform-box:fill-box;transform-origin:top right;animation:ear-flick 7s ease-in-out infinite}
+    .fox-glint{transform-box:fill-box;transform-origin:center;animation:glint 4s ease-in-out infinite}
+    .fox-glint-right{animation-delay:1.3s}
+    @keyframes blink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.12)}}
+    @keyframes ear-flick{0%,82%,88%,100%{transform:rotate(0)}85%{transform:rotate(7deg)}}
+    @keyframes glint{0%,72%,100%{opacity:.25;transform:scale(.72) rotate(0)}82%{opacity:1;transform:scale(1.12) rotate(35deg)}}
+    @media(prefers-reduced-motion:reduce){.fox-eye,.fox-ear-right,.fox-glint{animation:none}}
+  </style>
+</svg>

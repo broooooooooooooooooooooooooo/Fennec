@@ -1,0 +1,19 @@
+{
+  "format": "fennec-theme",
+  "version": 1,
+  "id": "espacio",
+  "name": "Espacio Profundo",
+  "description": "Cosmos oscuro con nebulosa violeta y cian",
+  "colors": {
+    "accent": "#B57CFF",
+    "page": "#050713",
+    "surface": "#0C0F24",
+    "surface2": "#171E42",
+    "line": "#283466",
+    "text": "#EDF2FF",
+    "muted": "#9AA8D6",
+    "selected": "#0B0F24",
+    "tab": "#101530",
+    "shield": "#00B4D8"
+  }
+}

@@ -1,0 +1,130 @@
+# Fennec — navegador IWA inspirado en Firefox
+
+Esta aplicación instala como IWA (Isolated Web App) en ChromeOS compatible. Incluye pestañas, marcadores, accesos rápidos editables, temas, complementos propios, menú y atajos de teclado. Es un prototipo independiente; Mozilla no lo publica ni lo mantiene.
+
+Incluye bloqueo básico de anuncios y rastreadores mediante solicitudes a dominios conocidos, con controles separados en **Configuración → Protección web**. El bloqueo de red requiere la API WebRequest de Controlled Frame de la versión de ChromeOS instalada y usa una lista integrada acotada; no sustituye EasyList/EasyPrivacy. Las páginas pueden solicitar pantalla completa y bloqueo del puntero cuando el sistema lo permite.
+
+Compilación 1.1.27: añade `fendev://chat` y los paquetes locales `.fct` para temas y `.fcx` para extensiones declarativas. La configuración básica sigue disponible desde el menú de Fennec. Las extensiones admiten ocultar selectores de página y crear resúmenes extractivos locales.
+
+Compilación 1.1.28: acepta las solicitudes de descarga del contenido integrado y muestra un aviso para localizar los archivos descargados en ChromeOS.
+
+Compilación 1.1.29: abre las solicitudes de ventanas nuevas como pestañas, incluidas las ventanas `about:blank` que algunos inicios de sesión usan antes de redirigir. El ajuste para bloquear ventanas emergentes sigue disponible.
+
+Compilación 1.1.30: muestra los popups de inicio de sesión en un frame flotante con la partición persistente compartida de la página de origen.
+
+Compilación 1.1.31: añade los temas Rainbow, con animación lenta en reposo y rápida durante cargas, y Automatic, que adapta la barra y los paneles al fondo de la página activa.
+
+Compilación 1.1.36: acepta `.fcx` compactos con nombre, selectores CSS, resumen local y dominios opcionales; los paquetes largos existentes siguen siendo compatibles. La guía está en `app/READMEIFDEV.md`.
+
+Versión 1.1.46: corrige la apertura de Configuración con la gestión de permisos por sitio.
+
+Versión 1.1.47: ensancha el encabezado del grupo de pestañas al pasar el cursor y vuelve a su tamaño al salir, con soporte de teclado y de reducción de movimiento.
+
+Los grupos se administran desde el botón de grupos o el menú contextual; las pestañas nuevas empiezan sin grupo, puedes quitarlas de uno y conservarán su pertenencia al restaurar la sesión. Haz clic derecho en una pestaña para abrirla, cerrarla, plegar su grupo, añadirla a otro grupo o quitarla del grupo actual. Arrastra una pestaña sobre otra para reordenarla o cambiarla de grupo; arrástrala al encabezado de un grupo para añadirla.
+
+## Páginas internas
+
+- `fendev://about` muestra las versiones de Fennec y Fendev, la versión de Chromium expuesta por el sistema, disponibilidad de Controlled Frame, la configuración disponible, origen IWA, partición de datos, compatibilidad de extensiones y formatos del visor.
+- `fendev://chat` conecta personas mediante invitaciones WebRTC que se intercambian copiando y pegando códigos. Puedes elegir tu nombre y añadir varios participantes. La app no puede anunciarse por Bluetooth ni descubrir otras instalaciones de Fennec automáticamente; las conexiones directas necesitan que la red permita WebRTC.
+- `fendev://README` presenta el contenido completo de este archivo dentro de Fennec.
+- Desde `fendev://README` puedes abrir `READMEIFDEV.md`, la guía para crear paquetes `.fct` y `.fcx`.
+- `fendev://viewer` permite abrir varios archivos locales y previsualizar imágenes, SVG, PDF, vídeo, audio y texto. HTML y otros formatos de texto se muestran como texto sin ejecutar. Los formatos sin visor integrado se pueden descargar.
+- `fendev://audio` reproduce archivos locales `.ogg`, `.mp3` y `.wav` con Web Audio dentro de Fennec. No usa un elemento multimedia HTML ni envía el archivo al reproductor de ChromeOS. La compatibilidad de los códecs depende del dispositivo y los archivos grandes necesitan memoria para decodificarse.
+- Las descargas iniciadas desde una página integrada se autorizan en Controlled Frame y se guardan mediante el gestor de descargas de ChromeOS, normalmente en **Descargas**. Fennec muestra un aviso al iniciar la solicitud.
+- `fendev://easter-egg` presenta la ballesta animada de lápices y el intento de cierre de ventana.
+
+El visor procesa los archivos en el dispositivo y no los sube a Fennec. El navegador integrado puede no reproducir algunos códecs o previsualizar todos los formatos de oficina y archivo comprimido.
+
+## Compatibilidad real
+
+- Los temas de esta app cambian su interfaz. Las funciones incluidas aplican estilos sencillos a los sitios dentro de la app.
+- Los `.fct` son archivos JSON que definen colores. Los `.fcx` son JSON declarativos: pueden ocultar elementos mediante selectores CSS o activar el resumidor local. No ejecutan JavaScript externo ni bloquean solicitudes de red.
+- Chrome Web Bluetooth deja elegir dispositivos BLE compatibles tras una acción explícita del usuario y permite conectarse a sus servidores GATT; una IWA como Fennec no puede anunciar un servidor GATT para que otra instalación la encuentre. Por eso el chat usa un intercambio manual de invitaciones WebRTC, no detección Bluetooth.
+- Fennec no instala archivos `.crx` de Chrome ni `.xpi` de Firefox. Una extensión de Chrome compañera ya instalada puede intercambiar mensajes con Fennec si su manifiesto autoriza el origen IWA que se muestra en **Extensiones y temas**. El puente no permite que una extensión inyecte código en las páginas de Fennec.
+- El bloqueo de anuncios y rastreadores actúa sobre solicitudes de red de dominios conocidos; puede haber falsos positivos y no detiene todo el seguimiento, anuncios servidos desde el mismo dominio ni contenido ya almacenado en caché. Puede desactivarse por separado en Configuración.
+- La pantalla completa y el bloqueo del puntero se conceden al sitio bajo petición y dependen de la versión de ChromeOS, de la política del administrador y de que el sitio invoque la API a partir de una acción del usuario.
+- Para probar la conexión, pega el ID de la extensión compañera. Debe responder al mensaje `fennec:hello` enviado por Fennec con un objeto como `{ "ok": true, "name": "Mi extensión" }`. Su manifiesto debe incluir el origen de Fennec en `externally_connectable.matches`, por ejemplo `isolated-app://<id-de-la-app>/*`.
+- Chrome Web Store se abre en Chrome. Instalar allí una extensión la añade a Chrome; no la convierte en una extensión de las páginas dentro de Fennec.
+- Los favicons externos se solicitan sin credenciales para permitir imágenes públicas que no publican cabeceras CORS o CORP. Si un sitio no publica un favicon accesible, Fennec conserva un icono de respaldo.
+- La navegación usa Chromium mediante `Controlled Frame`; esto no instala Gecko ni convierte ChromeOS en Firefox. Los bloqueos de ChromeOS, Chrome o de la red también se aplican aquí y no se eluden.
+- El paquete está firmado con una clave de desarrollo creada para esta compilación. Para actualizar manteniendo el mismo ID, guarda la clave privada entregada junto al `.swbn`. El ID no pertenece a Mozilla.
+- ChromeOS puede exigir modo desarrollador para instalar el bundle local. La instalación y la disponibilidad de IWA dependen de la versión y de las políticas del dispositivo.
+
+## Instalar
+
+En un Chromebook compatible, habilita el modo para desarrolladores de IWA. Abre `chrome://web-app-internals`, selecciona **Install IWA from Signed Web Bundle** e indica `fennec-chromeos.swbn`.
+
+Atajos: `Ctrl+T` pestaña nueva, `Ctrl+W` cerrar pestaña, `Ctrl+L` ir a la barra, `Ctrl+R` recargar, `Ctrl+D` marcador, `Alt+←/→` atrás/adelante.
+
+En la página secreta, el botón **Cerrar** dispara el lápiz hacia el control de cierre y solicita cerrar la ventana. Si ChromeOS no permite que una página cierre la ventana de la app, la propia página muestra cómo cerrarla manualmente.
+
+## Volver a empaquetar
+
+Requiere Node.js y los paquetes npm `wbn` y `wbn-sign`:
+
+```sh
+./build.sh
+```
+
+El script empaqueta `app/` y firma `fennec-chromeos.swbn`. La clave privada es necesaria para firmar futuras versiones con el mismo ID; guárdala de forma segura.
+
+Versión 1.1.48: rediseña la marca de Fennec, permite personalizar el fondo de inicio y añade widgets locales de reloj, tiempo y noticias RSS.
+
+Versión 1.1.49: conserva el icono PNG de la IWA para evitar interrumpir la descarga del icono durante una actualización; el nuevo SVG sigue en la página de inicio.
+
+
+Versión 1.1.50: reorganiza la página de inicio con ficha del navegador, buscador expandible con sugerencias y una columna lateral de widgets.
+
+
+Versión 1.1.51: elimina el emblema de la ficha de inicio, renueva el icono vectorial y anima los iconos de navegación.
+
+
+Versión 1.1.52: mantiene sugerencias locales visibles aunque el buscador elegido bloquee su servicio de autocompletado y añade pequeñas animaciones interactivas.
+
+
+Versión 1.1.54: rediseña el autocompletado al estilo Firefox/Chrome, con acción de búsqueda, sugerencias reales del motor y coincidencias de páginas guardadas; elimina las consultas genéricas inventadas y evita duplicados de resultados de búsqueda.
+
+Versión 1.1.55: el tema Automático adapta la barra y los paneles al color de tema o a las superficies dominantes de la página; añade cursores predeterminados del sistema, pelota de tenis animada al cargar y zorro Fennec.
+
+Versión 1.1.56: corrige cursores personalizados que se quedaban visibles al salir de las páginas, asegura que el indicador de carga se oculte aunque una página no cierre la navegación, actualiza el tema Automático al cambiar de página y mejora el aspecto de selectores y barras de desplazamiento en temas oscuros.
+
+
+Versión 1.1.57: corrige el corte visual de las pestañas en el tema Espacio, acelera las estrellas y añade animaciones elásticas fluidas, cursor estelar Nova automático e integración completa de paquetes .fct y .fcx.
+
+
+Versión 1.1.58: asegura que el cursor personalizado permanezca siempre al frente sobre menús de configuración y diálogos modales sin ocultarse ni emborronarse tras el backdrop; incorpora el cursor de flecha moderna con interior negro y borde blanco nítido, con halo orbital estelar al cargar, flotación cósmica y respuesta elástica a la pulsación.
+
+
+Versión 1.1.59: corrige el movimiento del cursor personalizado eliminando la colisión de especificidad CSS que lo mantenía estático; asegura seguimiento en tiempo real con latencia cero a nivel de ventana global; reproduce fielmente el diseño de flecha negra con borde blanco nítido (Windows Aero) con animaciones reactivas al hacer clic, flotación sutil e indicador de carga orbital; refuerza la capa superior (top layer) con observadores dinámicos para que nunca quede oculto detrás de menús ni diálogos.
+
+
+Versión 1.1.60: renovación integral y enriquecimiento de las animaciones de iconos mediante curvas elásticas de retroceso y rebote orgánico (`cubic-bezier(.34, 1.56, .64, 1)`).
+
+
+Versión 1.1.61: 
+- Ubicación libre de pestañas en los 4 lados: añade soporte para posicionar las pestañas y barras arriba (predeterminado), abajo (modo inferior), a la izquierda (panel vertical estilo Arc/Edge) o a la derecha (panel vertical). Configurable desde Configuración, Personalizar y desde el menú contextual al hacer clic derecho en las pestañas.
+- Animaciones refinadas y elegantes: sustituye los movimientos exagerados por microinteracciones sobrias y modernas (giro limpio y suave de una vuelta completa en recargar, sutil inclinación de reloj en el historial, y transiciones fluidas sin distorsión caricaturesca).
+
+Versión 1.1.62:
+- Control de pestañas laterales estilo Chrome: botón de cierre (✕) en el encabezado de las pestañas verticales para regresar a pestañas superiores, y botón para contraer la barra en modo delgado de solo iconos (56px) para maximizar el espacio de las páginas.
+- Cierre instantáneo del menú contextual de pestañas al hacer clic en cualquier lugar externo o presionar Escape.
+- Puntero de Espacio por defecto: el cursor moderno con borde blanco e interior negro es ahora el predeterminado global de Fennec.
+- Nuevo tema «Aurora» (Aurora Boreal): diseño atmosférico en noche polar, cian ártico y verde esmeralda con olas luminiscentes. Incluye iluminación interactiva del ratón en verde y cian boreal con halo dinámico en toda la interfaz de Fennec y brillo inyectado en páginas.
+
+Versión 1.1.63:
+- Tema Aurora dinámico con espectáculo de luces boreales en la parte superior: cortinas de luz esmeralda, cian y violeta ondeando y replegándose de forma fluida y orgánica con aceleración por hardware en la barra superior de pestañas, acompañadas de estrellas titilantes y rayos de luz boreal (estriaciones verticales luminosas), con adaptación para modo de reducción de movimiento.
+
+Versión 1.1.64 (Code Name: Mountain):
+- Eliminadas las pestañas laterales: interfaz limpia y simplificada con soporte para pestañas arriba (predeterminado) y abajo.
+- Pestañas modernas estilo Firefox: diseño de cápsula flotante (pill) con bordes redondeados (8px), elevación suave en la pestaña activa, separadores verticales entre pestañas inactivas y transiciones fluidas.
+- Tema dinámico «Arcoíris» renovado: espectro prismático vivo, fluido y de alto contraste con animación continua.
+- Barra de búsqueda «Mini Arcoíris»: la barra de direcciones y la caja de búsqueda se transforman en un mini arcoíris animado con borde fluido y resplandor dinámico.
+- Eliminados los avisos sobre falta de compatibilidad con extensiones CRX y XPI en la interfaz de inicio y en la información del navegador.
+- Se establece el Code Name «Mountain» para las actualizaciones.
+
+Versión 1.1.65 (Code Name: Mountain):
+- Corrección crítica de inicialización: resuelta la excepción por el elemento eliminado de aviso de compatibilidad que interrumpía la ejecución del script al arrancar, restaurando la creación y visualización de pestañas, la carga del reloj/tiempo en Tu día y la etiqueta de versión.
+
+Versión 1.1.66 (Code Name: Mountain):
+- Corrección del bloqueo de descargas sin identificador: resuelto el bloqueo accidental de descargas generadas desde URLs temporales, blobs, data URIs o pestañas sin origen identificable, garantizando que siempre se autoricen las descargas legítimas de archivos.
+- Carpeta Cifrada de Fennec (Bóveda privada con contraseña): nueva sección interna (fendev://vault) y opción en el menú principal con cifrado local militar AES-GCM (256 bits) y derivación de clave PBKDF2 (SHA-256). Permite guardar archivos confidenciales y redactar notas secretas que quedan totalmente cifradas e invisibles para el sistema operativo anfitrión (ChromeOS, Windows o macOS), con visor y reproductor integrado dentro de Fennec.

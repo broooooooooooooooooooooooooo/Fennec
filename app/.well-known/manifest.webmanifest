@@ -1,0 +1,44 @@
+{
+  "id": "/",
+  "name": "Fennec",
+  "short_name": "Fennec",
+  "description": "Navegador integrado con temas y complementos de estilo.",
+  "version": "1.1.66",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#20123a",
+  "background_color": "#171321",
+  "permissions_policy": {
+    "camera": [
+      "*"
+    ],
+    "controlled-frame": [
+      "self"
+    ],
+    "fullscreen": [
+      "self"
+    ],
+    "geolocation": [
+      "*"
+    ],
+    "microphone": [
+      "*"
+    ],
+    "pointer-lock": [
+      "self"
+    ],
+    "cross-origin-isolated": [
+      "self"
+    ]
+  },
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "update_manifest_url": "https://raw.githubusercontent.com/TuDoxxeadoDeConfianza/fennec-swbn/main/updates.json"
+}

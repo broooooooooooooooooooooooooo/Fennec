@@ -1,0 +1,16 @@
+{
+  "format": "fennec-theme",
+  "version": 1,
+  "id": "aurora",
+  "name": "Aurora",
+  "description": "Azul polar con acento turquesa",
+  "colors": {
+    "accent": "#66D9EF",
+    "page": "#101820",
+    "surface": "#1D2B36",
+    "surface2": "#29404E",
+    "line": "#3C5968",
+    "text": "#F2FAFC",
+    "muted": "#A9C1C9"
+  }
+}
