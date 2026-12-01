@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.75';
+const APP_VERSION = '1.1.76';
 const APP_CODENAME = 'Mountain';
 const FENDEV_VERSION = '1.2.1';
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/main/update_manifest.json';

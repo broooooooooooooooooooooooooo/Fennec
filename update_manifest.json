@@ -1,12 +1,12 @@
 {
   "versions": [
     {
-      "version": "1.1.75",
-      "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.75/fennec-chromeos.swbn"
+      "version": "1.1.76",
+      "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.76/fennec-chromeos.swbn"
     },
     {
-      "version": "1.1.74",
-      "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.74/fennec-chromeos.swbn"
+      "version": "1.1.75",
+      "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.75/fennec-chromeos.swbn"
     }
   ]
 }
