@@ -4409,6 +4409,305 @@ function initVaultUI() {
   });
 }
 
+// ==================== COPIA DE SEGURIDAD Y MIGRACIÓN ENTRE VERSIONES ====================
+const BACKUP_FORMAT_ID = 'fennec-browser-backup';
+const BACKUP_SCHEMA_VERSION = 1;
+
+function bytesToBase64(input) {
+  const bytes = input instanceof ArrayBuffer
+    ? new Uint8Array(input)
+    : new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function base64ToUint8Array(base64) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function serializeIdbValue(value) {
+  if (value instanceof ArrayBuffer) {
+    return { __fennecBytes: bytesToBase64(value), kind: 'ArrayBuffer' };
+  }
+  if (ArrayBuffer.isView(value)) {
+    return { __fennecBytes: bytesToBase64(value), kind: 'Uint8Array' };
+  }
+  if (Array.isArray(value)) {
+    return value.map(serializeIdbValue);
+  }
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [key, val] of Object.entries(value)) {
+      out[key] = serializeIdbValue(val);
+    }
+    return out;
+  }
+  return value;
+}
+
+function deserializeIdbValue(value) {
+  if (Array.isArray(value)) {
+    return value.map(deserializeIdbValue);
+  }
+  if (value && typeof value === 'object') {
+    if (typeof value.__fennecBytes === 'string') {
+      const bytes = base64ToUint8Array(value.__fennecBytes);
+      return value.kind === 'ArrayBuffer' ? bytes.buffer : bytes;
+    }
+    const out = {};
+    for (const [key, val] of Object.entries(value)) {
+      out[key] = deserializeIdbValue(val);
+    }
+    return out;
+  }
+  return value;
+}
+
+function setBackupStatus(message, stateName = '') {
+  const el = $('#backupStatus');
+  if (!el) return;
+  el.textContent = message;
+  if (stateName) el.dataset.state = stateName;
+  else delete el.dataset.state;
+}
+
+function flushCurrentSessionSnapshot() {
+  const tabs = state.tabs.map(tab => ({
+    url: tab.url || '',
+    title: tab.title || 'Nueva pestaña',
+    groupId: tab.groupId || ''
+  }));
+  try {
+    localStorage.setItem('session', JSON.stringify({
+      tabs,
+      activeIndex: Math.max(0, state.tabs.findIndex(tab => tab.id === state.activeId))
+    }));
+  } catch {}
+}
+
+async function readAllVaultRecords() {
+  const db = await getVaultDb();
+  const readStore = storeName => new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+  const [meta, items] = await Promise.all([readStore('meta'), readStore('items')]);
+  return {
+    dbName: 'fennec_encrypted_vault',
+    version: 1,
+    meta: meta.map(serializeIdbValue),
+    items: items.map(serializeIdbValue)
+  };
+}
+
+async function replaceVaultRecords(vaultBackup) {
+  const metaRecords = Array.isArray(vaultBackup?.meta) ? vaultBackup.meta.map(deserializeIdbValue) : [];
+  const itemRecords = Array.isArray(vaultBackup?.items) ? vaultBackup.items.map(deserializeIdbValue) : [];
+  const db = await getVaultDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(['meta', 'items'], 'readwrite');
+    const metaStore = tx.objectStore('meta');
+    const itemsStore = tx.objectStore('items');
+    metaStore.clear();
+    itemsStore.clear();
+    metaRecords.forEach(record => {
+      if (record && typeof record === 'object' && typeof record.key === 'string') metaStore.put(record);
+    });
+    itemRecords.forEach(record => {
+      if (record && typeof record === 'object' && typeof record.id === 'string') itemsStore.put(record);
+    });
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  lockVault(false);
+}
+
+function parseJsonCount(raw, fallback = 0) {
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.length : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+async function exportAllBrowserData() {
+  const btn = $('#exportBrowserData');
+  if (btn) btn.disabled = true;
+  setBackupStatus('Preparando copia de seguridad…', 'pending');
+  try {
+    flushCurrentSessionSnapshot();
+    const storageSnapshot = {};
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key !== null) {
+        const value = localStorage.getItem(key);
+        if (value !== null) storageSnapshot[key] = value;
+      }
+    }
+    const vault = await readAllVaultRecords();
+    const payload = {
+      format: BACKUP_FORMAT_ID,
+      schemaVersion: BACKUP_SCHEMA_VERSION,
+      exportedAt: new Date().toISOString(),
+      appVersion: APP_VERSION,
+      appCodename: APP_CODENAME,
+      origin: location.origin,
+      localStorage: storageSnapshot,
+      vault
+    };
+    const json = JSON.stringify(payload);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `fennec-backup-${dateStamp}.fennec-backup`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+    const summary = `${Object.keys(storageSnapshot).length} claves de navegador y ${vault.items.length} elemento(s) cifrado(s)`;
+    setBackupStatus(`Copia exportada (${summary}).`, 'success');
+    toast('Copia de seguridad exportada.');
+  } catch (error) {
+    setBackupStatus(`No se pudo exportar la copia: ${error?.message || 'error inesperado'}.`, 'error');
+    toast('No se pudo exportar la copia de seguridad.');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function hydrateStateFromLocalStorage() {
+  state.theme = localStorage.getItem('theme') || 'firefox';
+  state.automaticFallback = localStorage.getItem('automaticFallback') || '#171321';
+  state.accent = localStorage.getItem('accent') || '#ff7139';
+  state.userThemes = Array.isArray(readSaved('userThemes', [])) ? readSaved('userThemes', []) : [];
+  state.userExtensions = Array.isArray(readSaved('userExtensions', [])) ? readSaved('userExtensions', []) : [];
+  state.chatName = localStorage.getItem('chatName') || 'Invitado';
+  state.settings = { ...defaultSettings, ...readSaved('settings', {}) };
+  if (!['arrow', 'nova', 'tennis-ball', 'fennec', 'default'].includes(state.settings.cursorPreset)) {
+    state.settings.cursorPreset = 'arrow';
+  }
+  state.addons = { reader: false, night: false, clean: false, images: false, ...readSaved('addons', {}) };
+  state.bookmarks = readSaved('bookmarks', []);
+  state.history = readSaved('history', []);
+  state.sitePermissions = readSaved('sitePermissions', {});
+  state.session = readSaved('session', { tabs: [], activeIndex: 0 });
+  state.tabGroups = readTabGroups();
+  state.siteMetadata = readSaved('siteMetadata', {});
+  state.shortcuts = readShortcuts();
+  state.homepage = readHomepageSettings();
+  state.spaceAutoCursor = localStorage.getItem('spaceAutoCursor') === '1';
+  state.previousCursorBeforeSpace = localStorage.getItem('previousCursorBeforeSpace') || 'arrow';
+
+  syncInternalAddonsState();
+  setTheme(state.theme);
+  applySettings();
+  applyCursorPreset(state.settings.cursorPreset);
+  renderHomeWidgets();
+  renderUserPackages();
+  renderShortcuts();
+  renderBookmarks();
+  renderHistory();
+  renderSitePermissions();
+}
+
+async function importAllBrowserData(file) {
+  if (!file) return;
+  setBackupStatus('Leyendo archivo de copia de seguridad…', 'pending');
+  try {
+    const rawText = await file.text();
+    const data = JSON.parse(rawText);
+    if (!data || data.format !== BACKUP_FORMAT_ID || !data.localStorage || typeof data.localStorage !== 'object' || Array.isArray(data.localStorage)) {
+      throw new Error('El archivo no es una copia de seguridad válida de Fennec.');
+    }
+
+    const storageEntries = Object.entries(data.localStorage).filter(
+      ([key, value]) => typeof key === 'string' && key.length > 0 && typeof value === 'string'
+    );
+    const vaultMeta = Array.isArray(data.vault?.meta) ? data.vault.meta : [];
+    const vaultItems = Array.isArray(data.vault?.items) ? data.vault.items : [];
+    const backupHasVault = vaultMeta.length > 0 || vaultItems.length > 0;
+
+    const bookmarkCount = parseJsonCount(data.localStorage.bookmarks);
+    const historyCount = parseJsonCount(data.localStorage.history);
+    const shortcutCount = parseJsonCount(data.localStorage.shortcuts);
+    const packageCount = parseJsonCount(data.localStorage.userThemes) + parseJsonCount(data.localStorage.userExtensions);
+    const sourceVersion = data.appVersion ? `v${data.appVersion}` : 'versión desconocida';
+    const exportDate = data.exportedAt ? new Date(data.exportedAt).toLocaleString('es-ES') : 'fecha desconocida';
+
+    const currentVault = await readAllVaultRecords().catch(() => ({ meta: [], items: [] }));
+    const localHasVault = currentVault.meta.length > 0 || currentVault.items.length > 0;
+
+    const vaultNote = backupHasVault
+      ? `• Carpeta cifrada: ${vaultItems.length} elemento(s) (mantendrá su contraseña maestra original)`
+      : (localHasVault
+        ? '• Carpeta cifrada: la copia no contiene bóveda; se conservará tu carpeta cifrada actual'
+        : '• Carpeta cifrada: vacía');
+
+    const confirmed = window.confirm(
+      `¿Restaurar esta copia de seguridad de Fennec (${sourceVersion}, ${exportDate})?\n\n` +
+      `• Marcadores: ${bookmarkCount}\n` +
+      `• Historial: ${historyCount}\n` +
+      `• Accesos rápidos: ${shortcutCount}\n` +
+      `• Paquetes (.fct/.fcx): ${packageCount}\n` +
+      `${vaultNote}\n\n` +
+      `Se reemplazarán los ajustes y datos actuales del navegador y Fennec se recargará.`
+    );
+    if (!confirmed) {
+      setBackupStatus('Importación cancelada.', '');
+      return;
+    }
+
+    const previousSnapshot = {};
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key !== null) {
+        const value = localStorage.getItem(key);
+        if (value !== null) previousSnapshot[key] = value;
+      }
+    }
+
+    try {
+      localStorage.clear();
+      for (const [key, value] of storageEntries) {
+        localStorage.setItem(key, value);
+      }
+    } catch (storageError) {
+      localStorage.clear();
+      for (const [key, value] of Object.entries(previousSnapshot)) {
+        try { localStorage.setItem(key, value); } catch {}
+      }
+      throw new Error(`Error al guardar en localStorage: ${storageError?.message || 'espacio insuficiente'}`);
+    }
+
+    if (backupHasVault) {
+      await replaceVaultRecords({ meta: vaultMeta, items: vaultItems });
+    }
+
+    hydrateStateFromLocalStorage();
+    setBackupStatus('Copia restaurada correctamente. Recargando Fennec…', 'success');
+    toast('Datos importados. Recargando Fennec…');
+    setTimeout(() => {
+      try { window.location.reload(); } catch {}
+    }, 600);
+  } catch (error) {
+    setBackupStatus(`Error al importar: ${error?.message || 'archivo inválido'}.`, 'error');
+    toast(error?.message || 'No se pudo importar la copia de seguridad.');
+  }
+}
+
 function restoreSession() {
   if (!state.settings.restoreSession) {
     restoringSession = true;
@@ -5206,6 +5505,12 @@ $('#blockPopups').addEventListener('change', event => {
   state.settings.blockPopups = event.target.checked;
   saveSettings();
   toast(event.target.checked ? 'Ventanas emergentes bloqueadas.' : 'Ventanas emergentes permitidas.');
+});
+$('#exportBrowserData')?.addEventListener('click', exportAllBrowserData);
+$('#importBrowserDataFile')?.addEventListener('change', event => {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (file) importAllBrowserData(file);
 });
 $('#clearBrowsingData').addEventListener('click', clearBrowsingData);
 $('#clearSitePermissions').addEventListener('click', () => {

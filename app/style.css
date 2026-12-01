@@ -517,3 +517,7 @@ dialog[open]{animation:dialog-spring-in .22s cubic-bezier(.16,1,.3,1) both}
 @keyframes tab-spring-in{from{opacity:0;transform:translateY(8px) scale(.95)}to{opacity:1;transform:none}}
 @keyframes menu-spring-in{from{opacity:0;transform:translateY(-8px) scale(.95)}to{opacity:1;transform:none}}
 @keyframes dialog-spring-in{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+.backup-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
+.backup-actions .primary-button,.backup-actions .secondary-button{flex:1;min-width:170px;min-height:38px;display:inline-flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;font-size:11px;border:1px solid transparent}
+.backup-actions .secondary-button{border-color:var(--line)}
+

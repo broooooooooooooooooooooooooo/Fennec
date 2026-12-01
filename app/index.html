@@ -484,6 +484,15 @@
     <div id="sitePermissionList" class="site-permission-list"></div>
     <p id="emptySitePermissions" class="empty-site-permissions">Aún no hay permisos guardados. Puedes elegir «recordar» al responder a una solicitud.</p>
     <button id="clearSitePermissions" class="secondary-button clear-site-permissions" type="button">Borrar decisiones guardadas</button>
+    <h3>Copia de seguridad y migración</h3>
+    <p class="dialog-copy privacy-copy">Exporta todos los datos guardados en Fennec (ajustes, temas y extensiones .fct/.fcx, marcadores, historial, accesos rápidos, grupos, pestañas, permisos, widgets y carpeta cifrada) para pasarlos a otra versión o dispositivo.</p>
+    <div class="backup-actions">
+      <button id="exportBrowserData" class="primary-button" type="button">Exportar todos los datos</button>
+      <label class="secondary-button backup-import-label" for="importBrowserDataFile">Importar datos de otra versión</label>
+      <input id="importBrowserDataFile" class="viewer-input" type="file" accept=".fennec-backup,.json,application/json">
+    </div>
+    <p id="backupStatus" class="companion-status" role="status" aria-live="polite"></p>
+    <p class="panel-footnote">La carpeta cifrada se exporta cifrada con tu contraseña maestra original. Las cookies de páginas externas dependen de ChromeOS y no se exportan por seguridad.</p>
     <h3>Privacidad</h3>
     <p class="dialog-copy privacy-copy">Borra el historial y los datos de sesión guardados por las páginas en Fennec. Puede cerrar tu sesión en algunos sitios.</p>
     <button id="clearBrowsingData" class="danger-button" type="button">Borrar datos de navegación</button>
