@@ -131,3 +131,6 @@ Versión 1.1.66 (Code Name: Mountain):
 
 Versión 1.1.67 (Code Name: Mountain):
 - Copia de seguridad y migración entre versiones: nueva sección en Configuración para exportar todos los datos guardados en Fennec (`.fennec-backup`) e importarlos en otras versiones o dispositivos (ajustes, tema, paquetes `.fct`/`.fcx`, marcadores, historial, accesos rápidos, grupos, pestañas abiertas, permisos, widgets/fondo de inicio y la Carpeta Cifrada completa manteniendo su contraseña maestra).
+
+Versión 1.1.68 (Code Name: Mountain):
+- Setup de inicio para nuevas instalaciones: asistente en 3 pasos en orden (1. Temas con 6 opciones, 2. Idioma con soporte en vivo para Español, English, Français y Português, y 3. Importación opcional de archivo exportado `.fennec-backup`), también accesible desde Configuración.
