@@ -3,7 +3,7 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
 const APP_VERSION = '1.1.77';
 const APP_CODENAME = 'Mountain';
-const BUILD_UPDATE_CHANNEL = 'mountain';
+const BUILD_UPDATE_CHANNEL = 'beta';
 const FENDEV_VERSION = '1.2.1';
 const UPDATE_CHANNELS = Object.freeze({
   mountain: Object.freeze({

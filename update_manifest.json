@@ -28,24 +28,20 @@
       "branch": "beta",
       "description": "Rama preliminar con novedades antes de Mountain",
       "manifestUrl": "https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/beta/update_manifest.json",
-      "versions": []
+      "versions": [
+        {
+          "version": "1.1.77",
+          "channel": "beta",
+          "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.77-beta/fennec-chromeos.swbn"
+        }
+      ]
     }
   },
   "versions": [
     {
       "version": "1.1.77",
-      "channel": "mountain",
-      "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.77/fennec-chromeos.swbn"
-    },
-    {
-      "version": "1.1.76",
-      "channel": "mountain",
-      "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.76/fennec-chromeos.swbn"
-    },
-    {
-      "version": "1.1.75",
-      "channel": "mountain",
-      "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.75/fennec-chromeos.swbn"
+      "channel": "beta",
+      "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.77-beta/fennec-chromeos.swbn"
     }
   ]
 }
