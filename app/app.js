@@ -2175,6 +2175,8 @@ function renderThemeGrid() {
 function setTheme(theme) {
   const previousTheme = state.theme;
   const previousPageColor = getComputedStyle(document.body).getPropertyValue('--page').trim();
+  const removedLegacyThemes = new Set(['midnight', 'ocean', 'forest', 'rose', 'graphite', 'sunset']);
+  if (removedLegacyThemes.has(theme)) theme = 'firefox';
   const imported = String(theme).startsWith('fct:')
     ? state.userThemes.find(item => item.id === String(theme).slice(4))
     : null;
@@ -2249,7 +2251,7 @@ function setTheme(theme) {
     if (current?.url && !internalPageKey(current.url)) updatePageMetadata(current);
     monitorActivePageMetadata();
   } else {
-    document.body.style.colorScheme = theme === 'light' ? 'light' : 'dark';
+    document.body.style.colorScheme = ['light', 'frutiger-aero', 'sakura'].includes(theme) ? 'light' : 'dark';
     requestAnimationFrame(() => {
       const surfaceHex = getComputedStyle(document.body).getPropertyValue('--surface').trim();
       if (surfaceHex) updateMetaThemeColor(surfaceHex);
@@ -4786,16 +4788,16 @@ const I18N_UI = Object.freeze({
     'setup.themesCopy': 'Personaliza la apariencia de Fennec desde el primer momento. Podrás cambiarlo o añadir más temas cuando quieras.',
     'setup.themeFirefox': 'Por defecto',
     'setup.themeFirefoxSub': 'Firefox · Violeta y coral',
+    'setup.themeAero': 'Frutiger Aero',
+    'setup.themeAeroSub': 'Cristal, cielo y burbujas',
     'setup.themeSpace': 'Espacio',
     'setup.themeSpaceSub': 'Cosmos animado',
     'setup.themeAurora': 'Aurora',
     'setup.themeAuroraSub': 'Aurora boreal animada',
-    'setup.themeMidnight': 'Medianoche',
-    'setup.themeMidnightSub': 'Azul profundo',
+    'setup.themeCyberpunk': 'Cyberpunk',
+    'setup.themeCyberpunkSub': 'Neón y rejilla synth',
     'setup.themeLight': 'Claro',
     'setup.themeLightSub': 'Lavanda suave',
-    'setup.themeRainbow': 'Arcoíris',
-    'setup.themeRainbowSub': 'Espectro dinámico',
     'setup.langHeading': '2. Selecciona tu idioma',
     'setup.langCopy': 'Elige el idioma principal de la interfaz, los widgets de inicio y las fechas.',
     'setup.backupHeading': '3. Archivo exportado (si tienes uno)',
@@ -4864,16 +4866,16 @@ const I18N_UI = Object.freeze({
     'setup.themesCopy': 'Customize Fennec’s look right away. You can change it or add more themes anytime.',
     'setup.themeFirefox': 'Default',
     'setup.themeFirefoxSub': 'Firefox · Violet & coral',
+    'setup.themeAero': 'Frutiger Aero',
+    'setup.themeAeroSub': 'Glass, sky & bubbles',
     'setup.themeSpace': 'Space',
     'setup.themeSpaceSub': 'Animated cosmos',
     'setup.themeAurora': 'Aurora',
     'setup.themeAuroraSub': 'Animated northern lights',
-    'setup.themeMidnight': 'Midnight',
-    'setup.themeMidnightSub': 'Deep blue',
+    'setup.themeCyberpunk': 'Cyberpunk',
+    'setup.themeCyberpunkSub': 'Neon & synth grid',
     'setup.themeLight': 'Light',
     'setup.themeLightSub': 'Soft lavender',
-    'setup.themeRainbow': 'Rainbow',
-    'setup.themeRainbowSub': 'Dynamic spectrum',
     'setup.langHeading': '2. Select your language',
     'setup.langCopy': 'Choose the main language for the interface, home widgets and dates.',
     'setup.backupHeading': '3. Exported file (if you have one)',
@@ -4942,16 +4944,16 @@ const I18N_UI = Object.freeze({
     'setup.themesCopy': 'Personnalisez l’apparence de Fennec dès le départ. Vous pourrez la modifier à tout moment.',
     'setup.themeFirefox': 'Par défaut',
     'setup.themeFirefoxSub': 'Firefox · Violet et corail',
+    'setup.themeAero': 'Frutiger Aero',
+    'setup.themeAeroSub': 'Verre, ciel et bulles',
     'setup.themeSpace': 'Espace',
     'setup.themeSpaceSub': 'Cosmos animé',
     'setup.themeAurora': 'Aurore',
     'setup.themeAuroraSub': 'Aurore boréale animée',
-    'setup.themeMidnight': 'Minuit',
-    'setup.themeMidnightSub': 'Bleu profond',
+    'setup.themeCyberpunk': 'Cyberpunk',
+    'setup.themeCyberpunkSub': 'Néon et grille synth',
     'setup.themeLight': 'Clair',
     'setup.themeLightSub': 'Lavande douce',
-    'setup.themeRainbow': 'Arc-en-ciel',
-    'setup.themeRainbowSub': 'Spectre dynamique',
     'setup.langHeading': '2. Sélectionnez votre langue',
     'setup.langCopy': 'Choisissez la langue principale de l’interface, des widgets et des dates.',
     'setup.backupHeading': '3. Fichier exporté (si vous en avez un)',
@@ -5020,16 +5022,16 @@ const I18N_UI = Object.freeze({
     'setup.themesCopy': 'Personalize o aspeto do Fennec desde o início. Pode alterá-lo quando quiser.',
     'setup.themeFirefox': 'Predefinido',
     'setup.themeFirefoxSub': 'Firefox · Violeta e coral',
+    'setup.themeAero': 'Frutiger Aero',
+    'setup.themeAeroSub': 'Vidro, céu e bolhas',
     'setup.themeSpace': 'Espaço',
     'setup.themeSpaceSub': 'Cosmos animado',
     'setup.themeAurora': 'Aurora',
     'setup.themeAuroraSub': 'Aurora boreal animada',
-    'setup.themeMidnight': 'Meia-noite',
-    'setup.themeMidnightSub': 'Azul profundo',
+    'setup.themeCyberpunk': 'Cyberpunk',
+    'setup.themeCyberpunkSub': 'Néons e grelha synth',
     'setup.themeLight': 'Claro',
     'setup.themeLightSub': 'Lavanda suave',
-    'setup.themeRainbow': 'Arco-íris',
-    'setup.themeRainbowSub': 'Espetro dinâmico',
     'setup.langHeading': '2. Selecione o seu idioma',
     'setup.langCopy': 'Escolha o idioma principal da interface, dos widgets e das datas.',
     'setup.backupHeading': '3. Ficheiro exportado (se tiver um)',

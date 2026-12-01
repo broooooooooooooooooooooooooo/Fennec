@@ -19,6 +19,12 @@
       <div class="aurora-curtain-rays"></div>
       <div class="aurora-glow-top"></div>
     </div>
+    <div id="aeroGlassTop" class="aero-glass-top" aria-hidden="true">
+      <div class="aero-gloss-sheen"></div>
+      <div class="aero-bubbles-layer aero-bubbles-back"></div>
+      <div class="aero-bubbles-layer aero-bubbles-front"></div>
+      <div class="aero-sun-flare"></div>
+    </div>
     <div class="tab-strip" id="tabStrip" aria-label="Pestañas"></div>
     <button id="tabGroupsButton" class="icon-button tab-groups-button" title="Grupos de pestañas" aria-label="Grupos de pestañas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="3" y="13" width="8" height="7" rx="2"/><rect x="13" y="13" width="8" height="7" rx="2"/></svg></button>
     <button class="new-tab icon-button" id="newTab" title="Nueva pestaña" aria-label="Nueva pestaña"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-8-8h16"/></svg></button>
@@ -382,16 +388,14 @@
     <h3>Temas</h3>
     <div id="themeGrid" class="theme-grid">
       <button data-theme-choice="firefox" class="theme-card"><span class="swatch swatch-firefox"></span><b>Firefox</b><small>Violeta y coral</small></button>
-      <button data-theme-choice="midnight" class="theme-card"><span class="swatch swatch-midnight"></span><b>Medianoche</b><small>Azul profundo</small></button>
+      <button data-theme-choice="frutiger-aero" class="theme-card"><span class="swatch swatch-frutiger-aero"></span><b>Frutiger Aero</b><small>Cristal, cielo y burbujas</small></button>
       <button data-theme-choice="space" class="theme-card"><span class="swatch swatch-space"></span><b>Espacio</b><small>Cosmos animado</small></button>
       <button data-theme-choice="aurora" class="theme-card"><span class="swatch swatch-aurora"></span><b>Aurora</b><small>Aurora boreal animada</small></button>
-      <button data-theme-choice="light" class="theme-card"><span class="swatch swatch-light"></span><b>Claro</b><small>Lavanda suave</small></button>
-      <button data-theme-choice="ocean" class="theme-card"><span class="swatch swatch-ocean"></span><b>Océano</b><small>Turquesa y azul</small></button>
-      <button data-theme-choice="forest" class="theme-card"><span class="swatch swatch-forest"></span><b>Bosque</b><small>Verde y pino</small></button>
-      <button data-theme-choice="rose" class="theme-card"><span class="swatch swatch-rose"></span><b>Rosa</b><small>Ciruela y coral</small></button>
-      <button data-theme-choice="graphite" class="theme-card"><span class="swatch swatch-graphite"></span><b>Grafito</b><small>Gris y lima</small></button>
-      <button data-theme-choice="sunset" class="theme-card"><span class="swatch swatch-sunset"></span><b>Atardecer</b><small>Ámbar y violeta</small></button>
+      <button data-theme-choice="cyberpunk" class="theme-card"><span class="swatch swatch-cyberpunk"></span><b>Cyberpunk</b><small>Neón y rejilla synth</small></button>
+      <button data-theme-choice="sakura" class="theme-card"><span class="swatch swatch-sakura"></span><b>Sakura</b><small>Pétalos en movimiento</small></button>
+      <button data-theme-choice="magma" class="theme-card"><span class="swatch swatch-magma"></span><b>Magma</b><small>Brasas y obsidiana</small></button>
       <button data-theme-choice="rainbow" class="theme-card"><span class="swatch swatch-rainbow"></span><b>Arcoíris</b><small>Espectro dinámico y mini arcoíris</small></button>
+      <button data-theme-choice="light" class="theme-card"><span class="swatch swatch-light"></span><b>Claro</b><small>Lavanda suave</small></button>
       <button data-theme-choice="automatic" class="theme-card"><span class="swatch swatch-automatic"></span><b>Automático</b><small>Adaptativo a la página</small></button>
       <label class="theme-card custom-theme"><span class="swatch custom-swatch">＋</span><b>Tu color</b><small>Elige un acento</small><input id="accentPicker" type="color" value="#ff7139" aria-label="Elige color de acento"></label>
     </div>
@@ -568,11 +572,11 @@
       <p class="dialog-copy" data-i18n="setup.themesCopy">Personaliza la apariencia de Fennec desde el primer momento. Podrás cambiarlo o añadir más temas cuando quieras.</p>
       <div id="setupThemeGrid" class="theme-grid setup-theme-grid">
         <button type="button" data-setup-theme="firefox" class="theme-card"><span class="swatch swatch-firefox"></span><b data-i18n="setup.themeFirefox">Por defecto</b><small data-i18n="setup.themeFirefoxSub">Firefox · Violeta y coral</small></button>
+        <button type="button" data-setup-theme="frutiger-aero" class="theme-card"><span class="swatch swatch-frutiger-aero"></span><b data-i18n="setup.themeAero">Frutiger Aero</b><small data-i18n="setup.themeAeroSub">Cristal, cielo y burbujas</small></button>
         <button type="button" data-setup-theme="space" class="theme-card"><span class="swatch swatch-space"></span><b data-i18n="setup.themeSpace">Espacio</b><small data-i18n="setup.themeSpaceSub">Cosmos animado</small></button>
         <button type="button" data-setup-theme="aurora" class="theme-card"><span class="swatch swatch-aurora"></span><b data-i18n="setup.themeAurora">Aurora</b><small data-i18n="setup.themeAuroraSub">Aurora boreal animada</small></button>
-        <button type="button" data-setup-theme="midnight" class="theme-card"><span class="swatch swatch-midnight"></span><b data-i18n="setup.themeMidnight">Medianoche</b><small data-i18n="setup.themeMidnightSub">Azul profundo</small></button>
+        <button type="button" data-setup-theme="cyberpunk" class="theme-card"><span class="swatch swatch-cyberpunk"></span><b data-i18n="setup.themeCyberpunk">Cyberpunk</b><small data-i18n="setup.themeCyberpunkSub">Neón y rejilla synth</small></button>
         <button type="button" data-setup-theme="light" class="theme-card"><span class="swatch swatch-light"></span><b data-i18n="setup.themeLight">Claro</b><small data-i18n="setup.themeLightSub">Lavanda suave</small></button>
-        <button type="button" data-setup-theme="rainbow" class="theme-card"><span class="swatch swatch-rainbow"></span><b data-i18n="setup.themeRainbow">Arcoíris</b><small data-i18n="setup.themeRainbowSub">Espectro dinámico</small></button>
       </div>
     </section>
 
