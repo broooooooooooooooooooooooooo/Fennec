@@ -206,15 +206,12 @@ body[data-theme=nyan-cat] .sidebar-header{position:relative;z-index:2}
 .nyan-stars-far{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='44' shape-rendering='crispEdges'%3E%3Crect x='18' y='10' width='2' height='2' fill='%23fff'/%3E%3Crect x='76' y='28' width='2' height='2' fill='%23bfe8ff'/%3E%3Crect x='136' y='12' width='2' height='6' fill='%23fff'/%3E%3Crect x='134' y='14' width='6' height='2' fill='%23fff'/%3E%3Crect x='198' y='24' width='2' height='2' fill='%23fff799'/%3E%3C/svg%3E");background-size:240px 44px;opacity:.72;animation:nyan-stars-far-scroll 5.2s linear infinite}
 .nyan-stars-near{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='44' shape-rendering='crispEdges'%3E%3Crect x='44' y='8' width='2' height='6' fill='%23fff'/%3E%3Crect x='42' y='10' width='6' height='2' fill='%23fff'/%3E%3Crect x='164' y='24' width='2' height='6' fill='%23fff799'/%3E%3Crect x='162' y='26' width='6' height='2' fill='%23fff799'/%3E%3Crect x='272' y='12' width='2' height='6' fill='%239ce6ff'/%3E%3Crect x='270' y='14' width='6' height='2' fill='%239ce6ff'/%3E%3C/svg%3E");background-size:320px 44px;opacity:.92;animation:nyan-stars-near-scroll 2.9s linear infinite,nyan-twinkle .65s steps(2,end) infinite}
 .nyan-runner{position:absolute;display:flex;align-items:center;pointer-events:none;will-change:transform}
-.nyan-runner-top{top:5px;left:0;height:30px;opacity:.94;animation:nyan-fly-top 15s linear infinite}
-.nyan-rainbow-trail{display:flex;align-items:center;flex:none;margin-right:-4px;filter:drop-shadow(0 0 8px rgba(255,255,255,.22))}
-.nyan-rainbow-seg{display:block;width:16px;height:18px;flex:none;background:linear-gradient(180deg,#ff0000 0 16.66%,#ff9900 16.66% 33.33%,#ffff00 33.33% 50%,#33ff00 50% 66.66%,#0099ff 66.66% 83.33%,#6633ff 83.33% 100%)}
+.nyan-runner-top{top:3px;left:0;height:34px;opacity:.96;animation:nyan-fly-top 15s linear infinite}
+.nyan-rainbow-trail{display:flex;align-items:center;flex:none;margin-right:-14px;filter:drop-shadow(0 0 8px rgba(255,255,255,.2))}
+.nyan-rainbow-seg{display:block;width:16px;height:20px;flex:none;background:linear-gradient(180deg,#ff0000 0 16.66%,#ff9900 16.66% 33.33%,#ffff00 33.33% 50%,#33ff00 50% 66.66%,#0099ff 66.66% 83.33%,#6633ff 83.33% 100%)}
 .nyan-rainbow-seg:nth-child(odd){animation:nyan-wave-a .28s steps(2,end) infinite}
 .nyan-rainbow-seg:nth-child(even){animation:nyan-wave-b .28s steps(2,end) infinite}
-.nyan-cat-svg{display:block;width:46px;height:31px;flex:none;image-rendering:pixelated;filter:drop-shadow(0 2px 0 rgba(0,0,0,.48));animation:nyan-cat-bob .28s steps(2,end) infinite}
-.nyan-cat-svg .nyan-tail{transform-origin:7px 14px;animation:nyan-tail-wag .28s steps(2,end) infinite}
-.nyan-cat-svg .nyan-legs{animation:nyan-legs-run .28s steps(2,end) infinite}
-.nyan-cat-svg .nyan-head{animation:nyan-head-bob .28s steps(2,end) infinite}
+.nyan-cat-sprite{display:block;flex:none;position:relative;z-index:1;width:54px;height:34px;background:url("/nyan-cat.png") 0 0 / 324px 34px no-repeat;image-rendering:pixelated;image-rendering:crisp-edges;animation:nyan-sprite-top .42s steps(6,end) infinite}
 body[data-theme=nyan-cat] .toolbar{background:linear-gradient(180deg,#11488a 0%,#0b3569 100%)!important;border-bottom:1px solid rgba(132,208,255,.38)!important}
 body[data-theme=nyan-cat] .tab:not(.active){background:rgba(12,50,98,.8)!important;border:1px solid rgba(135,206,255,.32)!important;color:#cde8ff!important}
 body[data-theme=nyan-cat] .tab:not(.active):hover{background:rgba(21,74,140,.92)!important;border-color:#ff99cc!important;color:#fff!important}
@@ -230,13 +227,14 @@ body[data-theme=nyan-cat] .nyan-sparkles{position:absolute;inset:0;pointer-event
 .nyan-sparkle{position:fixed;width:8px;height:8px;pointer-events:none;z-index:3;background:var(--sparkle-color,#fff799);box-shadow:0 0 8px var(--sparkle-color,#fff799);animation:nyan-sparkle-pop .72s steps(5,end) forwards}
 body[data-theme=nyan-cat] .start-page>.home-shell,
 body[data-theme=nyan-cat] .start-page>*:not(.nyan-start-scene):not(.aero-interactive-bubbles){position:relative;z-index:1}
-body[data-theme=nyan-cat] .nyan-runner-stage{top:13%;left:0;animation:nyan-fly-stage 17s linear infinite}
-body[data-theme=nyan-cat] .nyan-runner-stage .nyan-rainbow-seg{width:24px;height:36px}
+body[data-theme=nyan-cat] .nyan-runner-stage{top:12%;left:0;animation:nyan-fly-stage 17s linear infinite}
+body[data-theme=nyan-cat] .nyan-runner-stage .nyan-rainbow-trail{margin-right:-28px}
+body[data-theme=nyan-cat] .nyan-runner-stage .nyan-rainbow-seg{width:27px;height:48px}
 body[data-theme=nyan-cat] .nyan-cat-button{pointer-events:auto;background:transparent;border:0;padding:0;margin:0;display:inline-flex;align-items:center;cursor:pointer;transition:transform .14s ease,filter .2s ease}
-body[data-theme=nyan-cat] .nyan-cat-button:hover{transform:scale(1.1);filter:drop-shadow(0 0 12px rgba(255,153,221,.8))}
+body[data-theme=nyan-cat] .nyan-cat-button:hover{transform:scale(1.08);filter:drop-shadow(0 0 12px rgba(255,153,221,.8))}
 body[data-theme=nyan-cat] .nyan-cat-button:active{transform:scale(.95)}
-body[data-theme=nyan-cat] .nyan-runner-stage .nyan-cat-svg{width:84px;height:58px;margin-left:-6px}
-body[data-theme=nyan-cat] .nyan-runner-stage.nyan-boost .nyan-cat-svg{filter:drop-shadow(0 0 14px #fff799) drop-shadow(0 0 22px #ff77b7);animation-duration:.12s}
+body[data-theme=nyan-cat] .nyan-runner-stage .nyan-cat-sprite{width:108px;height:69px;background-size:648px 69px;animation:nyan-sprite-stage .42s steps(6,end) infinite}
+body[data-theme=nyan-cat] .nyan-runner-stage.nyan-boost .nyan-cat-sprite{filter:drop-shadow(0 0 14px #fff799) drop-shadow(0 0 22px #ff77b7);animation-duration:.18s}
 body[data-theme=nyan-cat] .nyan-runner-stage.nyan-boost .nyan-rainbow-seg{animation-duration:.12s;filter:brightness(1.25) saturate(1.2)}
 body[data-theme=nyan-cat] .home-brand-card,
 body[data-theme=nyan-cat] .search-box,
@@ -252,30 +250,25 @@ body[data-theme=nyan-cat][data-loading=true] .nyan-stage-stars-far,
 body[data-theme=nyan-cat][data-loading=true] .nyan-stage-stars-near,
 body[data-theme=nyan-cat][data-loading=true] .nyan-runner-top,
 body[data-theme=nyan-cat][data-loading=true] .nyan-runner-stage{animation-duration:3.6s}
-body[data-theme=nyan-cat][data-loading=true] .nyan-cat-svg,
-body[data-theme=nyan-cat][data-loading=true] .nyan-rainbow-seg,
-body[data-theme=nyan-cat][data-loading=true] .nyan-tail,
-body[data-theme=nyan-cat][data-loading=true] .nyan-legs,
-body[data-theme=nyan-cat][data-loading=true] .nyan-head{animation-duration:.14s}
-.swatch-nyan-cat{position:relative;overflow:hidden;background:linear-gradient(180deg,#ff0000 0 16.66%,#ff9900 16.66% 33.33%,#ffff00 33.33% 50%,#33ff00 50% 66.66%,#0099ff 66.66% 83.33%,#6633ff 83.33% 100%),radial-gradient(2px 2px at 80% 24%,#fff 99%,transparent 100%),radial-gradient(2px 2px at 18% 20%,#fff799 99%,transparent 100%),linear-gradient(180deg,#082852 0%,#104787 100%)!important;background-size:58% 18px,100% 100%,100% 100%,100% 100%!important;background-position:0 54%,0 0,0 0,0 0!important;background-repeat:no-repeat!important}
-.swatch-nyan-cat::after{content:"";position:absolute;right:8px;top:50%;width:16px;height:14px;transform:translateY(-50%);border:2px solid #fc9;border-radius:3px;background:radial-gradient(circle at 30% 35%,#f39 0 1.2px,transparent 1.4px),radial-gradient(circle at 68% 62%,#f39 0 1.2px,transparent 1.4px),#f9f;box-shadow:0 0 0 1px #000}
+body[data-theme=nyan-cat][data-loading=true] .nyan-cat-sprite,
+body[data-theme=nyan-cat][data-loading=true] .nyan-rainbow-seg{animation-duration:.18s}
+.swatch-nyan-cat{position:relative;overflow:hidden;background:linear-gradient(180deg,#ff0000 0 16.66%,#ff9900 16.66% 33.33%,#ffff00 33.33% 50%,#33ff00 50% 66.66%,#0099ff 66.66% 83.33%,#6633ff 83.33% 100%),radial-gradient(2px 2px at 18% 20%,#fff799 99%,transparent 100%),linear-gradient(180deg,#082852 0%,#104787 100%)!important;background-size:52% 16px,100% 100%,100% 100%!important;background-position:0 54%,0 0,0 0!important;background-repeat:no-repeat!important}
+.swatch-nyan-cat::after{content:"";position:absolute;right:3px;top:50%;width:36px;height:23px;transform:translateY(-50%);background:url("/nyan-cat.png") 0 0 / 216px 23px no-repeat;image-rendering:pixelated;image-rendering:crisp-edges}
 @keyframes nyan-stars-far-scroll{from{background-position:0 0}to{background-position:-240px 0}}
 @keyframes nyan-stars-near-scroll{from{background-position:0 0}to{background-position:-320px 0}}
 @keyframes nyan-stage-far-scroll{from{background-position:0 0}to{background-position:-360px 0}}
 @keyframes nyan-stage-near-scroll{from{background-position:0 0}to{background-position:-480px 0}}
 @keyframes nyan-twinkle{0%{opacity:.95}50%{opacity:.55}100%{opacity:.95}}
 @keyframes nyan-fly-top{from{transform:translateX(-180px)}to{transform:translateX(calc(100vw + 180px))}}
-@keyframes nyan-fly-stage{0%{transform:translate(-360px,0)}25%{transform:translate(22vw,-16px)}50%{transform:translate(50vw,10px)}75%{transform:translate(78vw,-12px)}100%{transform:translate(calc(100vw + 180px),4px)}}
-@keyframes nyan-cat-bob{0%{transform:translateY(0)}100%{transform:translateY(-2px)}}
-@keyframes nyan-wave-a{0%{transform:translateY(-2px)}100%{transform:translateY(2px)}}
-@keyframes nyan-wave-b{0%{transform:translateY(2px)}100%{transform:translateY(-2px)}}
-@keyframes nyan-tail-wag{0%{transform:translateY(0)}100%{transform:translateY(-2px)}}
-@keyframes nyan-legs-run{0%{transform:translateX(0)}100%{transform:translateX(-2px)}}
-@keyframes nyan-head-bob{0%{transform:translate(0,0)}100%{transform:translate(1px,1px)}}
+@keyframes nyan-fly-stage{0%{transform:translate(-390px,0)}25%{transform:translate(22vw,-16px)}50%{transform:translate(50vw,10px)}75%{transform:translate(78vw,-12px)}100%{transform:translate(calc(100vw + 180px),4px)}}
+@keyframes nyan-sprite-top{from{background-position:0 0}to{background-position:-324px 0}}
+@keyframes nyan-sprite-stage{from{background-position:0 0}to{background-position:-648px 0}}
+@keyframes nyan-wave-a{0%{transform:translateY(-3px)}100%{transform:translateY(3px)}}
+@keyframes nyan-wave-b{0%{transform:translateY(3px)}100%{transform:translateY(-3px)}}
 @keyframes nyan-sparkle-pop{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--sx,20px),var(--sy,-24px)) scale(.2)}}
 
-@media(prefers-reduced-motion:reduce){.aero-bubbles-back,.aero-bubbles-front,.aero-sun-flare,body[data-theme=frutiger-aero] .start-page,body[data-theme=cyberpunk] .chrome::after,body[data-theme=cyberpunk] .start-page,.swatch-cyberpunk,body[data-theme=sakura] .chrome,body[data-theme=sakura] .start-page,.swatch-sakura,body[data-theme=magma] .chrome,body[data-theme=magma] .start-page,.swatch-magma,body[data-theme=nyan-cat] .nyan-stars,body[data-theme=nyan-cat] .nyan-stage-stars-layer,body[data-theme=nyan-cat] .nyan-runner,body[data-theme=nyan-cat] .nyan-rainbow-seg,body[data-theme=nyan-cat] .nyan-cat-svg,body[data-theme=nyan-cat] .nyan-tail,body[data-theme=nyan-cat] .nyan-legs,body[data-theme=nyan-cat] .nyan-head,body[data-theme=nyan-cat] .address-wrap::before,body[data-theme=nyan-cat] #searchForm::before{animation:none!important}}
-body[data-reduce-motion=true] .aero-bubbles-back,body[data-reduce-motion=true] .aero-bubbles-front,body[data-reduce-motion=true] .aero-sun-flare,body[data-reduce-motion=true][data-theme=frutiger-aero] .start-page,body[data-reduce-motion=true][data-theme=cyberpunk] .chrome::after,body[data-reduce-motion=true][data-theme=cyberpunk] .start-page,body[data-reduce-motion=true] .swatch-cyberpunk,body[data-reduce-motion=true][data-theme=sakura] .chrome,body[data-reduce-motion=true][data-theme=sakura] .start-page,body[data-reduce-motion=true] .swatch-sakura,body[data-reduce-motion=true][data-theme=magma] .chrome,body[data-reduce-motion=true][data-theme=magma] .start-page,body[data-reduce-motion=true] .swatch-magma,body[data-reduce-motion=true][data-theme=nyan-cat] .nyan-stars,body[data-reduce-motion=true][data-theme=nyan-cat] .nyan-stage-stars-layer,body[data-reduce-motion=true][data-theme=nyan-cat] .nyan-runner,body[data-reduce-motion=true][data-theme=nyan-cat] .nyan-rainbow-seg,body[data-reduce-motion=true][data-theme=nyan-cat] .nyan-cat-svg,body[data-reduce-motion=true][data-theme=nyan-cat] .nyan-tail,body[data-reduce-motion=true][data-theme=nyan-cat] .nyan-legs,body[data-reduce-motion=true][data-theme=nyan-cat] .nyan-head,body[data-reduce-motion=true][data-theme=nyan-cat] .address-wrap::before,body[data-reduce-motion=true][data-theme=nyan-cat] #searchForm::before{animation:none!important}
+@media(prefers-reduced-motion:reduce){.aero-bubbles-back,.aero-bubbles-front,.aero-sun-flare,body[data-theme=frutiger-aero] .start-page,body[data-theme=cyberpunk] .chrome::after,body[data-theme=cyberpunk] .start-page,.swatch-cyberpunk,body[data-theme=sakura] .chrome,body[data-theme=sakura] .start-page,.swatch-sakura,body[data-theme=magma] .chrome,body[data-theme=magma] .start-page,.swatch-magma,body[data-theme=nyan-cat] .nyan-stars,body[data-theme=nyan-cat] .nyan-stage-stars-layer,body[data-theme=nyan-cat] .nyan-runner,body[data-theme=nyan-cat] .nyan-rainbow-seg,body[data-theme=nyan-cat] .nyan-cat-sprite,body[data-theme=nyan-cat] .address-wrap::before,body[data-theme=nyan-cat] #searchForm::before{animation:none!important}}
+body[data-reduce-motion=true] .aero-bubbles-back,body[data-reduce-motion=true] .aero-bubbles-front,body[data-reduce-motion=true] .aero-sun-flare,body[data-reduce-motion=true][data-theme=frutiger-aero] .start-page,body[data-reduce-motion=true][data-theme=cyberpunk] .chrome::after,body[data-reduce-motion=true][data-theme=cyberpunk] .start-page,body[data-reduce-motion=true] .swatch-cyberpunk,body[data-reduce-motion=true][data-theme=sakura] .chrome,body[data-reduce-motion=true][data-theme=sakura] .start-page,body[data-reduce-motion=true] .swatch-sakura,body[data-reduce-motion=true][data-theme=magma] .chrome,body[data-reduce-motion=true][data-theme=magma] .start-page,body[data-reduce-motion=true] .swatch-magma,body[data-reduce-motion=true][data-theme=nyan-cat] .nyan-stars,body[data-reduce-motion=true][data-theme=nyan-cat] .nyan-stage-stars-layer,body[data-reduce-motion=true][data-theme=nyan-cat] .nyan-runner,body[data-reduce-motion=true][data-theme=nyan-cat] .nyan-rainbow-seg,body[data-reduce-motion=true][data-theme=nyan-cat] .nyan-cat-sprite,body[data-reduce-motion=true][data-theme=nyan-cat] .address-wrap::before,body[data-reduce-motion=true][data-theme=nyan-cat] #searchForm::before{animation:none!important}
 
 body[data-theme=space]{--surface:#0c0f24;--surface-2:#171e42;--line:#283466;--text:#edf2ff;--muted:#9aa8d6;--accent:#b57cff;--accent-soft:#2b184e;--page:#050713;--tab:#101530;--selected:#0b0f24;--shadow:0 18px 60px #02030a99}
 body[data-theme=space] .chrome{background-color:#050714;background-image:radial-gradient(1.5px 1.5px at 28px 14px,#fff 100%,transparent 0),radial-gradient(1px 1px at 96px 32px,#b8d0ff 100%,transparent 0),radial-gradient(2px 2px at 184px 12px,#e5b8ff 100%,transparent 0),radial-gradient(1px 1px at 262px 28px,#fff 100%,transparent 0),radial-gradient(1.5px 1.5px at 324px 18px,#79d7ff 100%,transparent 0),radial-gradient(1px 1px at 52px 22px,#ffffffd9 100%,transparent 0),radial-gradient(1.5px 1.5px at 142px 38px,#c8b8ff 100%,transparent 0),radial-gradient(1px 1px at 218px 16px,#fff 100%,transparent 0),radial-gradient(ellipse 55% 110% at 22% 0%,#3a186688,transparent 72%),radial-gradient(ellipse 55% 110% at 78% 0%,#0f316680,transparent 72%),linear-gradient(180deg,#040611 0%,#080c1e 65%,#0b0f24 100%);background-size:360px 96px,360px 96px,360px 96px,360px 96px,360px 96px,240px 96px,240px 96px,240px 96px,100% 100%,100% 100%,100% 100%;animation:space-header-stars 5.5s linear infinite}

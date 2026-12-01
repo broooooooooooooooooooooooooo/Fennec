@@ -156,3 +156,6 @@ Versión 1.1.72 (Code Name: Mountain):
 Versión 1.1.73 (Code Name: Mountain):
 - Mejora importante del tema «Nyan Cat»: estela arcoíris en onda cuadrada escalonada 8-bit por segmentos, sprite pixel-art con patas trotando, cola y cabeza animadas, cielo estrellado en cruz (`+`) con paralaje en dos capas, lluvia de chispas arcoíris pixeladas, modo turbo y melodía chiptune al tocar al gato.
 - Mejora importante del tema «Automático»: normalización universal de colores CSS modernos (`oklch`, `hsl`, `color(...)`, `rgb(r g b / a)`), muestreo 7×4 con consenso visual del borde superior (evitando que un `theme-color` desactualizado contradiga el modo oscuro/claro real de la página), contraste WCAG automático para `--accent`, adaptación en vivo al modo claro/oscuro del sistema en la página de inicio, más presets de sitios populares y transiciones visuales más fluidas con acento en la pestaña activa y resplandor en la barra de direcciones.
+
+Versión 1.1.74 (Code Name: Mountain):
+- Nuevo spritesheet pixel-art auténtico de 6 frames para Nyan Cat (`app/nyan-cat.png`, 36×23 px por frame, escalado `pixelated` nítido en la barra superior, escena de inicio y miniatura del selector de temas) con contorno negro completo de 1px, orejas puntiagudas, ojos con brillo, mejillas rosadas, boca `w`, Pop-Tart con chispitas, patas trotando y cola ondulando fiel al original.
