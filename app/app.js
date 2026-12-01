@@ -121,7 +121,10 @@ function readHomepageSettings() {
   };
 }
 
+const hadSavedDataAtBoot = localStorage.length > 0;
+
 const defaultSettings = {
+  language: 'es',
   searchEngine: 'duckduckgo', compact: false, reduceMotion: false,
   restoreSession: true, showHomeAtStartup: false, searchInNewTab: false, companionExtensionId: '',
   pageZoom: 100, blockPopups: false, showFavorites: true, showShortcuts: true,
@@ -154,6 +157,7 @@ const state = {
   spaceAutoCursor: localStorage.getItem('spaceAutoCursor') === '1',
   previousCursorBeforeSpace: localStorage.getItem('previousCursorBeforeSpace') || 'arrow'
 };
+if (!['es', 'en', 'fr', 'pt'].includes(state.settings.language)) state.settings.language = 'es';
 if (!['arrow', 'nova', 'tennis-ball', 'fennec'].includes(state.settings.cursorPreset)) state.settings.cursorPreset = 'arrow';
 document.body.dataset.tabsPosition = ['top', 'bottom'].includes(state.settings.tabsPosition) ? state.settings.tabsPosition : 'top';
 const strip = $('#tabStrip');
@@ -2975,15 +2979,16 @@ function renderHomeWidgets() {
 
   const widgets = [];
   if (state.homepage.showClock) {
-    const { card, head } = makeHomeWidget('clock', 'Ahora', 'home-clock-widget');
+    const { card } = makeHomeWidget('clock', t('widget.clock'), 'home-clock-widget');
     const time = document.createElement('strong');
     time.className = 'home-clock-time';
     const date = document.createElement('span');
     date.className = 'home-clock-date';
     const update = () => {
       const now = new Date();
-      time.textContent = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' }).format(now);
-      date.textContent = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
+      const loc = getCurrentLocaleTag();
+      time.textContent = new Intl.DateTimeFormat(loc, { hour: '2-digit', minute: '2-digit' }).format(now);
+      date.textContent = new Intl.DateTimeFormat(loc, { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
     };
     update();
     card.append(time, date);
@@ -2992,22 +2997,22 @@ function renderHomeWidgets() {
   }
 
   if (state.homepage.showWeather) {
-    const { card, head } = makeHomeWidget('weather', 'Tiempo', 'home-weather-widget');
+    const { card, head } = makeHomeWidget('weather', t('widget.weather'), 'home-weather-widget');
     refreshHomeWidgetButton(head, 'weather');
     const body = document.createElement('div');
     body.className = 'home-widget-body';
-    body.textContent = 'Consultando el tiempo…';
+    body.textContent = t('widget.weatherLoading');
     card.append(body);
     widgets.push(card);
     loadHomepageWeather(body, state.homepage.weatherCity);
   }
 
   if (state.homepage.showNews) {
-    const { card, head } = makeHomeWidget('news', 'Noticias', 'home-news-widget');
+    const { card, head } = makeHomeWidget('news', t('widget.news'), 'home-news-widget');
     refreshHomeWidgetButton(head, 'news');
     const body = document.createElement('div');
     body.className = 'home-widget-body home-news-list';
-    body.textContent = 'Cargando titulares…';
+    body.textContent = t('widget.newsLoading');
     card.append(body);
     widgets.push(card);
     loadHomepageNews(body, state.homepage.newsFeed);
@@ -3016,22 +3021,29 @@ function renderHomeWidgets() {
   if (!widgets.length) {
     const empty = document.createElement('div');
     empty.className = 'home-widgets-empty';
-    empty.textContent = 'Añade un reloj, el tiempo o noticias desde Personalizar.';
+    empty.textContent = t('widget.empty');
     widgets.push(empty);
   }
   container.append(...widgets);
 }
 
 function weatherDescription(code) {
-  if (code === 0) return 'Despejado';
-  if (code <= 3) return 'Parcialmente nuboso';
-  if (code <= 48) return 'Niebla';
-  if (code <= 57) return 'Llovizna';
-  if (code <= 67) return 'Lluvia';
-  if (code <= 77) return 'Nieve';
-  if (code <= 82) return 'Chubascos';
-  if (code <= 86) return 'Nieve intensa';
-  return 'Tormenta';
+  const lang = ['es', 'en', 'fr', 'pt'].includes(state.settings.language) ? state.settings.language : 'es';
+  const labels = {
+    es: ['Despejado', 'Parcialmente nuboso', 'Niebla', 'Llovizna', 'Lluvia', 'Nieve', 'Chubascos', 'Nieve intensa', 'Tormenta'],
+    en: ['Clear', 'Partly cloudy', 'Fog', 'Drizzle', 'Rain', 'Snow', 'Showers', 'Heavy snow', 'Thunderstorm'],
+    fr: ['Dégagé', 'Partiellement nuageux', 'Brouillard', 'Bruine', 'Pluie', 'Neige', 'Averses', 'Neige forte', 'Orage'],
+    pt: ['Céu limpo', 'Parcialmente nublado', 'Nevoeiro', 'Chuvisco', 'Chuva', 'Neve', 'Aguaceiros', 'Neve intensa', 'Trovoada']
+  }[lang];
+  if (code === 0) return labels[0];
+  if (code <= 3) return labels[1];
+  if (code <= 48) return labels[2];
+  if (code <= 57) return labels[3];
+  if (code <= 67) return labels[4];
+  if (code <= 77) return labels[5];
+  if (code <= 82) return labels[6];
+  if (code <= 86) return labels[7];
+  return labels[8];
 }
 
 async function loadHomepageWeather(target, city, force = false) {
@@ -3041,7 +3053,7 @@ async function loadHomepageWeather(target, city, force = false) {
     let data = !force && homepageWeatherCache?.place === place && Date.now() - homepageWeatherCache.savedAt < 15 * 60 * 1000 ? homepageWeatherCache.data : null;
     if (!data) {
       const searchUrl = new URL('https://geocoding-api.open-meteo.com/v1/search');
-      searchUrl.search = new URLSearchParams({ name: place, count: '1', language: 'es', format: 'json' });
+      searchUrl.search = new URLSearchParams({ name: place, count: '1', language: state.settings.language || 'es', format: 'json' });
       const geocoding = await fetch(searchUrl);
       if (!geocoding.ok) throw new Error('No se pudo buscar esa ciudad.');
       const location = (await geocoding.json()).results?.[0];
@@ -3065,7 +3077,7 @@ async function loadHomepageWeather(target, city, force = false) {
     const condition = document.createElement('span');
     condition.textContent = weatherDescription(Number(current.weather_code));
     const locationLabel = document.createElement('small');
-    locationLabel.textContent = `${data.place}${data.country ? `, ${data.country}` : ''} · Viento ${Math.round(current.wind_speed_10m)} km/h`;
+    locationLabel.textContent = `${data.place}${data.country ? `, ${data.country}` : ''} · ${t('widget.wind')} ${Math.round(current.wind_speed_10m)} km/h`;
     const attribution = document.createElement('a');
     attribution.href = 'https://open-meteo.com/';
     attribution.target = '_blank';
@@ -3114,6 +3126,9 @@ async function loadHomepageNews(target, feed, force = false) {
 }
 
 function applySettings() {
+  const validLang = ['es', 'en', 'fr', 'pt'].includes(state.settings.language) ? state.settings.language : 'es';
+  state.settings.language = validLang;
+  applyLanguage(validLang);
   document.body.dataset.density = state.settings.compact ? 'compact' : 'comfortable';
   document.body.dataset.reduceMotion = state.settings.reduceMotion ? 'true' : 'false';
   const validTabsPositions = ['top', 'bottom'];
@@ -3121,10 +3136,12 @@ function applySettings() {
   document.body.dataset.tabsPosition = state.settings.tabsPosition;
   if ($('#tabsPosition')) $('#tabsPosition').value = state.settings.tabsPosition;
   if ($('#tabsPositionSettings')) $('#tabsPositionSettings').value = state.settings.tabsPosition;
+  if ($('#uiLanguage')) $('#uiLanguage').value = validLang;
   applyHomepageAppearance();
   const search = $('#search');
   const engineNames = { duckduckgo: 'DuckDuckGo', google: 'Google', bing: 'Bing' };
-  search.placeholder = `Busca con ${engineNames[state.settings.searchEngine] || 'DuckDuckGo'} o escribe una dirección`;
+  const engine = engineNames[state.settings.searchEngine] || 'DuckDuckGo';
+  search.placeholder = t('home.searchPlaceholder').replace('{engine}', engine);
   $('#homeVersion').textContent = `v${APP_VERSION} · ${APP_CODENAME}`;
   $('#searchEngine').value = state.settings.searchEngine;
   $('#cursorPreset').value = state.settings.cursorPreset;
@@ -4695,6 +4712,7 @@ async function importAllBrowserData(file) {
     if (backupHasVault) {
       await replaceVaultRecords({ meta: vaultMeta, items: vaultItems });
     }
+    localStorage.setItem('fennecSetupCompleted', '1');
 
     hydrateStateFromLocalStorage();
     setBackupStatus('Copia restaurada correctamente. Recargando Fennec…', 'success');
@@ -4706,6 +4724,559 @@ async function importAllBrowserData(file) {
     setBackupStatus(`Error al importar: ${error?.message || 'archivo inválido'}.`, 'error');
     toast(error?.message || 'No se pudo importar la copia de seguridad.');
   }
+}
+
+// ==================== IDIOMA Y ASISTENTE DE INICIO (PRIMERA INSTALACIÓN) ====================
+const LOCALE_TAGS = Object.freeze({ es: 'es-ES', en: 'en-US', fr: 'fr-FR', pt: 'pt-PT' });
+
+const I18N_UI = Object.freeze({
+  es: {
+    'address.placeholder': 'Busca o escribe una dirección',
+    'menu.newTab': 'Nueva pestaña',
+    'menu.bookmarks': 'Marcadores',
+    'menu.history': 'Historial',
+    'menu.vault': 'Carpeta cifrada',
+    'menu.tabGroups': 'Grupos de pestañas',
+    'menu.googleAccounts': 'Cuentas de Google',
+    'menu.shortcuts': 'Accesos rápidos',
+    'menu.audio': 'Reproductor de audio',
+    'menu.customize': 'Extensiones y temas',
+    'menu.settings': 'Configuración',
+    'home.eyebrow': 'TU ESPACIO, A TU MANERA',
+    'home.subtitle': 'Tu punto de partida para explorar la web.',
+    'home.searchPlaceholder': 'Busca con {engine} o escribe una dirección',
+    'home.favorites': 'Favoritos',
+    'home.shortcuts': 'Accesos rápidos',
+    'common.edit': 'Editar',
+    'home.emptyTitle': 'Tu web, a un toque',
+    'home.emptyCopy': 'Añade tus sitios favoritos para tenerlos siempre a mano.',
+    'home.addShortcut': 'Añadir acceso',
+    'home.yourDay': 'Tu día',
+    'home.widgets': 'Widgets',
+    'widget.clock': 'Ahora',
+    'widget.weather': 'Tiempo',
+    'widget.news': 'Noticias',
+    'widget.weatherLoading': 'Consultando el tiempo…',
+    'widget.newsLoading': 'Cargando titulares…',
+    'widget.empty': 'Añade un reloj, el tiempo o noticias desde Personalizar.',
+    'widget.wind': 'Viento',
+    'settings.eyebrow': 'PREFERENCIAS',
+    'settings.title': 'Configuración',
+    'settings.subtitle': 'Configura el idioma, la búsqueda, el contenido de las páginas y la privacidad.',
+    'settings.languageHeading': 'Idioma',
+    'settings.languageLabel': 'Idioma de la interfaz',
+    'settings.homeHeading': 'Página de inicio',
+    'settings.searchHeading': 'Buscador',
+    'settings.contentHeading': 'Contenido',
+    'settings.shieldHeading': 'Protección web',
+    'settings.permissionsHeading': 'Permisos por sitio',
+    'settings.backupHeading': 'Copia de seguridad y migración',
+    'settings.backupCopy': 'Exporta todos los datos guardados en Fennec (ajustes, temas y extensiones .fct/.fcx, marcadores, historial, accesos rápidos, grupos, pestañas, permisos, widgets y carpeta cifrada) para pasarlos a otra versión o dispositivo.',
+    'settings.exportBtn': 'Exportar todos los datos',
+    'settings.importBtn': 'Importar datos de otra versión',
+    'settings.reopenSetup': 'Abrir asistente de bienvenida',
+    'settings.privacyHeading': 'Privacidad',
+    'settings.clearData': 'Borrar datos de navegación',
+    'setup.eyebrow': 'BIENVENIDO A FENNEC',
+    'setup.title': 'Configuración inicial',
+    'setup.step1Short': 'Temas',
+    'setup.step2Short': 'Idioma',
+    'setup.step3Short': 'Copia',
+    'setup.themesHeading': '1. Elige un tema',
+    'setup.themesCopy': 'Personaliza la apariencia de Fennec desde el primer momento. Podrás cambiarlo o añadir más temas cuando quieras.',
+    'setup.themeFirefox': 'Por defecto',
+    'setup.themeFirefoxSub': 'Firefox · Violeta y coral',
+    'setup.themeSpace': 'Espacio',
+    'setup.themeSpaceSub': 'Cosmos animado',
+    'setup.themeAurora': 'Aurora',
+    'setup.themeAuroraSub': 'Aurora boreal animada',
+    'setup.themeMidnight': 'Medianoche',
+    'setup.themeMidnightSub': 'Azul profundo',
+    'setup.themeLight': 'Claro',
+    'setup.themeLightSub': 'Lavanda suave',
+    'setup.themeRainbow': 'Arcoíris',
+    'setup.themeRainbowSub': 'Espectro dinámico',
+    'setup.langHeading': '2. Selecciona tu idioma',
+    'setup.langCopy': 'Elige el idioma principal de la interfaz, los widgets de inicio y las fechas.',
+    'setup.backupHeading': '3. Archivo exportado (si tienes uno)',
+    'setup.backupCopy': 'Si exportaste tus datos desde otra versión de Fennec (.fennec-backup), selecciónalo aquí para restaurar marcadores, historial, ajustes, paquetes y tu Carpeta cifrada. Si es tu primera vez, puedes omitir este paso.',
+    'setup.backupPick': 'Seleccionar archivo exportado',
+    'setup.backupClear': 'Quitar archivo',
+    'setup.skip': 'Omitir',
+    'setup.back': 'Atrás',
+    'setup.next': 'Siguiente',
+    'setup.finish': 'Empezar a usar Fennec',
+    'setup.importFinish': 'Importar y empezar'
+  },
+  en: {
+    'address.placeholder': 'Search or enter address',
+    'menu.newTab': 'New tab',
+    'menu.bookmarks': 'Bookmarks',
+    'menu.history': 'History',
+    'menu.vault': 'Encrypted Vault',
+    'menu.tabGroups': 'Tab groups',
+    'menu.googleAccounts': 'Google Accounts',
+    'menu.shortcuts': 'Shortcuts',
+    'menu.audio': 'Audio player',
+    'menu.customize': 'Extensions & themes',
+    'menu.settings': 'Settings',
+    'home.eyebrow': 'YOUR SPACE, YOUR WAY',
+    'home.subtitle': 'Your starting point to explore the web.',
+    'home.searchPlaceholder': 'Search with {engine} or enter address',
+    'home.favorites': 'Favorites',
+    'home.shortcuts': 'Shortcuts',
+    'common.edit': 'Edit',
+    'home.emptyTitle': 'Your web, one tap away',
+    'home.emptyCopy': 'Add your favorite sites to keep them always at hand.',
+    'home.addShortcut': 'Add shortcut',
+    'home.yourDay': 'Your day',
+    'home.widgets': 'Widgets',
+    'widget.clock': 'Now',
+    'widget.weather': 'Weather',
+    'widget.news': 'News',
+    'widget.weatherLoading': 'Checking weather…',
+    'widget.newsLoading': 'Loading headlines…',
+    'widget.empty': 'Add a clock, weather or news from Customize.',
+    'widget.wind': 'Wind',
+    'settings.eyebrow': 'PREFERENCES',
+    'settings.title': 'Settings',
+    'settings.subtitle': 'Configure language, search, page content and privacy.',
+    'settings.languageHeading': 'Language',
+    'settings.languageLabel': 'Interface language',
+    'settings.homeHeading': 'Home page',
+    'settings.searchHeading': 'Search engine',
+    'settings.contentHeading': 'Content',
+    'settings.shieldHeading': 'Web shield',
+    'settings.permissionsHeading': 'Site permissions',
+    'settings.backupHeading': 'Backup & migration',
+    'settings.backupCopy': 'Export all data saved in Fennec (settings, .fct/.fcx themes and extensions, bookmarks, history, shortcuts, groups, open tabs, permissions, widgets and encrypted vault) to move them to another version or device.',
+    'settings.exportBtn': 'Export all data',
+    'settings.importBtn': 'Import data from another version',
+    'settings.reopenSetup': 'Open welcome setup',
+    'settings.privacyHeading': 'Privacy',
+    'settings.clearData': 'Clear browsing data',
+    'setup.eyebrow': 'WELCOME TO FENNEC',
+    'setup.title': 'Initial setup',
+    'setup.step1Short': 'Themes',
+    'setup.step2Short': 'Language',
+    'setup.step3Short': 'Backup',
+    'setup.themesHeading': '1. Choose a theme',
+    'setup.themesCopy': 'Customize Fennec’s look right away. You can change it or add more themes anytime.',
+    'setup.themeFirefox': 'Default',
+    'setup.themeFirefoxSub': 'Firefox · Violet & coral',
+    'setup.themeSpace': 'Space',
+    'setup.themeSpaceSub': 'Animated cosmos',
+    'setup.themeAurora': 'Aurora',
+    'setup.themeAuroraSub': 'Animated northern lights',
+    'setup.themeMidnight': 'Midnight',
+    'setup.themeMidnightSub': 'Deep blue',
+    'setup.themeLight': 'Light',
+    'setup.themeLightSub': 'Soft lavender',
+    'setup.themeRainbow': 'Rainbow',
+    'setup.themeRainbowSub': 'Dynamic spectrum',
+    'setup.langHeading': '2. Select your language',
+    'setup.langCopy': 'Choose the main language for the interface, home widgets and dates.',
+    'setup.backupHeading': '3. Exported file (if you have one)',
+    'setup.backupCopy': 'If you exported your data from another version of Fennec (.fennec-backup), choose it here to restore bookmarks, history, settings, packages and your Encrypted Vault. If this is your first time, you can skip this step.',
+    'setup.backupPick': 'Select exported file',
+    'setup.backupClear': 'Remove file',
+    'setup.skip': 'Skip',
+    'setup.back': 'Back',
+    'setup.next': 'Next',
+    'setup.finish': 'Start using Fennec',
+    'setup.importFinish': 'Import and start'
+  },
+  fr: {
+    'address.placeholder': 'Rechercher ou saisir une adresse',
+    'menu.newTab': 'Nouvel onglet',
+    'menu.bookmarks': 'Marque-pages',
+    'menu.history': 'Historique',
+    'menu.vault': 'Coffre chiffré',
+    'menu.tabGroups': 'Groupes d’onglets',
+    'menu.googleAccounts': 'Comptes Google',
+    'menu.shortcuts': 'Raccourcis',
+    'menu.audio': 'Lecteur audio',
+    'menu.customize': 'Extensions et thèmes',
+    'menu.settings': 'Paramètres',
+    'home.eyebrow': 'VOTRE ESPACE, À VOTRE FAÇON',
+    'home.subtitle': 'Votre point de départ pour explorer le web.',
+    'home.searchPlaceholder': 'Rechercher avec {engine} ou saisir une adresse',
+    'home.favorites': 'Favoris',
+    'home.shortcuts': 'Raccourcis',
+    'common.edit': 'Modifier',
+    'home.emptyTitle': 'Votre web en un clic',
+    'home.emptyCopy': 'Ajoutez vos sites préférés pour les garder à portée de main.',
+    'home.addShortcut': 'Ajouter un raccourci',
+    'home.yourDay': 'Votre journée',
+    'home.widgets': 'Widgets',
+    'widget.clock': 'Maintenant',
+    'widget.weather': 'Météo',
+    'widget.news': 'Actualités',
+    'widget.weatherLoading': 'Chargement de la météo…',
+    'widget.newsLoading': 'Chargement des titres…',
+    'widget.empty': 'Ajoutez une horloge, la météo ou les actualités depuis Personnaliser.',
+    'widget.wind': 'Vent',
+    'settings.eyebrow': 'PRÉFÉRENCES',
+    'settings.title': 'Paramètres',
+    'settings.subtitle': 'Configurez la langue, la recherche, le contenu et la confidentialité.',
+    'settings.languageHeading': 'Langue',
+    'settings.languageLabel': 'Langue de l’interface',
+    'settings.homeHeading': 'Page d’accueil',
+    'settings.searchHeading': 'Moteur de recherche',
+    'settings.contentHeading': 'Contenu',
+    'settings.shieldHeading': 'Protection web',
+    'settings.permissionsHeading': 'Autorisations par site',
+    'settings.backupHeading': 'Sauvegarde et migration',
+    'settings.backupCopy': 'Exportez toutes les données enregistrées dans Fennec (paramètres, thèmes et extensions .fct/.fcx, marque-pages, historique, raccourcis, groupes, onglets, autorisations, widgets et coffre chiffré) vers une autre version.',
+    'settings.exportBtn': 'Exporter toutes les données',
+    'settings.importBtn': 'Importer depuis une autre version',
+    'settings.reopenSetup': 'Ouvrir l’assistant de bienvenue',
+    'settings.privacyHeading': 'Confidentialité',
+    'settings.clearData': 'Effacer les données de navigation',
+    'setup.eyebrow': 'BIENVENUE DANS FENNEC',
+    'setup.title': 'Configuration initiale',
+    'setup.step1Short': 'Thèmes',
+    'setup.step2Short': 'Langue',
+    'setup.step3Short': 'Copie',
+    'setup.themesHeading': '1. Choisissez un thème',
+    'setup.themesCopy': 'Personnalisez l’apparence de Fennec dès le départ. Vous pourrez la modifier à tout moment.',
+    'setup.themeFirefox': 'Par défaut',
+    'setup.themeFirefoxSub': 'Firefox · Violet et corail',
+    'setup.themeSpace': 'Espace',
+    'setup.themeSpaceSub': 'Cosmos animé',
+    'setup.themeAurora': 'Aurore',
+    'setup.themeAuroraSub': 'Aurore boréale animée',
+    'setup.themeMidnight': 'Minuit',
+    'setup.themeMidnightSub': 'Bleu profond',
+    'setup.themeLight': 'Clair',
+    'setup.themeLightSub': 'Lavande douce',
+    'setup.themeRainbow': 'Arc-en-ciel',
+    'setup.themeRainbowSub': 'Spectre dynamique',
+    'setup.langHeading': '2. Sélectionnez votre langue',
+    'setup.langCopy': 'Choisissez la langue principale de l’interface, des widgets et des dates.',
+    'setup.backupHeading': '3. Fichier exporté (si vous en avez un)',
+    'setup.backupCopy': 'Si vous avez exporté vos données depuis une autre version (.fennec-backup), sélectionnez le fichier ici pour tout restaurer. Sinon, passez cette étape.',
+    'setup.backupPick': 'Choisir un fichier exporté',
+    'setup.backupClear': 'Retirer le fichier',
+    'setup.skip': 'Ignorer',
+    'setup.back': 'Retour',
+    'setup.next': 'Suivant',
+    'setup.finish': 'Commencer à utiliser Fennec',
+    'setup.importFinish': 'Importer et commencer'
+  },
+  pt: {
+    'address.placeholder': 'Pesquise ou digite um endereço',
+    'menu.newTab': 'Novo separador',
+    'menu.bookmarks': 'Marcadores',
+    'menu.history': 'Histórico',
+    'menu.vault': 'Pasta cifrada',
+    'menu.tabGroups': 'Grupos de separadores',
+    'menu.googleAccounts': 'Contas Google',
+    'menu.shortcuts': 'Atalhos',
+    'menu.audio': 'Leitor de áudio',
+    'menu.customize': 'Extensões e temas',
+    'menu.settings': 'Definições',
+    'home.eyebrow': 'O SEU ESPAÇO, À SUA MANEIRA',
+    'home.subtitle': 'O seu ponto de partida para explorar a web.',
+    'home.searchPlaceholder': 'Pesquise com {engine} ou digite um endereço',
+    'home.favorites': 'Favoritos',
+    'home.shortcuts': 'Atalhos',
+    'common.edit': 'Editar',
+    'home.emptyTitle': 'A sua web, a um toque',
+    'home.emptyCopy': 'Adicione os seus sites favoritos para os ter sempre à mão.',
+    'home.addShortcut': 'Adicionar atalho',
+    'home.yourDay': 'O seu dia',
+    'home.widgets': 'Widgets',
+    'widget.clock': 'Agora',
+    'widget.weather': 'Tempo',
+    'widget.news': 'Notícias',
+    'widget.weatherLoading': 'A consultar o tempo…',
+    'widget.newsLoading': 'A carregar notícias…',
+    'widget.empty': 'Adicione um relógio, o tempo ou notícias em Personalizar.',
+    'widget.wind': 'Vento',
+    'settings.eyebrow': 'PREFERÊNCIAS',
+    'settings.title': 'Definições',
+    'settings.subtitle': 'Configure o idioma, a pesquisa, o conteúdo e a privacidade.',
+    'settings.languageHeading': 'Idioma',
+    'settings.languageLabel': 'Idioma da interface',
+    'settings.homeHeading': 'Página inicial',
+    'settings.searchHeading': 'Motor de pesquisa',
+    'settings.contentHeading': 'Conteúdo',
+    'settings.shieldHeading': 'Proteção web',
+    'settings.permissionsHeading': 'Permissões por site',
+    'settings.backupHeading': 'Cópia de segurança e migração',
+    'settings.backupCopy': 'Exporte todos os dados guardados no Fennec (definições, temas e extensões .fct/.fcx, marcadores, histórico, atalhos, grupos, separadores, permissões, widgets e pasta cifrada) para outra versão ou dispositivo.',
+    'settings.exportBtn': 'Exportar todos os dados',
+    'settings.importBtn': 'Importar dados de outra versão',
+    'settings.reopenSetup': 'Abrir assistente inicial',
+    'settings.privacyHeading': 'Privacidade',
+    'settings.clearData': 'Limpar dados de navegação',
+    'setup.eyebrow': 'BEM-VINDO AO FENNEC',
+    'setup.title': 'Configuração inicial',
+    'setup.step1Short': 'Temas',
+    'setup.step2Short': 'Idioma',
+    'setup.step3Short': 'Cópia',
+    'setup.themesHeading': '1. Escolha um tema',
+    'setup.themesCopy': 'Personalize o aspeto do Fennec desde o início. Pode alterá-lo quando quiser.',
+    'setup.themeFirefox': 'Predefinido',
+    'setup.themeFirefoxSub': 'Firefox · Violeta e coral',
+    'setup.themeSpace': 'Espaço',
+    'setup.themeSpaceSub': 'Cosmos animado',
+    'setup.themeAurora': 'Aurora',
+    'setup.themeAuroraSub': 'Aurora boreal animada',
+    'setup.themeMidnight': 'Meia-noite',
+    'setup.themeMidnightSub': 'Azul profundo',
+    'setup.themeLight': 'Claro',
+    'setup.themeLightSub': 'Lavanda suave',
+    'setup.themeRainbow': 'Arco-íris',
+    'setup.themeRainbowSub': 'Espetro dinâmico',
+    'setup.langHeading': '2. Selecione o seu idioma',
+    'setup.langCopy': 'Escolha o idioma principal da interface, dos widgets e das datas.',
+    'setup.backupHeading': '3. Ficheiro exportado (se tiver um)',
+    'setup.backupCopy': 'Se exportou os seus dados de outra versão (.fennec-backup), selecione-o aqui para restaurar tudo. Caso contrário, avance para concluir.',
+    'setup.backupPick': 'Selecionar ficheiro exportado',
+    'setup.backupClear': 'Remover ficheiro',
+    'setup.skip': 'Ignorar',
+    'setup.back': 'Voltar',
+    'setup.next': 'Seguinte',
+    'setup.finish': 'Começar a usar o Fennec',
+    'setup.importFinish': 'Importar e começar'
+  }
+});
+
+function getCurrentLocaleTag() {
+  return LOCALE_TAGS[state.settings.language] || 'es-ES';
+}
+
+function t(key) {
+  const lang = I18N_UI[state.settings.language] ? state.settings.language : 'es';
+  return I18N_UI[lang][key] ?? I18N_UI.es[key] ?? key;
+}
+
+function applyLanguage(lang) {
+  const validLang = I18N_UI[lang] ? lang : 'es';
+  document.documentElement.lang = validLang;
+  $$('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    if (key) el.textContent = t(key);
+  });
+  if (address) address.placeholder = t('address.placeholder');
+  if (typeof setupState !== 'undefined' && $('#firstRunSetupDialog')?.open) {
+    renderSetupStep();
+  }
+}
+
+const setupState = {
+  step: 1,
+  backupData: null,
+  backupMetaText: ''
+};
+
+function syncSetupSelections() {
+  $$('[data-setup-theme]').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.setupTheme === state.theme);
+  });
+  $$('[data-setup-lang]').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.setupLang === state.settings.language);
+  });
+}
+
+function renderSetupStep() {
+  const step = Math.min(3, Math.max(1, setupState.step));
+  setupState.step = step;
+  const counter = $('#setupStepCounter');
+  if (counter) counter.textContent = `${step} / 3`;
+  $$('[data-setup-pill]').forEach(pill => {
+    const num = Number(pill.dataset.setupPill);
+    pill.classList.toggle('active', num === step);
+    pill.classList.toggle('done', num < step);
+  });
+  $$('[data-setup-panel]').forEach(panel => {
+    panel.hidden = Number(panel.dataset.setupPanel) !== step;
+  });
+  const backBtn = $('#setupBackBtn');
+  const nextBtn = $('#setupNextBtn');
+  if (backBtn) backBtn.hidden = step === 1;
+  if (nextBtn) {
+    if (step < 3) {
+      nextBtn.textContent = t('setup.next');
+    } else {
+      nextBtn.textContent = setupState.backupData ? t('setup.importFinish') : t('setup.finish');
+    }
+  }
+  syncSetupSelections();
+}
+
+function clearSetupBackupSelection() {
+  setupState.backupData = null;
+  setupState.backupMetaText = '';
+  const input = $('#setupBackupFile');
+  if (input) input.value = '';
+  const summary = $('#setupBackupSummary');
+  if (summary) {
+    summary.hidden = true;
+    summary.textContent = '';
+  }
+  const clearBtn = $('#setupBackupClear');
+  if (clearBtn) clearBtn.hidden = true;
+  const status = $('#setupBackupStatus');
+  if (status) {
+    status.textContent = '';
+    delete status.dataset.state;
+  }
+  renderSetupStep();
+}
+
+function openFirstRunSetup() {
+  const dialog = $('#firstRunSetupDialog');
+  if (!dialog) return;
+  setupState.step = 1;
+  clearSetupBackupSelection();
+  renderSetupStep();
+  if (!dialog.open) dialog.showModal();
+  ensureCursorOnTop();
+}
+
+function completeFirstRunSetup() {
+  localStorage.setItem('fennecSetupCompleted', '1');
+  const dialog = $('#firstRunSetupDialog');
+  if (dialog?.open) dialog.close();
+}
+
+async function applySetupBackupAndFinish() {
+  const data = setupState.backupData;
+  if (!data) {
+    completeFirstRunSetup();
+    return;
+  }
+  const status = $('#setupBackupStatus');
+  const nextBtn = $('#setupNextBtn');
+  if (nextBtn) nextBtn.disabled = true;
+  if (status) {
+    status.textContent = 'Restaurando datos…';
+    status.dataset.state = 'pending';
+  }
+  try {
+    const storageEntries = Object.entries(data.localStorage).filter(
+      ([key, value]) => typeof key === 'string' && key.length > 0 && typeof value === 'string'
+    );
+    const vaultMeta = Array.isArray(data.vault?.meta) ? data.vault.meta : [];
+    const vaultItems = Array.isArray(data.vault?.items) ? data.vault.items : [];
+    const backupHasVault = vaultMeta.length > 0 || vaultItems.length > 0;
+
+    localStorage.clear();
+    for (const [key, value] of storageEntries) {
+      localStorage.setItem(key, value);
+    }
+    localStorage.setItem('fennecSetupCompleted', '1');
+
+    if (backupHasVault) {
+      await replaceVaultRecords({ meta: vaultMeta, items: vaultItems });
+    }
+    hydrateStateFromLocalStorage();
+    if (status) {
+      status.textContent = 'Copia restaurada. Iniciando Fennec…';
+      status.dataset.state = 'success';
+    }
+    toast('Datos importados. Recargando Fennec…');
+    setTimeout(() => {
+      try { window.location.reload(); } catch {}
+    }, 550);
+  } catch (error) {
+    if (status) {
+      status.textContent = error?.message || 'No se pudo importar el archivo.';
+      status.dataset.state = 'error';
+    }
+    if (nextBtn) nextBtn.disabled = false;
+  }
+}
+
+function initFirstRunSetup() {
+  const dialog = $('#firstRunSetupDialog');
+  if (!dialog) return;
+
+  $('#setupThemeGrid')?.addEventListener('click', event => {
+    const card = event.target.closest('[data-setup-theme]');
+    if (!card) return;
+    setTheme(card.dataset.setupTheme);
+    renderThemeGrid();
+    syncSetupSelections();
+  });
+
+  $('#setupLanguageGrid')?.addEventListener('click', event => {
+    const card = event.target.closest('[data-setup-lang]');
+    if (!card) return;
+    state.settings.language = card.dataset.setupLang;
+    saveSettings();
+    renderHomeWidgets();
+    syncSetupSelections();
+  });
+
+  $('#setupBackupFile')?.addEventListener('change', async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const status = $('#setupBackupStatus');
+    const summary = $('#setupBackupSummary');
+    const clearBtn = $('#setupBackupClear');
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || data.format !== BACKUP_FORMAT_ID || !data.localStorage || typeof data.localStorage !== 'object' || Array.isArray(data.localStorage)) {
+        throw new Error('El archivo no es una copia válida de Fennec.');
+      }
+      const bookmarkCount = parseJsonCount(data.localStorage.bookmarks);
+      const historyCount = parseJsonCount(data.localStorage.history);
+      const shortcutCount = parseJsonCount(data.localStorage.shortcuts);
+      const packageCount = parseJsonCount(data.localStorage.userThemes) + parseJsonCount(data.localStorage.userExtensions);
+      const vaultCount = Array.isArray(data.vault?.items) ? data.vault.items.length : 0;
+      const sourceVersion = data.appVersion ? `v${data.appVersion}` : 'Fennec';
+      const exportDate = data.exportedAt ? new Date(data.exportedAt).toLocaleString(getCurrentLocaleTag()) : '';
+
+      setupState.backupData = data;
+      if (summary) {
+        summary.textContent =
+          `${file.name} (${sourceVersion}${exportDate ? ` · ${exportDate}` : ''})\n` +
+          `• Marcadores: ${bookmarkCount} · Historial: ${historyCount} · Accesos: ${shortcutCount}\n` +
+          `• Paquetes (.fct/.fcx): ${packageCount} · Carpeta cifrada: ${vaultCount} elemento(s)`;
+        summary.hidden = false;
+      }
+      if (clearBtn) clearBtn.hidden = false;
+      if (status) {
+        status.textContent = 'Archivo listo para importar.';
+        status.dataset.state = 'success';
+      }
+      renderSetupStep();
+    } catch (error) {
+      clearSetupBackupSelection();
+      if (status) {
+        status.textContent = error?.message || 'Archivo de copia no válido.';
+        status.dataset.state = 'error';
+      }
+    }
+  });
+
+  $('#setupBackupClear')?.addEventListener('click', clearSetupBackupSelection);
+  $('#setupBackBtn')?.addEventListener('click', () => {
+    if (setupState.step > 1) {
+      setupState.step -= 1;
+      renderSetupStep();
+    }
+  });
+  $('#setupNextBtn')?.addEventListener('click', () => {
+    if (setupState.step < 3) {
+      setupState.step += 1;
+      renderSetupStep();
+    } else if (setupState.backupData) {
+      applySetupBackupAndFinish();
+    } else {
+      completeFirstRunSetup();
+    }
+  });
+  $('#setupSkipBtn')?.addEventListener('click', () => {
+    completeFirstRunSetup();
+  });
+  dialog.addEventListener('cancel', () => {
+    localStorage.setItem('fennecSetupCompleted', '1');
+  });
 }
 
 function restoreSession() {
@@ -5506,11 +6077,22 @@ $('#blockPopups').addEventListener('change', event => {
   saveSettings();
   toast(event.target.checked ? 'Ventanas emergentes bloqueadas.' : 'Ventanas emergentes permitidas.');
 });
+$('#uiLanguage')?.addEventListener('change', event => {
+  state.settings.language = event.target.value;
+  homepageWeatherCache = null;
+  saveSettings();
+  renderHomeWidgets();
+  toast('Idioma actualizado.');
+});
 $('#exportBrowserData')?.addEventListener('click', exportAllBrowserData);
 $('#importBrowserDataFile')?.addEventListener('change', event => {
   const file = event.target.files?.[0];
   event.target.value = '';
   if (file) importAllBrowserData(file);
+});
+$('#reopenFirstRunSetup')?.addEventListener('click', () => {
+  $('#settingsDialog')?.close();
+  openFirstRunSetup();
 });
 $('#clearBrowsingData').addEventListener('click', clearBrowsingData);
 $('#clearSitePermissions').addEventListener('click', () => {
@@ -5716,6 +6298,12 @@ window.addEventListener('pointerleave', () => {
   }
 }, { passive: true });
 initVaultUI();
+initFirstRunSetup();
 restoreSession();
 seedDefaultPackages();
+if (localStorage.getItem('fennecSetupCompleted') !== '1' && !hadSavedDataAtBoot) {
+  openFirstRunSetup();
+} else if (localStorage.getItem('fennecSetupCompleted') !== '1') {
+  localStorage.setItem('fennecSetupCompleted', '1');
+}
 window.addEventListener('pagehide', saveSession);
