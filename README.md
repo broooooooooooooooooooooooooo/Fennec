@@ -147,3 +147,8 @@ Versión 1.1.70 (Code Name: Mountain):
 Versión 1.1.71 (Code Name: Mountain):
 - Mejora de Frutiger Aero con burbujas interactivas explotables al tocar/hacer clic (con animación de estallido, gotas de agua y sonido sintetizado suave).
 - Nuevo tema variante Frutiger Aero Oscuro (`frutiger-aero-dark`) con cristal ahumado nocturno y la misma paleta verde-azul esmeralda/aguamarina.
+
+Versión 1.1.72 (Code Name: Mountain):
+- Corrección del bug de cursor duplicado: garantiza que `#fennecCursorOverlay` (interfaz Fennec) y `#__fennecPointer` (páginas web) nunca aparezcan a la vez gracias a la prioridad CSS correcta de `[hidden]`, limpieza de nodos duplicados y ocultado al abrir menús/diálogos o salir del marco web.
+- Corrección de persistencia del cursor: permite conservar la opción predeterminada del sistema (`default`) al iniciar o reaplicar el tema Espacio, sin sobreescribir la elección guardada del usuario.
+- Nuevo tema animado «Nyan Cat» (`nyan-cat`) de estética 8-bit con cielo estrellado, gato Pop-Tart con estela arcoíris en barra superior y página de inicio (con sonido chiptune al tocarlo) y barra de direcciones/búsqueda con borde arcoíris animado.

@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.71';
+const APP_VERSION = '1.1.72';
 const APP_CODENAME = 'Mountain';
 const FENDEV_VERSION = '1.2.1';
 const EASTER_EGG_URL = 'fendev://easter-egg';
@@ -158,7 +158,7 @@ const state = {
   previousCursorBeforeSpace: localStorage.getItem('previousCursorBeforeSpace') || 'arrow'
 };
 if (!['es', 'en', 'fr', 'pt'].includes(state.settings.language)) state.settings.language = 'es';
-if (!['arrow', 'nova', 'tennis-ball', 'fennec'].includes(state.settings.cursorPreset)) state.settings.cursorPreset = 'arrow';
+if (!['default', 'arrow', 'nova', 'tennis-ball', 'fennec'].includes(state.settings.cursorPreset)) state.settings.cursorPreset = 'arrow';
 document.body.dataset.tabsPosition = ['top', 'bottom'].includes(state.settings.tabsPosition) ? state.settings.tabsPosition : 'top';
 const strip = $('#tabStrip');
 const frames = $('#frames');
@@ -322,7 +322,8 @@ function pageCursorScript(preset, loading, initiallyVisible = false, isAurora = 
   const auroraFlag = JSON.stringify(Boolean(isAurora));
   return `(()=>{
     window.__fennecPointer?.destroy?.();
-    document.getElementById('__fennecPointer')?.remove();document.getElementById('__fennecPointerStyle')?.remove();document.documentElement.classList.remove('__fennecPointerOn');
+    document.querySelectorAll('#__fennecPointer,#__fennecPointerStyle').forEach(el=>el.remove());
+    document.documentElement.classList.remove('__fennecPointerOn');
     const preset=${selectedPreset};
     if(preset==='default')return;
     const style=document.createElement('style');
@@ -348,6 +349,7 @@ function pageCursorScript(preset, loading, initiallyVisible = false, isAurora = 
       '#__fennecPointer[data-preset=\"fennec\"]:after{content:\"🦊\";font:20px/1 sans-serif}'+
       '#__fennecPointer[data-preset=\"tennis-ball\"][data-loading=\"true\"] img{animation:__fennecBallBounce .54s cubic-bezier(.32,.02,.6,.98) infinite alternate;transform-origin:50% 90%}'+
       '#__fennecPointer[data-preset=\"fennec\"][data-loading=\"true\"]{animation:__fennecFoxPulse .7s ease-in-out infinite alternate}'+
+      '#__fennecPointer[hidden]{display:none!important}'+
       '@keyframes __fennecArrowIdle{0%{transform:translate(-2px,-2px) scale(1)}50%{transform:translate(-2px,-3.5px) scale(1.02)}100%{transform:translate(-2px,-2px) scale(1)}}'+
       '@keyframes __fennecArrowWarp{0%{transform:translate(-2px,-2px) scale(1)}50%{transform:translate(-1px,-4px) scale(1.06);filter:drop-shadow(0 0 8px rgba(181,124,255,.9))}100%{transform:translate(-2px,-2px) scale(1)}}'+
       '@keyframes __fennecArrowSpin{from{transform:scale(1) rotate(0deg)}to{transform:scale(1) rotate(360deg)}}'+
@@ -375,15 +377,19 @@ function pageCursorScript(preset, loading, initiallyVisible = false, isAurora = 
       svg.append(outer,core);pointer.append(svg);
     }
     (document.head||document.documentElement).append(style);document.documentElement.append(pointer);document.documentElement.classList.add('__fennecPointerOn');
-    const move=event=>{pointer.style.setProperty('left',event.clientX+'px','important');pointer.style.setProperty('top',event.clientY+'px','important')};
+    const setVisible=value=>{pointer.hidden=!value;document.documentElement.classList.toggle('__fennecPointerOn',Boolean(value))};
+    const move=event=>{if(pointer.hidden)setVisible(true);pointer.style.setProperty('left',event.clientX+'px','important');pointer.style.setProperty('top',event.clientY+'px','important')};
     const onDown=()=>{pointer.dataset.active='true'};
     const onUp=()=>{pointer.dataset.active='false'};
-    const setVisible=value=>{pointer.hidden=!value;document.documentElement.classList.toggle('__fennecPointerOn',Boolean(value))};
+    const hidePointer=()=>{setVisible(false)};
     setVisible(${initialVisible});
     window.addEventListener('pointermove',move,true);
     window.addEventListener('pointerdown',onDown,true);
     window.addEventListener('pointerup',onUp,true);
-    window.__fennecPointer={setLoading(value){pointer.dataset.loading=String(Boolean(value))},setVisible,destroy(){window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerdown',onDown,true);window.removeEventListener('pointerup',onUp,true);pointer.remove();style.remove();document.documentElement.classList.remove('__fennecPointerOn');delete window.__fennecPointer}};
+    document.addEventListener('pointerleave',hidePointer,true);
+    document.addEventListener('mouseleave',hidePointer,true);
+    window.addEventListener('blur',hidePointer,true);
+    window.__fennecPointer={setLoading(value){pointer.dataset.loading=String(Boolean(value))},setVisible,destroy(){window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerdown',onDown,true);window.removeEventListener('pointerup',onUp,true);document.removeEventListener('pointerleave',hidePointer,true);document.removeEventListener('mouseleave',hidePointer,true);window.removeEventListener('blur',hidePointer,true);pointer.remove();style.remove();document.documentElement.classList.remove('__fennecPointerOn');delete window.__fennecPointer}};
   })()`;
 }
 
@@ -391,6 +397,12 @@ function applyPageCursor(frame, loading = false, visible = frame?.matches?.(':ho
   if (!frame || typeof frame.executeScript !== 'function' || (state.settings.cursorPreset === 'tennis-ball' && !tennisBallDataUrl)) return;
   const isAurora = state.theme === 'aurora';
   try { frame.executeScript({ code: pageCursorScript(state.settings.cursorPreset, loading, visible, isAurora) }).catch(() => {}); } catch {}
+}
+
+function hideActivePageCursor() {
+  const frame = activeTab()?.frame;
+  if (!frame || typeof frame.executeScript !== 'function') return;
+  try { frame.executeScript({ code: 'window.__fennecPointer?.setVisible?.(false)' }).catch(() => {}); } catch {}
 }
 
 function applyCursorPreset(preset = state.settings.cursorPreset) {
@@ -402,15 +414,21 @@ function applyCursorPreset(preset = state.settings.cursorPreset) {
   }
   document.body.dataset.cursorPreset = state.settings.cursorPreset;
   if (state.settings.cursorPreset === 'default') {
-    if (typeof globalCursorElement?.hidePopover === 'function') {
-      try { if (globalCursorElement.matches?.(':popover-open')) globalCursorElement.hidePopover(); } catch {}
-    }
-    globalCursorElement?.remove();globalCursorElement=null;
+    $$('#fennecCursorOverlay').forEach(el => {
+      if (typeof el.hidePopover === 'function') {
+        try { if (el.matches?.(':popover-open')) el.hidePopover(); } catch {}
+      }
+      el.remove();
+    });
+    globalCursorElement = null;
   } else {
+    $$('#fennecCursorOverlay').forEach(el => {
+      if (el !== globalCursorElement) el.remove();
+    });
     if (!globalCursorElement) {
-      globalCursorElement=document.createElement('div');
-      globalCursorElement.id='fennecCursorOverlay';
-      globalCursorElement.setAttribute('aria-hidden','true');
+      globalCursorElement = document.createElement('div');
+      globalCursorElement.id = 'fennecCursorOverlay';
+      globalCursorElement.setAttribute('aria-hidden', 'true');
       try { globalCursorElement.setAttribute('popover', 'manual'); } catch {}
       document.body.append(globalCursorElement);
     }
@@ -429,6 +447,7 @@ function applyCursorPreset(preset = state.settings.cursorPreset) {
     ensureCursorOnTop();
 
     if (!globalCursorListenerAdded) {
+      let lastOverControlledFrame = false;
       const updatePosition = (x, y) => {
         if (!globalCursorElement) return;
         globalCursorElement.style.setProperty('left', `${x}px`, 'important');
@@ -442,6 +461,8 @@ function applyCursorPreset(preset = state.settings.cursorPreset) {
         }
         if (!globalCursorElement) return;
         const overFrame = Boolean(event.target && (event.target.tagName?.toLowerCase() === 'controlledframe' || event.target.closest?.('controlledframe')));
+        if (lastOverControlledFrame && !overFrame) hideActivePageCursor();
+        lastOverControlledFrame = overFrame;
         globalCursorElement.hidden = overFrame;
         if (!overFrame) {
           updatePosition(event.clientX, event.clientY);
@@ -459,13 +480,17 @@ function applyCursorPreset(preset = state.settings.cursorPreset) {
         globalCursorElement.dataset.active = 'false';
       }, { capture: true, passive: true });
 
-      window.addEventListener('pointerleave', () => {
+      const hideHostCursor = () => {
         if (globalCursorElement) globalCursorElement.hidden = true;
         if (state.theme === 'aurora') {
           document.documentElement.style.setProperty('--aurora-mouse-x', '-999px');
           document.documentElement.style.setProperty('--aurora-mouse-y', '-999px');
         }
-      }, { capture: true, passive: true });
+      };
+
+      window.addEventListener('pointerleave', hideHostCursor, { capture: true, passive: true });
+      document.addEventListener('mouseleave', hideHostCursor, { capture: true, passive: true });
+      window.addEventListener('blur', hideHostCursor, { capture: true, passive: true });
 
       window.addEventListener('pointerenter', () => {
         if (globalCursorElement) globalCursorElement.hidden = false;
@@ -2257,7 +2282,7 @@ function syncAeroInteractiveBubbles(activeTheme) {
   }
 }
 
-function setTheme(theme) {
+function setTheme(theme, { preserveCursor = false } = {}) {
   const previousTheme = state.theme;
   const previousPageColor = getComputedStyle(document.body).getPropertyValue('--page').trim();
   const removedLegacyThemes = new Set(['midnight', 'ocean', 'forest', 'rose', 'graphite', 'sunset']);
@@ -2271,19 +2296,20 @@ function setTheme(theme) {
   ['--custom-accent', '--accent', '--accent-soft', '--page', '--surface', '--surface-2', '--line', '--text', '--muted', '--tab', '--selected']
     .forEach(property => document.body.style.removeProperty(property));
   document.body.style.removeProperty('color-scheme');
+  const wasSpaceTheme = previousTheme === 'space' || previousTheme === 'fct:espacio';
   const isSpaceTheme = theme === 'space' || imported?.id === 'espacio';
   document.body.dataset.theme = isSpaceTheme ? 'space' : (imported ? 'custom' : theme);
   if (isSpaceTheme) {
-    if (state.settings.cursorPreset !== 'arrow') {
+    if (!preserveCursor && !wasSpaceTheme && state.settings.cursorPreset !== 'arrow') {
       state.previousCursorBeforeSpace = state.settings.cursorPreset || 'default';
       localStorage.setItem('previousCursorBeforeSpace', state.previousCursorBeforeSpace);
       state.spaceAutoCursor = true;
       localStorage.setItem('spaceAutoCursor', '1');
       state.settings.cursorPreset = 'arrow';
       persistSettings();
+      applyCursorPreset('arrow');
     }
-    applyCursorPreset('arrow');
-  } else if (state.spaceAutoCursor && state.settings.cursorPreset === 'arrow') {
+  } else if (!preserveCursor && state.spaceAutoCursor && state.settings.cursorPreset === 'arrow') {
     state.spaceAutoCursor = false;
     localStorage.setItem('spaceAutoCursor', '0');
     state.settings.cursorPreset = ['default', 'arrow', 'nova', 'tennis-ball', 'fennec'].includes(state.previousCursorBeforeSpace)
@@ -4717,7 +4743,7 @@ function hydrateStateFromLocalStorage() {
   state.previousCursorBeforeSpace = localStorage.getItem('previousCursorBeforeSpace') || 'arrow';
 
   syncInternalAddonsState();
-  setTheme(state.theme);
+  setTheme(state.theme, { preserveCursor: true });
   applySettings();
   applyCursorPreset(state.settings.cursorPreset);
   renderHomeWidgets();
@@ -5766,12 +5792,14 @@ $('#bookmark').addEventListener('click', () => {
 $('#menuButton').addEventListener('click', () => {
   hideExtensionsMenu();
   menu.hidden = !menu.hidden;
+  if (!menu.hidden) hideActivePageCursor();
   $('#menuButton').setAttribute('aria-expanded', String(!menu.hidden));
 });
 $('#extensionsButton').addEventListener('click', () => {
   hideMenu();
   const extensionsMenu = $('#extensionsMenu');
   extensionsMenu.hidden = !extensionsMenu.hidden;
+  if (!extensionsMenu.hidden) hideActivePageCursor();
   $('#extensionsButton').setAttribute('aria-expanded', String(!extensionsMenu.hidden));
   if (!extensionsMenu.hidden) renderToolbarExtensions();
 });
@@ -6346,7 +6374,7 @@ document.addEventListener('keydown', event => {
 });
 
 syncInternalAddonsState();
-setTheme(state.theme);
+setTheme(state.theme, { preserveCursor: true });
 applySettings();
 loadTennisBallCursorAsset();
 loadArrowCursorAsset();
@@ -6354,6 +6382,7 @@ $$('dialog').forEach(dialog => {
   dialog.addEventListener('close', () => ensureCursorOnTop());
   try {
     const dialogObserver = new MutationObserver(() => {
+      if (dialog.open) hideActivePageCursor();
       ensureCursorOnTop();
       requestAnimationFrame(() => ensureCursorOnTop());
     });
@@ -6385,6 +6414,28 @@ window.addEventListener('pointerleave', () => {
     document.documentElement.style.setProperty('--aurora-mouse-y', '-999px');
   }
 }, { passive: true });
+$('#nyanCatButton')?.addEventListener('click', () => {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = [659.25, 783.99, 987.77, 1318.51];
+    notes.forEach((freq, index) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.value = freq;
+      const start = ctx.currentTime + index * 0.065;
+      gain.gain.setValueAtTime(0.045, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.06);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.065);
+    });
+    setTimeout(() => ctx.close().catch(() => {}), 500);
+  } catch {}
+});
 initVaultUI();
 initFirstRunSetup();
 restoreSession();
