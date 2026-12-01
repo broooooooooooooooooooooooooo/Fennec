@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.78';
+const APP_VERSION = '1.1.79';
 const APP_CODENAME = 'Mountain';
 const BUILD_UPDATE_CHANNEL = 'mountain';
 const FENDEV_VERSION = '1.2.1';
@@ -118,6 +118,23 @@ const searchEngines = {
   google: query => `https://www.google.com/search?q=${encodeURIComponent(query)}`,
   bing: query => `https://www.bing.com/search?q=${encodeURIComponent(query)}`
 };
+const OMNIBOX_ENGINES = Object.freeze([
+  { id: 'google', prefix: '@g', aliases: ['@g', '@google'], name: 'Google', badge: 'G', buildUrl: query => `https://www.google.com/search?q=${encodeURIComponent(query)}` },
+  { id: 'duckduckgo', prefix: '@d', aliases: ['@d', '@ddg'], name: 'DuckDuckGo', badge: 'D', buildUrl: query => `https://duckduckgo.com/?q=${encodeURIComponent(query)}` },
+  { id: 'bing', prefix: '@b', aliases: ['@b', '@bing'], name: 'Bing', badge: 'B', buildUrl: query => `https://www.bing.com/search?q=${encodeURIComponent(query)}` },
+  { id: 'youtube', prefix: '@yt', aliases: ['@yt', '@youtube'], name: 'YouTube', badge: '▶', buildUrl: query => `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}` },
+  { id: 'wikipedia', prefix: '@w', aliases: ['@w', '@wiki'], name: 'Wikipedia', badge: 'W', buildUrl: query => `https://es.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(query)}` },
+  { id: 'github', prefix: '@gh', aliases: ['@gh', '@github'], name: 'GitHub', badge: '⌘', buildUrl: query => `https://github.com/search?q=${encodeURIComponent(query)}` }
+]);
+function parseOmniboxEnginePrefix(raw) {
+  const trimmed = String(raw || '').trimStart();
+  const match = trimmed.match(/^(@[a-z]{1,12})(?:\s+([\s\S]*))?$/i);
+  if (!match) return null;
+  const tag = match[1].toLowerCase();
+  const engine = OMNIBOX_ENGINES.find(item => item.aliases.includes(tag));
+  if (!engine) return null;
+  return { engine, tag, term: String(match[2] || '').trim() };
+}
 function readSaved(key, fallback) {
   try {
     const value = JSON.parse(localStorage.getItem(key));
@@ -657,12 +674,20 @@ function canonicalInternalUrl(value) {
 }
 
 function safeUrl(value) {
-  const raw = value.trim();
+  const raw = String(value || '').trim();
+  const enginePrefixed = parseOmniboxEnginePrefix(raw);
+  if (enginePrefixed) {
+    if (enginePrefixed.term) return enginePrefixed.engine.buildUrl(enginePrefixed.term);
+    return enginePrefixed.engine.buildUrl('');
+  }
   const internalUrl = canonicalInternalUrl(raw);
   if (internalUrl) return internalUrl;
   if (/^fendev:\/\//i.test(raw)) return '';
   if (!raw || /^(javascript|data|file|chrome|isolated-app):/i.test(raw)) return '';
   const hostname = raw.split('/')[0].split('?')[0].split('#')[0];
+  if (/^localhost(?::[0-9]+)?$/i.test(hostname)) {
+    return 'http://' + raw;
+  }
   if (/^[a-z0-9.-]+(?::[0-9]+)?$/i.test(hostname) && hostname.includes('.')) {
     return 'https://' + raw;
   }
@@ -1692,6 +1717,8 @@ function activate(id) {
   blockedPage.hidden = true;
   syncLoadingPresentation();
   address.value = current?.url || '';
+  syncOmniboxInputDecorations(address.value);
+  closeOmniboxSuggestions();
   $('#bookmark').classList.toggle(
     'saved',
     Boolean(current?.url && state.bookmarks.some(item => item.url === current.url))
@@ -3563,6 +3590,668 @@ let homepageNewsCache = null;
 let searchSuggestionTimer = null;
 let searchSuggestionController = null;
 let activeSearchSuggestion = -1;
+let omniboxTimer = null;
+let omniboxController = null;
+let activeOmniboxIndex = -1;
+let omniboxItemsCache = [];
+let searchItemsCache = [];
+
+const OMNIBOX_COMMANDS = Object.freeze([
+  { id: 'about', label: 'Acerca de Fennec', detail: 'fendev://about · Versión, canal e IWA', url: INTERNAL_PAGE_URLS.about, keywords: 'about acerca version iwa mountain beta' },
+  { id: 'vault', label: 'Carpeta cifrada', detail: 'fendev://vault · Bóveda local protegida', url: INTERNAL_PAGE_URLS.vault, keywords: 'vault boveda cifrada privada archivos' },
+  { id: 'chat', label: 'Chat de Fennec', detail: 'fendev://chat · WebRTC directo', url: INTERNAL_PAGE_URLS.chat, keywords: 'chat webrtc mensajes' },
+  { id: 'audio', label: 'Reproductor de audio', detail: 'fendev://audio · Música y archivos locales', url: INTERNAL_PAGE_URLS.audio, keywords: 'audio musica reproductor mp3' },
+  { id: 'viewer', label: 'Visor de archivos', detail: 'fendev://viewer · PDF, SVG, vídeo y código', url: INTERNAL_PAGE_URLS.viewer, keywords: 'viewer visor archivos pdf imagen' },
+  { id: 'readme', label: 'Guía y notas de versión (README)', detail: 'fendev://readme · Historial de cambios', url: INTERNAL_PAGE_URLS.readme, keywords: 'readme guia ayuda cambios' },
+  { id: 'easter-egg', label: 'Minijuego del Zorro (Easter Egg)', detail: 'fendev://easter-egg · Sorpresa secreta', url: INTERNAL_PAGE_URLS['easter-egg'], keywords: 'easter egg juego zorro fennec' },
+  { id: 'settings', label: 'Abrir Configuración', detail: 'Idioma, buscador, rama de actualizaciones y privacidad', action: 'settings', keywords: 'ajustes configuracion settings idioma rama canal' },
+  { id: 'customize', label: 'Temas y Personalización', detail: 'Frutiger Aero, Nyan Cat, GTA VI, Mountain y colores', action: 'customize', keywords: 'temas themes apariencia colores cursor aero nyan gta' },
+  { id: 'extensions', label: 'Tienda de Extensiones (.fcx/.fct)', detail: 'Bloqueadores, modo oscuro, lector y paquetes', action: 'customize', keywords: 'extensiones addons complementos tienda uclean' },
+  { id: 'bookmarks', label: 'Ver Marcadores', detail: 'Páginas guardadas en Fennec', action: 'bookmarks', keywords: 'marcadores bookmarks estrellas favoritos' },
+  { id: 'history', label: 'Ver Historial', detail: 'Páginas visitadas recientemente', action: 'history', keywords: 'historial history recientes' },
+  { id: 'updates', label: 'Buscar actualizaciones', detail: 'Comprobar update_manifest.json (Mountain / Beta)', action: 'check-updates', keywords: 'actualizar actualizacion update manifest beta mountain' },
+  { id: 'newtab', label: 'Nueva pestaña', detail: 'Abrir una pestaña limpia de inicio', action: 'newtab', keywords: 'nueva pestaña new tab' }
+]);
+
+function looksLikeDirectUrl(raw) {
+  const value = String(raw || '').trim();
+  if (!value || value.includes(' ')) return false;
+  if (/^https?:\/\//i.test(value) || /^fendev:\/\//i.test(value)) return true;
+  const host = value.split('/')[0].split('?')[0].split('#')[0];
+  if (/^localhost(?::\d+)?$/i.test(host)) return true;
+  if (/^\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?$/.test(host)) return true;
+  return /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?$/i.test(host) && !/\.$/.test(host);
+}
+
+function evaluateOmniboxMath(rawInput) {
+  let raw = String(rawInput || '').trim();
+  if (!raw) return null;
+  if (raw.startsWith('=')) raw = raw.slice(1).trim();
+  if (!raw || raw.length > 90) return null;
+  // Support natural percentage phrase like "15% de 240"
+  raw = raw
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/,/g, '.')
+    .replace(/(\d+(?:\.\d+)?)\s*%\s*(?:de|of)\s*(\d+(?:\.\d+)?)/gi, '(($1/100)*$2)')
+    .replace(/(\d+(?:\.\d+)?)\s*%/g, '($1/100)');
+  if (!/[+\-*/^%]|sqrt\(/i.test(raw) && !/^\(?[\d.]+\s*\)/.test(raw)) return null;
+  if (/[^0-9+\-*/^().\s pieqsrtPIE]/i.test(raw)) return null;
+  try {
+    const tokens = [];
+    let i = 0;
+    while (i < raw.length) {
+      const ch = raw[i];
+      if (/\s/.test(ch)) { i += 1; continue; }
+      if (/[0-9.]/.test(ch)) {
+        let num = '';
+        while (i < raw.length && /[0-9.]/.test(raw[i])) { num += raw[i]; i += 1; }
+        const val = Number(num);
+        if (!Number.isFinite(val)) return null;
+        tokens.push({ type: 'num', value: val });
+        continue;
+      }
+      if (/[a-z]/i.test(ch)) {
+        let word = '';
+        while (i < raw.length && /[a-z]/i.test(raw[i])) { word += raw[i]; i += 1; }
+        const lower = word.toLowerCase();
+        if (lower === 'pi') tokens.push({ type: 'num', value: Math.PI });
+        else if (lower === 'e') tokens.push({ type: 'num', value: Math.E });
+        else if (lower === 'sqrt') tokens.push({ type: 'fn', value: 'sqrt' });
+        else return null;
+        continue;
+      }
+      if ('+-*/^%()'.includes(ch)) {
+        tokens.push({ type: 'op', value: ch });
+        i += 1;
+        continue;
+      }
+      return null;
+    }
+    if (!tokens.length) return null;
+    let pos = 0;
+    const peek = () => tokens[pos];
+    const next = () => tokens[pos++];
+    const parseExpr = () => {
+      let left = parseTerm();
+      while (peek()?.type === 'op' && (peek().value === '+' || peek().value === '-')) {
+        const op = next().value;
+        const right = parseTerm();
+        left = op === '+' ? left + right : left - right;
+      }
+      return left;
+    };
+    const parseTerm = () => {
+      let left = parsePower();
+      while (peek()?.type === 'op' && (peek().value === '*' || peek().value === '/' || peek().value === '%')) {
+        const op = next().value;
+        const right = parsePower();
+        if ((op === '/' || op === '%') && right === 0) throw new Error('div0');
+        if (op === '*') left *= right;
+        else if (op === '/') left /= right;
+        else left %= right;
+      }
+      return left;
+    };
+    const parsePower = () => {
+      const base = parseUnary();
+      if (peek()?.type === 'op' && peek().value === '^') {
+        next();
+        return Math.pow(base, parsePower());
+      }
+      return base;
+    };
+    const parseUnary = () => {
+      if (peek()?.type === 'op' && (peek().value === '+' || peek().value === '-')) {
+        const op = next().value;
+        const val = parseUnary();
+        return op === '-' ? -val : val;
+      }
+      return parsePrimary();
+    };
+    const parsePrimary = () => {
+      const tok = next();
+      if (!tok) throw new Error('eof');
+      if (tok.type === 'num') return tok.value;
+      if (tok.type === 'fn' && tok.value === 'sqrt') {
+        const open = next();
+        if (open?.type !== 'op' || open.value !== '(') throw new Error('paren');
+        const val = parseExpr();
+        const close = next();
+        if (close?.type !== 'op' || close.value !== ')') throw new Error('paren');
+        if (val < 0) throw new Error('sqrt');
+        return Math.sqrt(val);
+      }
+      if (tok.type === 'op' && tok.value === '(') {
+        const val = parseExpr();
+        const close = next();
+        if (close?.type !== 'op' || close.value !== ')') throw new Error('paren');
+        return val;
+      }
+      throw new Error('token');
+    };
+    const result = parseExpr();
+    if (pos !== tokens.length || !Number.isFinite(result)) return null;
+    const rounded = Math.round((result + Number.EPSILON) * 1e9) / 1e9;
+    return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+  } catch {
+    return null;
+  }
+}
+
+function appendOmniboxHighlightedText(parent, text, needle) {
+  const source = String(text || '');
+  const query = String(needle || '').trim();
+  if (!query || query.length < 1) {
+    parent.append(document.createTextNode(source));
+    return;
+  }
+  const lowerSrc = source.toLocaleLowerCase('es');
+  const lowerNeedle = query.toLocaleLowerCase('es');
+  const idx = lowerSrc.indexOf(lowerNeedle);
+  if (idx === -1) {
+    parent.append(document.createTextNode(source));
+    return;
+  }
+  if (idx > 0) parent.append(document.createTextNode(source.slice(0, idx)));
+  const mark = document.createElement('mark');
+  mark.className = 'omnibox-match';
+  mark.textContent = source.slice(idx, idx + query.length);
+  parent.append(mark);
+  if (idx + query.length < source.length) {
+    parent.append(document.createTextNode(source.slice(idx + query.length)));
+  }
+}
+
+function runOmniboxCommandAction(actionId) {
+  if (actionId === 'settings') openChromeDialog('#settingsDialog');
+  else if (actionId === 'customize') openChromeDialog('#customizeDialog');
+  else if (actionId === 'bookmarks') openChromeDialog('#bookmarksDialog');
+  else if (actionId === 'history') openChromeDialog('#historyDialog');
+  else if (actionId === 'newtab') makeTab();
+  else if (actionId === 'check-updates') {
+    openChromeDialog('#settingsDialog');
+    requestAnimationFrame(() => $('#updatesHeading')?.scrollIntoView({ block: 'start' }));
+    checkForUpdates({ manual: true });
+  }
+}
+
+function syncOmniboxInputDecorations(rawValue = address.value) {
+  const value = String(rawValue || '');
+  const clearBtn = $('#omniboxClearBtn');
+  const chip = $('#omniboxScopeChip');
+  if (clearBtn) clearBtn.hidden = !value.length;
+  if (chip) {
+    const prefixed = parseOmniboxEnginePrefix(value);
+    if (prefixed) {
+      chip.textContent = prefixed.engine.name;
+      chip.hidden = false;
+    } else if (value.trimStart().startsWith('>')) {
+      chip.textContent = 'Acción';
+      chip.hidden = false;
+    } else if (evaluateOmniboxMath(value) !== null) {
+      chip.textContent = 'Calc';
+      chip.hidden = false;
+    } else {
+      chip.hidden = true;
+    }
+  }
+}
+
+function buildOmniboxItems(rawInput, remoteSuggestions = [], { zeroQuery = false } = {}) {
+  const raw = String(rawInput || '');
+  const typed = raw.trim();
+  const engineNames = { duckduckgo: 'DuckDuckGo', google: 'Google', bing: 'Bing' };
+  const defaultEngineName = engineNames[state.settings.searchEngine] || 'DuckDuckGo';
+  const items = [];
+  const seen = new Set();
+  const pushItem = item => {
+    const key = String(item.dedupKey || item.url || item.action || item.query || item.label).toLocaleLowerCase('es');
+    if (!item.label || seen.has(key) || items.length >= 10) return;
+    seen.add(key);
+    items.push(item);
+  };
+
+  if (zeroQuery || !typed) {
+    const activeId = activeTab()?.id;
+    state.tabs.filter(tab => tab.id !== activeId && tab.url).slice(0, 3).forEach(tab => {
+      pushItem({
+        kind: 'tab',
+        icon: '⇄',
+        label: tab.title || tab.url,
+        detail: tab.url,
+        badge: 'Cambiar a pestaña',
+        tabId: tab.id,
+        completeText: tab.url,
+        dedupKey: `tab:${tab.id}`
+      });
+    });
+    [...state.shortcuts, ...state.bookmarks].slice(0, 4).forEach(entry => {
+      const url = String(entry.url || '').trim();
+      if (!url) return;
+      pushItem({
+        kind: 'page',
+        icon: '★',
+        label: entry.name || entry.title || url,
+        detail: url,
+        badge: 'Acceso guardado',
+        url,
+        completeText: url,
+        dedupKey: `url:${url}`
+      });
+    });
+    state.history.slice(0, 4).forEach(entry => {
+      const url = String(entry.url || '').trim();
+      if (!url) return;
+      pushItem({
+        kind: 'page',
+        icon: '↺',
+        label: entry.title || url,
+        detail: url,
+        badge: 'Historial',
+        url,
+        completeText: url,
+        dedupKey: `url:${url}`
+      });
+    });
+    return items;
+  }
+
+  const prefixed = parseOmniboxEnginePrefix(typed);
+  const mathResult = evaluateOmniboxMath(typed);
+  const isCommandPrefix = typed.startsWith('>');
+  const searchNeedle = (isCommandPrefix ? typed.slice(1) : (prefixed ? prefixed.term : typed)).trim();
+  const needleLower = searchNeedle.toLocaleLowerCase('es');
+
+  // 1. Engine selector autocomplete if typing "@..."
+  if (typed.startsWith('@') && !prefixed?.term) {
+    const engineNeedle = typed.toLowerCase();
+    OMNIBOX_ENGINES
+      .filter(eng => eng.aliases.some(al => al.startsWith(engineNeedle)) || eng.name.toLowerCase().includes(engineNeedle.slice(1)))
+      .forEach((eng, idx) => {
+        pushItem({
+          kind: 'engine-hint',
+          primary: idx === 0 && Boolean(prefixed),
+          icon: eng.badge,
+          label: `Buscar con ${eng.name}`,
+          detail: `Escribe «${eng.prefix} tu búsqueda»`,
+          badge: eng.prefix,
+          completeText: `${eng.prefix} `,
+          dedupKey: `eng:${eng.id}`
+        });
+      });
+  }
+
+  // 2. Primary action row
+  if (prefixed && prefixed.term) {
+    pushItem({
+      kind: 'search',
+      primary: true,
+      icon: prefixed.engine.badge,
+      label: `${prefixed.term} · Buscar en ${prefixed.engine.name}`,
+      detail: prefixed.engine.buildUrl(prefixed.term),
+      badge: prefixed.engine.prefix,
+      url: prefixed.engine.buildUrl(prefixed.term),
+      completeText: `${prefixed.engine.prefix} ${prefixed.term}`,
+      dedupKey: `primary-eng:${prefixed.engine.id}:${prefixed.term}`
+    });
+  } else if (!isCommandPrefix && looksLikeDirectUrl(typed)) {
+    const resolved = canonicalInternalUrl(typed) || safeUrl(typed);
+    if (resolved) {
+      pushItem({
+        kind: 'url',
+        primary: true,
+        icon: '🌐',
+        label: resolved,
+        detail: `Ir directamente al sitio web`,
+        badge: 'Abrir URL',
+        url: resolved,
+        completeText: resolved,
+        dedupKey: `primary-url:${resolved}`
+      });
+    }
+  } else if (!isCommandPrefix && typed && !(typed.startsWith('@') && !prefixed)) {
+    pushItem({
+      kind: 'search',
+      primary: true,
+      icon: '⌕',
+      label: `${typed} · Buscar con ${defaultEngineName}`,
+      detail: (searchEngines[state.settings.searchEngine] || searchEngines.duckduckgo)(typed),
+      badge: 'Enter ↵',
+      query: typed,
+      completeText: typed,
+      dedupKey: `primary-search:${typed}`
+    });
+  }
+
+  // 3. Instant Math Calculator row
+  if (mathResult !== null) {
+    pushItem({
+      kind: 'calc',
+      icon: '=',
+      label: `= ${mathResult}`,
+      detail: `${typed.replace(/^=\s*/, '')} · Haz clic para copiar resultado`,
+      badge: 'Copiar',
+      calcValue: mathResult,
+      completeText: mathResult,
+      dedupKey: `calc:${mathResult}`
+    });
+  }
+
+  // 4. Open Tabs Switcher ("Switch to tab")
+  if (needleLower.length >= 1) {
+    const currentId = activeTab()?.id;
+    state.tabs.forEach(tab => {
+      if (!tab.url || tab.id === currentId) return;
+      const title = String(tab.title || '').toLocaleLowerCase('es');
+      const url = String(tab.url || '').toLocaleLowerCase('es');
+      if (title.includes(needleLower) || url.includes(needleLower)) {
+        pushItem({
+          kind: 'tab',
+          icon: '⇄',
+          label: tab.title || tab.url,
+          detail: tab.url,
+          badge: 'Cambiar a pestaña',
+          tabId: tab.id,
+          completeText: tab.url,
+          dedupKey: `tab:${tab.id}`
+        });
+      }
+    });
+  }
+
+  // 5. Internal commands & fendev:// pages (when starting with '>' or 'fendev://' or matching keyword)
+  if (isCommandPrefix || /^fendev:/i.test(typed) || needleLower.length >= 2) {
+    OMNIBOX_COMMANDS.forEach(cmd => {
+      const hay = `${cmd.label} ${cmd.detail} ${cmd.keywords || ''}`.toLocaleLowerCase('es');
+      const matches = (isCommandPrefix && !needleLower) || hay.includes(needleLower) || (cmd.url && cmd.url.toLowerCase().includes(needleLower));
+      if (!matches) return;
+      pushItem({
+        kind: 'command',
+        icon: '⌘',
+        label: cmd.label,
+        detail: cmd.detail,
+        badge: cmd.url ? 'Fendev' : 'Acción',
+        url: cmd.url || '',
+        action: cmd.action || '',
+        completeText: cmd.url || cmd.label,
+        dedupKey: `cmd:${cmd.id}`
+      });
+    });
+  }
+
+  // 6. Remote autocomplete suggestions
+  if (!isCommandPrefix && Array.isArray(remoteSuggestions) && remoteSuggestions.length) {
+    const targetEng = prefixed?.engine;
+    remoteSuggestions.forEach(sug => {
+      const clean = String(sug || '').trim();
+      if (!clean) return;
+      pushItem({
+        kind: 'search',
+        icon: targetEng ? targetEng.badge : '⌕',
+        label: clean,
+        detail: targetEng ? `Sugerencia en ${targetEng.name}` : `Sugerencia de ${defaultEngineName}`,
+        query: targetEng ? `${targetEng.prefix} ${clean}` : clean,
+        url: targetEng ? targetEng.buildUrl(clean) : '',
+        completeText: targetEng ? `${targetEng.prefix} ${clean}` : clean,
+        dedupKey: `sug:${targetEng?.id || 'def'}:${clean}`
+      });
+    });
+  }
+
+  // 7. Bookmarks, Shortcuts & History ranked matches
+  if (!isCommandPrefix && needleLower.length >= 1) {
+    const localPool = [];
+    const seenUrls = new Set();
+    const collectSaved = (sourceList, sourceTag, baseBoost) => {
+      sourceList.forEach(entry => {
+        const label = String(entry.title || entry.name || entry.url || '').trim();
+        const url = String(entry.url || '').trim();
+        if (!label || !url) return;
+        const lLabel = label.toLocaleLowerCase('es');
+        const lUrl = url.toLocaleLowerCase('es');
+        if (!lLabel.includes(needleLower) && !lUrl.includes(needleLower)) return;
+        try {
+          const parsed = new URL(url);
+          const isSearchPage = (parsed.hostname === 'duckduckgo.com' && parsed.pathname === '/' && parsed.searchParams.has('q'))
+            || (parsed.hostname.endsWith('google.com') && parsed.pathname === '/search')
+            || (parsed.hostname.endsWith('bing.com') && parsed.pathname === '/search');
+          if (isSearchPage) return;
+          const normKey = parsed.href.replace(/\/$/, '').toLocaleLowerCase('es');
+          if (seenUrls.has(normKey)) return;
+          seenUrls.add(normKey);
+          const host = parsed.hostname.replace(/^www\./, '');
+          let score = baseBoost;
+          if (lLabel.startsWith(needleLower) || host.startsWith(needleLower)) score += 3;
+          localPool.push({
+            score,
+            kind: 'page',
+            icon: sourceTag === 'Marcador' ? '★' : (sourceTag === 'Acceso rápido' ? '⚡' : '↺'),
+            label,
+            detail: `${host} · ${url}`,
+            badge: sourceTag,
+            url,
+            completeText: url,
+            dedupKey: `url:${normKey}`
+          });
+        } catch {}
+      });
+    };
+    collectSaved(state.bookmarks, 'Marcador', 6);
+    collectSaved(state.shortcuts, 'Acceso rápido', 5);
+    collectSaved(state.history, 'Historial', 3);
+    localPool.sort((a, b) => b.score - a.score).forEach(entry => pushItem(entry));
+  }
+
+  return items;
+}
+
+function executeOmniboxItem(item, { surface = 'address' } = {}) {
+  if (!item) return;
+  if (item.kind === 'engine-hint' && item.completeText) {
+    const targetInput = surface === 'search' ? $('#search') : address;
+    if (targetInput) {
+      targetInput.value = item.completeText;
+      targetInput.focus();
+      if (surface === 'search') scheduleSearchSuggestions(targetInput.value);
+      else scheduleOmniboxSuggestions(targetInput.value);
+    }
+    return;
+  }
+  if (item.kind === 'calc' && item.calcValue !== undefined) {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(item.calcValue).catch(() => {});
+    }
+    toast(`Resultado copiado: ${item.calcValue}`);
+    if (surface === 'search') closeSearchSuggestions();
+    else closeOmniboxSuggestions();
+    return;
+  }
+  if (item.kind === 'tab' && item.tabId) {
+    if (surface === 'search') closeSearchSuggestions();
+    else closeOmniboxSuggestions();
+    activate(item.tabId);
+    toast('Cambiado a pestaña abierta.');
+    return;
+  }
+  if (item.action) {
+    if (surface === 'search') closeSearchSuggestions();
+    else closeOmniboxSuggestions();
+    runOmniboxCommandAction(item.action);
+    return;
+  }
+  if (surface === 'search') {
+    const input = $('#search');
+    if (input) input.value = item.url ? '' : (item.query || '');
+    closeSearchSuggestions();
+  } else {
+    closeOmniboxSuggestions();
+  }
+  const tab = state.settings.searchInNewTab ? makeTab() : activeTab();
+  if (tab) navigate(tab, item.url || item.query);
+}
+
+function renderOmniboxList(listEl, inputEl, items, highlightNeedle, { surface = 'address', includeShell = true } = {}) {
+  listEl.replaceChildren();
+  const isAddress = surface === 'address';
+  if (isAddress && includeShell) {
+    const chipsBar = document.createElement('div');
+    chipsBar.className = 'omnibox-chips';
+    const label = document.createElement('span');
+    label.className = 'omnibox-chips-label';
+    label.textContent = 'Buscar rápido:';
+    chipsBar.append(label);
+    OMNIBOX_ENGINES.forEach(eng => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'omnibox-chip-btn';
+      const code = document.createElement('code');
+      code.textContent = eng.prefix;
+      chip.append(code, document.createTextNode(eng.name));
+      chip.addEventListener('pointerdown', event => event.preventDefault());
+      chip.addEventListener('click', () => {
+        const existing = parseOmniboxEnginePrefix(address.value)?.term || (looksLikeDirectUrl(address.value) ? '' : address.value.trim());
+        address.value = existing ? `${eng.prefix} ${existing}` : `${eng.prefix} `;
+        address.focus();
+        syncOmniboxInputDecorations(address.value);
+        scheduleOmniboxSuggestions(address.value);
+      });
+      chipsBar.append(chip);
+    });
+    listEl.append(chipsBar);
+  }
+
+  items.forEach((item, index) => {
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.className = `${isAddress ? 'omnibox-item' : 'search-suggestion'}${item.primary ? ' omnibox-item-primary' : ''}${item.kind === 'calc' ? ' omnibox-item-calc' : ''}${item.kind === 'tab' ? ' omnibox-item-tab' : ''}`;
+    option.setAttribute('role', 'option');
+    option.setAttribute('aria-selected', 'false');
+    option.dataset.omniboxIndex = String(index);
+
+    const icon = document.createElement('span');
+    icon.className = 'omnibox-item-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = item.icon || '⌕';
+
+    const copy = document.createElement('span');
+    copy.className = 'omnibox-item-copy';
+    const title = document.createElement('span');
+    title.className = 'omnibox-item-title';
+    appendOmniboxHighlightedText(title, item.label, highlightNeedle);
+    copy.append(title);
+    if (item.detail) {
+      const detail = document.createElement('span');
+      detail.className = 'omnibox-item-detail';
+      appendOmniboxHighlightedText(detail, item.detail, highlightNeedle);
+      copy.append(detail);
+    }
+
+    option.append(icon, copy);
+    if (item.badge) {
+      const badge = document.createElement('span');
+      badge.className = 'omnibox-item-badge';
+      badge.textContent = item.badge;
+      option.append(badge);
+    }
+    option.addEventListener('pointerdown', event => event.preventDefault());
+    option.addEventListener('click', () => executeOmniboxItem(item, { surface }));
+    listEl.append(option);
+  });
+
+  if (isAddress && includeShell && items.length) {
+    const footer = document.createElement('div');
+    footer.className = 'omnibox-footer';
+    const left = document.createElement('span');
+    const k1 = document.createElement('kbd'); k1.textContent = '↑↓';
+    const k2 = document.createElement('kbd'); k2.textContent = 'Tab';
+    const k3 = document.createElement('kbd'); k3.textContent = 'Enter';
+    left.append(k1, document.createTextNode(' Elegir · '), k2, document.createTextNode(' Completar · '), k3, document.createTextNode(' Abrir'));
+    const right = document.createElement('span');
+    right.textContent = '= Calculadora · > Acciones · @ Motor';
+    footer.append(left, right);
+    listEl.append(footer);
+  }
+
+  listEl.hidden = !items.length;
+  inputEl?.setAttribute('aria-expanded', String(!listEl.hidden));
+}
+
+function closeOmniboxSuggestions() {
+  clearTimeout(omniboxTimer);
+  omniboxController?.abort();
+  omniboxController = null;
+  const list = $('#omniboxDropdown');
+  if (list) {
+    list.replaceChildren();
+    list.hidden = true;
+  }
+  address?.setAttribute('aria-expanded', 'false');
+  activeOmniboxIndex = -1;
+  omniboxItemsCache = [];
+}
+
+function updateActiveOmniboxItem(index) {
+  const list = $('#omniboxDropdown');
+  const options = list ? $$('[data-omnibox-index]', list) : [];
+  if (!options.length) return;
+  activeOmniboxIndex = (index + options.length) % options.length;
+  options.forEach((opt, optIdx) => opt.setAttribute('aria-selected', String(optIdx === activeOmniboxIndex)));
+  options[activeOmniboxIndex].scrollIntoView({ block: 'nearest' });
+}
+
+function renderOmniboxOptions(rawInput, remoteSuggestions = [], { zeroQuery = false } = {}) {
+  const list = $('#omniboxDropdown');
+  if (!list) return;
+  const trimmed = String(rawInput || '').trim();
+  const prefixed = parseOmniboxEnginePrefix(trimmed);
+  const highlight = prefixed ? prefixed.term : (trimmed.startsWith('>') ? trimmed.slice(1).trim() : trimmed);
+  const items = buildOmniboxItems(trimmed, remoteSuggestions, { zeroQuery });
+  omniboxItemsCache = items;
+  activeOmniboxIndex = -1;
+  renderOmniboxList(list, address, items, zeroQuery ? '' : highlight, { surface: 'address', includeShell: true });
+}
+
+async function loadOmniboxRemoteSuggestions(rawInput) {
+  const trimmed = String(rawInput || '').trim();
+  const prefixed = parseOmniboxEnginePrefix(trimmed);
+  const query = prefixed ? prefixed.term : trimmed;
+  if (query.length < 2 || trimmed.startsWith('>') || (trimmed.startsWith('@') && !prefixed?.term) || looksLikeDirectUrl(query) || evaluateOmniboxMath(trimmed) !== null) {
+    return;
+  }
+  omniboxController?.abort();
+  const controller = new AbortController();
+  omniboxController = controller;
+  try {
+    const response = await fetch(searchSuggestionUrl(query, prefixed?.engine?.id), { signal: controller.signal, credentials: 'omit' });
+    if (!response.ok) return;
+    const data = await response.json();
+    const providerId = ['google', 'bing', 'duckduckgo'].includes(prefixed?.engine?.id) ? prefixed.engine.id : state.settings.searchEngine;
+    const suggestions = providerId === 'duckduckgo'
+      ? (Array.isArray(data) ? data.map(item => item?.phrase) : [])
+      : Array.isArray(data?.[1]) ? data[1] : [];
+    if (controller !== omniboxController || address.value.trim() !== trimmed) return;
+    const clean = [...new Set(suggestions.filter(v => typeof v === 'string' && v.trim()).map(v => v.trim()))];
+    if (clean.length) renderOmniboxOptions(trimmed, clean);
+  } catch {}
+}
+
+function scheduleOmniboxSuggestions(rawValue, { onFocus = false } = {}) {
+  clearTimeout(omniboxTimer);
+  omniboxController?.abort();
+  syncOmniboxInputDecorations(rawValue);
+  const trimmed = String(rawValue || '').trim();
+  if (onFocus && (!trimmed || trimmed === (activeTab()?.url || ''))) {
+    renderOmniboxOptions('', [], { zeroQuery: true });
+    return;
+  }
+  if (!trimmed) {
+    renderOmniboxOptions('', [], { zeroQuery: true });
+    return;
+  }
+  renderOmniboxOptions(trimmed, []);
+  omniboxTimer = setTimeout(() => loadOmniboxRemoteSuggestions(trimmed), 190);
+}
 
 function closeSearchSuggestions() {
   clearTimeout(searchSuggestionTimer);
@@ -3573,131 +4262,72 @@ function closeSearchSuggestions() {
   list.hidden = true;
   $('#search').setAttribute('aria-expanded', 'false');
   activeSearchSuggestion = -1;
+  searchItemsCache = [];
 }
 
-function searchSuggestionUrl(query) {
+function searchSuggestionUrl(query, engineOverride = '') {
   const encoded = encodeURIComponent(query);
-  if (state.settings.searchEngine === 'google') return `https://suggestqueries.google.com/complete/search?client=firefox&hl=es&q=${encoded}`;
-  if (state.settings.searchEngine === 'bing') return `https://api.bing.com/osjson.aspx?query=${encoded}`;
+  const engine = ['google', 'bing', 'duckduckgo'].includes(engineOverride) ? engineOverride : state.settings.searchEngine;
+  if (engine === 'google') return `https://suggestqueries.google.com/complete/search?client=firefox&hl=es&q=${encoded}`;
+  if (engine === 'bing') return `https://api.bing.com/osjson.aspx?query=${encoded}`;
   return `https://ac.duckduckgo.com/ac/?q=${encoded}&type=list&kl=es-es`;
 }
 
 function updateActiveSearchSuggestion(index) {
-  const items = $$('.search-suggestion', $('#searchSuggestions'));
+  const items = $$('[data-omnibox-index]', $('#searchSuggestions'));
   if (!items.length) return;
   activeSearchSuggestion = (index + items.length) % items.length;
   items.forEach((item, itemIndex) => item.setAttribute('aria-selected', String(itemIndex === activeSearchSuggestion)));
   items[activeSearchSuggestion].scrollIntoView({ block: 'nearest' });
 }
 
-function chooseSearchSuggestion(query, targetUrl = '') {
-  const input = $('#search');
-  input.value = targetUrl ? '' : query;
-  closeSearchSuggestions();
-  const tab = state.settings.searchInNewTab ? makeTab() : activeTab();
-  if (tab) navigate(tab, targetUrl || query);
-}
-
 function renderSearchSuggestionOptions(query, remoteSuggestions = []) {
   const list = $('#searchSuggestions');
-  const engineNames = { duckduckgo: 'DuckDuckGo', google: 'Google', bing: 'Bing' };
-  const typed = query.trim();
-  const engineName = engineNames[state.settings.searchEngine] || 'DuckDuckGo';
-  const matches = new Map();
-  const needle = query.toLocaleLowerCase('es');
-  [...state.history, ...state.bookmarks, ...state.shortcuts].forEach(item => {
-    const label = String(item.title || item.name || item.url || '').trim();
-    const url = String(item.url || '').trim();
-    if (!label || !url || !(label.toLocaleLowerCase('es').includes(needle) || url.toLocaleLowerCase('es').includes(needle))) return;
-    try {
-      const parsed = new URL(url);
-      const isSearchPage = (parsed.hostname === 'duckduckgo.com' && parsed.pathname === '/' && parsed.searchParams.has('q'))
-        || (parsed.hostname.endsWith('google.com') && parsed.pathname === '/search')
-        || (parsed.hostname.endsWith('bing.com') && parsed.pathname === '/search');
-      if (isSearchPage) return;
-      const key = parsed.href.replace(/\/$/, '').toLocaleLowerCase('es');
-      if (!matches.has(key)) matches.set(key, { label, url, detail: parsed.hostname.replace(/^www\./, ''), kind: 'page' });
-    } catch {
-      // Ignore malformed saved URLs.
-    }
-  });
-
-  list.replaceChildren();
-  const seen = new Set();
-  const addOption = (optionData, { primary = false } = {}) => {
-    const key = (optionData.url || optionData.query || optionData.label).toLocaleLowerCase('es');
-    if (!optionData.label || seen.has(key) || list.childElementCount >= 8) return;
-    seen.add(key);
-    const option = document.createElement('button');
-    option.type = 'button';
-    option.className = `search-suggestion${primary ? ' search-suggestion-primary' : ''}${optionData.kind === 'page' ? ' search-suggestion-page' : ''}`;
-    option.setAttribute('role', 'option');
-    option.setAttribute('aria-selected', 'false');
-    if (optionData.query) option.dataset.query = optionData.query;
-    if (optionData.url) option.dataset.url = optionData.url;
-    const icon = document.createElement('span');
-    icon.className = 'search-suggestion-icon';
-    icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = optionData.kind === 'page' ? '◉' : '⌕';
-    const copy = document.createElement('span');
-    copy.className = 'search-suggestion-copy';
-    const title = document.createElement('span');
-    title.className = 'search-suggestion-title';
-    title.textContent = optionData.label;
-    copy.append(title);
-    if (optionData.detail) {
-      const detail = document.createElement('span');
-      detail.className = 'search-suggestion-detail';
-      detail.textContent = optionData.detail;
-      copy.append(detail);
-    }
-    option.append(icon, copy);
-    option.addEventListener('pointerdown', event => event.preventDefault());
-    option.addEventListener('click', () => chooseSearchSuggestion(optionData.query || optionData.url, optionData.url || ''));
-    list.append(option);
-  };
-
-  addOption({ label: `${typed} · Buscar con ${engineName}`, query: typed, kind: 'search' }, { primary: true });
-  remoteSuggestions.forEach(value => addOption({ label: value, query: value, kind: 'search' }));
-  Array.from(matches.values()).forEach(item => addOption(item));
-  list.hidden = !list.childElementCount;
-  $('#search').setAttribute('aria-expanded', String(!list.hidden));
+  const trimmed = String(query || '').trim();
+  const prefixed = parseOmniboxEnginePrefix(trimmed);
+  const highlight = prefixed ? prefixed.term : (trimmed.startsWith('>') ? trimmed.slice(1).trim() : trimmed);
+  const items = buildOmniboxItems(trimmed, remoteSuggestions, { zeroQuery: false });
+  searchItemsCache = items;
   activeSearchSuggestion = -1;
+  renderOmniboxList(list, $('#search'), items, highlight, { surface: 'search', includeShell: false });
 }
 
 async function loadSearchSuggestions(rawQuery) {
-  const query = rawQuery.trim();
-  if (query.length < 2 || /^(?:[a-z]+:\/\/|www\.)/i.test(query) || (!query.includes(' ') && /^[\w-]+\.[a-z]{2,}(?:\/.*)?$/i.test(query))) {
-    closeSearchSuggestions();
+  const trimmed = String(rawQuery || '').trim();
+  const prefixed = parseOmniboxEnginePrefix(trimmed);
+  const query = prefixed ? prefixed.term : trimmed;
+  if (query.length < 2 || trimmed.startsWith('>') || (trimmed.startsWith('@') && !prefixed?.term) || looksLikeDirectUrl(query) || evaluateOmniboxMath(trimmed) !== null) {
     return;
   }
   searchSuggestionController?.abort();
   const controller = new AbortController();
   searchSuggestionController = controller;
   try {
-    const response = await fetch(searchSuggestionUrl(query), { signal: controller.signal, credentials: 'omit' });
+    const response = await fetch(searchSuggestionUrl(query, prefixed?.engine?.id), { signal: controller.signal, credentials: 'omit' });
     if (!response.ok) throw new Error('Sugerencias no disponibles');
     const data = await response.json();
-    const suggestions = state.settings.searchEngine === 'duckduckgo'
+    const providerId = ['google', 'bing', 'duckduckgo'].includes(prefixed?.engine?.id) ? prefixed.engine.id : state.settings.searchEngine;
+    const suggestions = providerId === 'duckduckgo'
       ? (Array.isArray(data) ? data.map(item => item?.phrase) : [])
       : Array.isArray(data?.[1]) ? data[1] : [];
-    if (controller !== searchSuggestionController || $('#search').value.trim() !== query) return;
+    if (controller !== searchSuggestionController || $('#search').value.trim() !== trimmed) return;
     const cleanSuggestions = [...new Set(suggestions.filter(value => typeof value === 'string' && value.trim()).map(value => value.trim()))];
-    if (cleanSuggestions.length) renderSearchSuggestionOptions(query, cleanSuggestions);
-  } catch (error) {
-    // Keep the local search and visited-page suggestions visible if the provider blocks autocomplete.
+    if (cleanSuggestions.length) renderSearchSuggestionOptions(trimmed, cleanSuggestions);
+  } catch {
+    // Keep local Omnibox suggestions visible if autocomplete is unreachable.
   }
 }
 
 function scheduleSearchSuggestions(query) {
   clearTimeout(searchSuggestionTimer);
   searchSuggestionController?.abort();
-  if (query.trim().length < 2) {
+  const trimmed = String(query || '').trim();
+  if (!trimmed) {
     closeSearchSuggestions();
     return;
   }
-  renderSearchSuggestionOptions(query.trim());
-  searchSuggestionTimer = setTimeout(() => loadSearchSuggestions(query), 230);
+  renderSearchSuggestionOptions(trimmed);
+  searchSuggestionTimer = setTimeout(() => loadSearchSuggestions(trimmed), 200);
 }
 
 function saveHomepageSettings() {
@@ -6411,14 +7041,93 @@ document.addEventListener('keydown', event => {
 });
 $('#addressForm').addEventListener('submit', event => {
   event.preventDefault();
+  const value = address.value.trim();
+  if (!value) return;
+  if (activeOmniboxIndex >= 0 && omniboxItemsCache[activeOmniboxIndex]) {
+    executeOmniboxItem(omniboxItemsCache[activeOmniboxIndex], { surface: 'address' });
+    return;
+  }
+  const mathValue = evaluateOmniboxMath(value);
+  if (value.startsWith('=') && mathValue !== null) {
+    navigator.clipboard?.writeText(mathValue).catch(() => {});
+    toast(`Resultado copiado: ${mathValue}`);
+    closeOmniboxSuggestions();
+    return;
+  }
+  if (value.startsWith('>')) {
+    const firstCmd = buildOmniboxItems(value, [], { zeroQuery: false }).find(it => it.kind === 'command');
+    if (firstCmd) {
+      executeOmniboxItem(firstCmd, { surface: 'address' });
+      return;
+    }
+  }
+  closeOmniboxSuggestions();
   const tab = state.settings.searchInNewTab ? makeTab() : activeTab();
-  navigate(tab, address.value);
+  navigate(tab, value);
 });
+address.addEventListener('focus', () => {
+  scheduleOmniboxSuggestions(address.value, { onFocus: true });
+});
+address.addEventListener('input', event => {
+  scheduleOmniboxSuggestions(event.target.value);
+});
+address.addEventListener('keydown', event => {
+  const dropdownOpen = !$('#omniboxDropdown')?.hidden;
+  if (event.key === 'ArrowDown') {
+    if (!dropdownOpen) scheduleOmniboxSuggestions(address.value, { onFocus: true });
+    event.preventDefault();
+    updateActiveOmniboxItem(activeOmniboxIndex + 1);
+  } else if (event.key === 'ArrowUp' && dropdownOpen) {
+    event.preventDefault();
+    updateActiveOmniboxItem(activeOmniboxIndex - 1);
+  } else if (event.key === 'Tab' && dropdownOpen && omniboxItemsCache.length) {
+    const idx = activeOmniboxIndex >= 0 ? activeOmniboxIndex : 0;
+    const candidate = omniboxItemsCache[idx];
+    if (candidate?.completeText) {
+      event.preventDefault();
+      address.value = candidate.completeText;
+      scheduleOmniboxSuggestions(address.value);
+    }
+  } else if (event.key === 'Escape' && dropdownOpen) {
+    event.preventDefault();
+    closeOmniboxSuggestions();
+  } else if (event.key === 'Enter' && dropdownOpen && activeOmniboxIndex >= 0 && omniboxItemsCache[activeOmniboxIndex]) {
+    event.preventDefault();
+    executeOmniboxItem(omniboxItemsCache[activeOmniboxIndex], { surface: 'address' });
+  }
+});
+address.addEventListener('blur', () => setTimeout(() => {
+  const form = $('#addressForm');
+  if (!form?.contains(document.activeElement)) closeOmniboxSuggestions();
+}, 0));
+$('#omniboxClearBtn')?.addEventListener('pointerdown', event => event.preventDefault());
+$('#omniboxClearBtn')?.addEventListener('click', () => {
+  address.value = '';
+  address.focus();
+  scheduleOmniboxSuggestions('', { onFocus: true });
+});
+window.addEventListener('pointerdown', event => {
+  const form = $('#addressForm');
+  const dropdown = $('#omniboxDropdown');
+  if (dropdown && !dropdown.hidden && form && !form.contains(event.target)) {
+    closeOmniboxSuggestions();
+  }
+}, { capture: true, passive: true });
 $('#searchForm').addEventListener('submit', event => {
   event.preventDefault();
   const query = $('#search').value.trim();
+  if (activeSearchSuggestion >= 0 && searchItemsCache[activeSearchSuggestion]) {
+    executeOmniboxItem(searchItemsCache[activeSearchSuggestion], { surface: 'search' });
+    return;
+  }
   closeSearchSuggestions();
   if (query) {
+    const mathValue = evaluateOmniboxMath(query);
+    if (query.startsWith('=') && mathValue !== null) {
+      navigator.clipboard?.writeText(mathValue).catch(() => {});
+      toast(`Resultado copiado: ${mathValue}`);
+      return;
+    }
     const tab = state.settings.searchInNewTab ? makeTab() : activeTab();
     navigate(tab, query);
   }
@@ -6432,13 +7141,20 @@ $('#search').addEventListener('keydown', event => {
   } else if (event.key === 'ArrowUp' && suggestionsOpen) {
     event.preventDefault();
     updateActiveSearchSuggestion(activeSearchSuggestion - 1);
+  } else if (event.key === 'Tab' && suggestionsOpen && searchItemsCache.length) {
+    const idx = activeSearchSuggestion >= 0 ? activeSearchSuggestion : 0;
+    const candidate = searchItemsCache[idx];
+    if (candidate?.completeText) {
+      event.preventDefault();
+      $('#search').value = candidate.completeText;
+      scheduleSearchSuggestions($('#search').value);
+    }
   } else if (event.key === 'Escape' && suggestionsOpen) {
     event.preventDefault();
     closeSearchSuggestions();
-  } else if (event.key === 'Enter' && suggestionsOpen && activeSearchSuggestion >= 0) {
+  } else if (event.key === 'Enter' && suggestionsOpen && activeSearchSuggestion >= 0 && searchItemsCache[activeSearchSuggestion]) {
     event.preventDefault();
-    const selected = $('.search-suggestion[aria-selected=true]', $('#searchSuggestions'));
-    if (selected) chooseSearchSuggestion(selected.dataset.query || selected.dataset.url, selected.dataset.url || '');
+    executeOmniboxItem(searchItemsCache[activeSearchSuggestion], { surface: 'search' });
   }
 });
 $('#search').addEventListener('blur', () => setTimeout(() => {

@@ -176,3 +176,11 @@ Versión 1.1.77 (Code Name: Mountain):
 
 Versión 1.1.78 (Code Name: Mountain):
 - Canales oficiales IWA en `update_manifest.json`: definición de `"channels": { "default": { "name": "Mountain" }, "beta": { "name": "Beta" } }` y etiquetado `"channels": ["default"]` / `["beta"]` dentro de `"versions"` conforme a la especificación nativa de Chrome/ChromeOS Isolated Web Apps.
+
+Versión 1.1.79 (Code Name: Mountain):
+- Nuevo **Omnibox unificado** en la barra de direcciones superior (`#addressForm`) y buscador de inicio:
+  - Chips y prefijos rápidos de motor (`@g` Google, `@d` DuckDuckGo, `@b` Bing, `@yt` YouTube, `@w` Wikipedia, `@gh` GitHub) con indicador visual en la barra.
+  - Calculadora instantánea integrada segura (`= 24 * 12`, `15% de 200`, `sqrt(144)`, `2^10`) con copia en 1 clic.
+  - Cambio rápido a pestañas ya abiertas («Cambiar a pestaña»), coincidencia inteligente con marcadores, accesos rápidos e historial con resaltado, sugerencias en vivo del motor, detección directa de URLs/`localhost` y acciones internas (`> Ajustes`, `> Temas`, `fendev://...`).
+  - Navegación completa con teclado (`↑`/`↓`, `Tab` para autocompletar, `Enter`, `Escape`) y soporte automático para pestañas abajo (`bottom-tabs`).
+

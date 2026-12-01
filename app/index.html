@@ -74,8 +74,11 @@
     <button id="home" title="Inicio" aria-label="Inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.2 12 3.5l8.5 6.7V19a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M9.5 21v-6a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5v6"/></svg></button>
     <form id="addressForm" class="address-wrap">
       <span class="site-lock" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-3.5 7-9V5.8L12 3 5 5.8V12c0 5.5 7 9 7 9Z"/><rect x="9" y="11" width="6" height="4.8" rx="1.2"/><path d="M10.2 11V9.6a1.8 1.8 0 0 1 3.6 0V11"/></svg></span>
-      <input id="address" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Busca o escribe una dirección">
+      <span id="omniboxScopeChip" class="omnibox-scope-chip" hidden></span>
+      <input id="address" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Busca, calcula o escribe una dirección · @g @d @yt @w @gh" aria-label="Barra inteligente Omnibox" aria-controls="omniboxDropdown" aria-expanded="false">
+      <button id="omniboxClearBtn" class="omnibox-clear-btn" type="button" title="Limpiar barra" aria-label="Limpiar barra" hidden>✕</button>
       <button class="bookmark" id="bookmark" type="button" title="Guardar marcador" aria-label="Guardar marcador"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 14.72 8.71l6.08.88-4.4 4.29 1.04 6.06L12 17.08l-5.44 2.86 1.04-6.06-4.4-4.29 6.08-.88z"/></svg></button>
+      <div id="omniboxDropdown" class="omnibox-dropdown" role="listbox" aria-label="Sugerencias de Omnibox" hidden></div>
     </form>
     <button id="extensionsButton" title="Extensiones y complementos" aria-label="Extensiones y complementos" aria-expanded="false" class="toolbar-icon extensions-toolbar-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.2a2.1 2.1 0 0 1 2.1 2.1v1.4h1.7a1.7 1.7 0 0 1 1.7 1.7v3.1h-1.3a2 2 0 1 0 0 4H20v2.8a1.7 1.7 0 0 1-1.7 1.7h-3.1v-1.3a2 2 0 1 0-4 0V21H7.7A1.7 1.7 0 0 1 6 19.3v-3.1h1.3a2 2 0 1 0 0-4H6V9.4a1.7 1.7 0 0 1 1.7-1.7h2.7V6.3a2.1 2.1 0 0 1 4.1 0Z"/></svg><span id="extensionsBadge" class="extensions-badge" hidden>0</span></button>
     <button id="menuButton" title="Menú" aria-label="Menú" aria-expanded="false" class="toolbar-icon menu-toolbar-button"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4.5" y1="6.5" x2="19.5" y2="6.5"/><line x1="4.5" y1="12" x2="19.5" y2="12"/><line x1="4.5" y1="17.5" x2="15.5" y2="17.5"/></svg><span id="menuUpdateDot" class="menu-update-dot" hidden aria-hidden="true"></span></button>
