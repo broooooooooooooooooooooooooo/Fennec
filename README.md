@@ -128,3 +128,6 @@ Versión 1.1.65 (Code Name: Mountain):
 Versión 1.1.66 (Code Name: Mountain):
 - Corrección del bloqueo de descargas sin identificador: resuelto el bloqueo accidental de descargas generadas desde URLs temporales, blobs, data URIs o pestañas sin origen identificable, garantizando que siempre se autoricen las descargas legítimas de archivos.
 - Carpeta Cifrada de Fennec (Bóveda privada con contraseña): nueva sección interna (fendev://vault) y opción en el menú principal con cifrado local militar AES-GCM (256 bits) y derivación de clave PBKDF2 (SHA-256). Permite guardar archivos confidenciales y redactar notas secretas que quedan totalmente cifradas e invisibles para el sistema operativo anfitrión (ChromeOS, Windows o macOS), con visor y reproductor integrado dentro de Fennec.
+
+Versión 1.1.67 (Code Name: Mountain):
+- Copia de seguridad y migración entre versiones: nueva sección en Configuración para exportar todos los datos guardados en Fennec (`.fennec-backup`) e importarlos en otras versiones o dispositivos (ajustes, tema, paquetes `.fct`/`.fcx`, marcadores, historial, accesos rápidos, grupos, pestañas abiertas, permisos, widgets/fondo de inicio y la Carpeta Cifrada completa manteniendo su contraseña maestra).
