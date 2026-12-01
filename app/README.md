@@ -134,3 +134,7 @@ Versión 1.1.67 (Code Name: Mountain):
 
 Versión 1.1.68 (Code Name: Mountain):
 - Setup de inicio para nuevas instalaciones: asistente en 3 pasos en orden (1. Temas con 6 opciones, 2. Idioma con soporte en vivo para Español, English, Français y Português, y 3. Importación opcional de archivo exportado `.fennec-backup`), también accesible desde Configuración.
+
+Versión 1.1.69 (Code Name: Mountain):
+- Tipografía Google Sans integrada localmente en el paquete IWA (sin dependencias remotas ni errores de CSP).
+- Corrección visual del menú principal: evita que las etiquetas de texto hereden el ancho de icono (`22px`) y añade desplazamiento vertical automático en pantallas bajas.
