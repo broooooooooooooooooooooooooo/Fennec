@@ -1,26 +1,28 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.77';
+const APP_VERSION = '1.1.78';
 const APP_CODENAME = 'Mountain';
 const BUILD_UPDATE_CHANNEL = 'mountain';
 const FENDEV_VERSION = '1.2.1';
 const UPDATE_CHANNELS = Object.freeze({
   mountain: Object.freeze({
     id: 'mountain',
+    iwaChannel: 'default',
     label: 'Mountain',
-    fullLabel: 'Mountain (Estable)',
+    fullLabel: 'Mountain (default · Estable)',
     branch: 'main',
     manifestUrl: 'https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/main/update_manifest.json',
     fallbackUrl: 'https://github.com/broooooooooooooooooooooooooo/Fennec/releases/latest/download/update_manifest.json'
   }),
   beta: Object.freeze({
     id: 'beta',
+    iwaChannel: 'beta',
     label: 'Beta',
-    fullLabel: 'Beta (Preliminar)',
+    fullLabel: 'Beta (beta · Preliminar)',
     branch: 'beta',
-    manifestUrl: 'https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/beta/update_manifest.json',
-    fallbackUrl: 'https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/main/update_manifest.json'
+    manifestUrl: 'https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/main/update_manifest.json',
+    fallbackUrl: 'https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/beta/update_manifest.json'
   })
 });
 const UPDATE_MANIFEST_URL = UPDATE_CHANNELS.mountain.manifestUrl;
@@ -3341,24 +3343,30 @@ function renderUpdateStatusUI() {
 
 function collectChannelEntries(data, channelId) {
   if (!data || typeof data !== 'object') return [];
+  const channelCfg = getUpdateChannelConfig(channelId);
   const rawList = [];
-  if (data.channels?.[channelId]?.versions && Array.isArray(data.channels[channelId].versions)) {
-    data.channels[channelId].versions.forEach(entry => rawList.push({ ...entry, channel: entry?.channel || channelId }));
-  }
   if (Array.isArray(data.versions)) {
     data.versions.forEach(entry => {
-      const entryChannel = entry?.channel || (/beta/i.test(String(entry?.version || '')) ? 'beta' : 'mountain');
-      if (channelId === 'mountain' && entryChannel !== 'mountain') return;
-      if (channelId === 'beta' && entryChannel !== 'beta') return;
-      rawList.push({ ...entry, channel: entryChannel });
+      if (!entry || typeof entry !== 'object') return;
+      const entryChannels = Array.isArray(entry.channels) && entry.channels.length
+        ? entry.channels.map(ch => String(ch).trim().toLowerCase())
+        : [entry.channel ? String(entry.channel).trim().toLowerCase() : 'default'];
+      const matchesTarget = channelCfg.id === 'beta'
+        ? entryChannels.includes('beta')
+        : (entryChannels.includes('default') || entryChannels.includes('mountain'));
+      if (!matchesTarget) return;
+      rawList.push({ ...entry, channel: channelCfg.id, iwaChannels: entryChannels });
     });
+  }
+  if (!rawList.length && data.channels?.[channelCfg.id]?.versions && Array.isArray(data.channels[channelCfg.id].versions)) {
+    data.channels[channelCfg.id].versions.forEach(entry => rawList.push({ ...entry, channel: channelCfg.id }));
   }
   return rawList.filter(entry => entry && typeof entry.version === 'string' && typeof entry.src === 'string' && /^https:\/\//i.test(entry.src));
 }
 
 async function fetchUpdateManifest(channelId = state.settings.updateChannel) {
   const channelCfg = getUpdateChannelConfig(channelId);
-  const urls = [channelCfg.manifestUrl, channelCfg.fallbackUrl];
+  const urls = [...new Set([channelCfg.manifestUrl, channelCfg.fallbackUrl, UPDATE_CHANNELS.mountain.fallbackUrl])];
   let lastError = null;
   for (const baseUrl of urls) {
     try {
@@ -7264,6 +7272,15 @@ initVaultUI();
 initFirstRunSetup();
 restoreSession();
 seedDefaultPackages();
+renderUpdateStatusUI();
+setTimeout(() => { checkForUpdates({ manual: false }); }, 2200);
+if (localStorage.getItem('fennecSetupCompleted') !== '1' && !hadSavedDataAtBoot) {
+  openFirstRunSetup();
+} else if (localStorage.getItem('fennecSetupCompleted') !== '1') {
+  localStorage.setItem('fennecSetupCompleted', '1');
+}
+window.addEventListener('pagehide', saveSession);
+ultPackages();
 renderUpdateStatusUI();
 setTimeout(() => { checkForUpdates({ manual: false }); }, 2200);
 if (localStorage.getItem('fennecSetupCompleted') !== '1' && !hadSavedDataAtBoot) {

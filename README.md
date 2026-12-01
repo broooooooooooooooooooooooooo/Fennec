@@ -174,3 +174,5 @@ Versión 1.1.77 (Code Name: Mountain):
 - Nuevo icono insignia de Fennec (`app/icon.svg` y `app/icon.png` 512×512): zorro fénec escultórico con amplias orejas características, planos geométricos en degradado ámbar-coral-carmesí, ojos expresivos con doble reflejo, anillo orbital y squircle cósmico cristalino.
 - Sistema de ramas de actualización (`Mountain` y `Beta`): selector de rama en Configuración y `fendev://about` para alternar entre actualizaciones estables **Mountain** (`main`) y preliminares **Beta** (`beta`), compatibilidad de canales en `update_manifest.json` y compilación automática en GitHub Actions para ambas ramas.
 
+Versión 1.1.78 (Code Name: Mountain):
+- Canales oficiales IWA en `update_manifest.json`: definición de `"channels": { "default": { "name": "Mountain" }, "beta": { "name": "Beta" } }` y etiquetado `"channels": ["default"]` / `["beta"]` dentro de `"versions"` conforme a la especificación nativa de Chrome/ChromeOS Isolated Web Apps.

@@ -1,51 +1,47 @@
 {
   "channels": {
-    "mountain": {
-      "name": "Mountain",
-      "branch": "main",
-      "description": "Versión normal estable (Codename: Mountain)",
-      "manifestUrl": "https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/main/update_manifest.json",
-      "versions": [
-        {
-          "version": "1.1.77",
-          "channel": "mountain",
-          "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.77/fennec-chromeos.swbn"
-        },
-        {
-          "version": "1.1.76",
-          "channel": "mountain",
-          "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.76/fennec-chromeos.swbn"
-        },
-        {
-          "version": "1.1.75",
-          "channel": "mountain",
-          "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.75/fennec-chromeos.swbn"
-        }
-      ]
+    "default": {
+      "name": "Mountain"
     },
     "beta": {
-      "name": "Beta",
-      "branch": "beta",
-      "description": "Rama preliminar con novedades antes de Mountain",
-      "manifestUrl": "https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/beta/update_manifest.json",
-      "versions": []
+      "name": "Beta"
     }
   },
   "versions": [
     {
+      "version": "1.1.78.1",
+      "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.78.1-beta/fennec-chromeos.swbn",
+      "channels": [
+        "beta"
+      ]
+    },
+    {
+      "version": "1.1.78",
+      "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.78/fennec-chromeos.swbn",
+      "channels": [
+        "default"
+      ]
+    },
+    {
       "version": "1.1.77",
-      "channel": "mountain",
-      "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.77/fennec-chromeos.swbn"
+      "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.77/fennec-chromeos.swbn",
+      "channels": [
+        "default"
+      ]
     },
     {
       "version": "1.1.76",
-      "channel": "mountain",
-      "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.76/fennec-chromeos.swbn"
+      "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.76/fennec-chromeos.swbn",
+      "channels": [
+        "default"
+      ]
     },
     {
       "version": "1.1.75",
-      "channel": "mountain",
-      "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.75/fennec-chromeos.swbn"
+      "src": "https://github.com/broooooooooooooooooooooooooo/Fennec/releases/download/v1.1.75/fennec-chromeos.swbn",
+      "channels": [
+        "default"
+      ]
     }
   ]
 }
