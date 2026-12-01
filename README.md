@@ -168,3 +168,9 @@ Versión 1.1.75 (Code Name: Mountain):
 Versión 1.1.76 (Code Name: Mountain):
 - Nuevo tema animado «GTA VI · Vice Dusk» (`gta-vi`): cielo crepuscular estilo Leonida/Vice City, sol retro segmentado con resplandor coral-magenta, reflejo oceánico animado, palmeras tropicales meciéndose y acentos neón rosa/cian.
 - Nuevo tema animado «Codename: Mountain» (`mountain`): homenaje visual al nombre en clave de Fennec con cordillera alpina multicapa cubiertas de nieve y alba coral, estrellas de alta montaña, niebla flotante en los valles y nieve cayendo con soporte para reducción de movimiento.
+
+Versión 1.1.77 (Code Name: Mountain):
+- Mejora completa de «GTA VI · Vice Dusk»: skyline detallado de Vice Beach y edificios Art Deco de Ocean Drive con tiras neón rosa/cian y balizas parpadeantes, puente costero con luces de tráfico circulando en ambos sentidos, helicóptero patrullando el atardecer, bandada en horizonte, pilar de reflejo solar sobre el océano, luciérnagas cálidas y palmeras dobles con iluminación coral.
+- Nuevo icono insignia de Fennec (`app/icon.svg` y `app/icon.png` 512×512): zorro fénec escultórico con amplias orejas características, planos geométricos en degradado ámbar-coral-carmesí, ojos expresivos con doble reflejo, anillo orbital y squircle cósmico cristalino.
+- Sistema de ramas de actualización (`Mountain` y `Beta`): selector de rama en Configuración y `fendev://about` para alternar entre actualizaciones estables **Mountain** (`main`) y preliminares **Beta** (`beta`), compatibilidad de canales en `update_manifest.json` y compilación automática en GitHub Actions para ambas ramas.
+

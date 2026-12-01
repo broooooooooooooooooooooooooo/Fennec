@@ -1,11 +1,30 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.76';
+const APP_VERSION = '1.1.77';
 const APP_CODENAME = 'Mountain';
+const BUILD_UPDATE_CHANNEL = 'mountain';
 const FENDEV_VERSION = '1.2.1';
-const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/main/update_manifest.json';
-const UPDATE_MANIFEST_FALLBACK_URL = 'https://github.com/broooooooooooooooooooooooooo/Fennec/releases/latest/download/update_manifest.json';
+const UPDATE_CHANNELS = Object.freeze({
+  mountain: Object.freeze({
+    id: 'mountain',
+    label: 'Mountain',
+    fullLabel: 'Mountain (Estable)',
+    branch: 'main',
+    manifestUrl: 'https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/main/update_manifest.json',
+    fallbackUrl: 'https://github.com/broooooooooooooooooooooooooo/Fennec/releases/latest/download/update_manifest.json'
+  }),
+  beta: Object.freeze({
+    id: 'beta',
+    label: 'Beta',
+    fullLabel: 'Beta (Preliminar)',
+    branch: 'beta',
+    manifestUrl: 'https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/beta/update_manifest.json',
+    fallbackUrl: 'https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/main/update_manifest.json'
+  })
+});
+const UPDATE_MANIFEST_URL = UPDATE_CHANNELS.mountain.manifestUrl;
+const UPDATE_MANIFEST_FALLBACK_URL = UPDATE_CHANNELS.mountain.fallbackUrl;
 const EASTER_EGG_URL = 'fendev://easter-egg';
 const INTERNAL_PAGE_URLS = Object.freeze({
   'easter-egg': EASTER_EGG_URL,
@@ -151,7 +170,8 @@ const defaultSettings = {
   rememberHistory: true, historyLimit: 250, confirmCloseTab: false,
   focusAddressOnNewTab: false, openPopupInCurrentTab: false,
   openUnsupportedInChrome: true, keyboardShortcuts: true, rememberSiteNames: true,
-  blockAds: true, blockTrackers: true, cursorPreset: 'arrow', tabsPosition: 'top'
+  blockAds: true, blockTrackers: true, cursorPreset: 'arrow', tabsPosition: 'top',
+  updateChannel: BUILD_UPDATE_CHANNEL
 };
 
 const state = {
@@ -178,6 +198,7 @@ const state = {
 };
 if (!['es', 'en', 'fr', 'pt'].includes(state.settings.language)) state.settings.language = 'es';
 if (!['default', 'arrow', 'nova', 'tennis-ball', 'fennec'].includes(state.settings.cursorPreset)) state.settings.cursorPreset = 'arrow';
+if (!['mountain', 'beta'].includes(state.settings.updateChannel)) state.settings.updateChannel = BUILD_UPDATE_CHANNEL;
 document.body.dataset.tabsPosition = ['top', 'bottom'].includes(state.settings.tabsPosition) ? state.settings.tabsPosition : 'top';
 const strip = $('#tabStrip');
 const frames = $('#frames');
@@ -3204,29 +3225,56 @@ function renderToolbarExtensions() {
   });
 }
 
-/* Fennec update_manifest.json checker */
+/* Fennec update_manifest.json checker (Mountain & Beta branches) */
 const updateState = {
   checking: false,
   checked: false,
   error: '',
+  channel: state.settings.updateChannel || BUILD_UPDATE_CHANNEL,
   latestVersion: '',
+  latestChannel: BUILD_UPDATE_CHANNEL,
   downloadUrl: '',
+  manifestUrl: UPDATE_MANIFEST_URL,
   updateAvailable: false
 };
 
+function getUpdateChannelConfig(channelId = state.settings.updateChannel) {
+  return UPDATE_CHANNELS[channelId === 'beta' ? 'beta' : 'mountain'];
+}
+
+function parseVersionParts(version) {
+  const cleaned = String(version || '').trim().replace(/^v/i, '');
+  const [corePart = '', prePart = ''] = cleaned.split('-', 2);
+  const core = corePart.split('.').map(n => parseInt(n, 10) || 0);
+  const pre = prePart ? prePart.split('.').map(seg => (/^\d+$/.test(seg) ? parseInt(seg, 10) : seg.toLowerCase())) : [];
+  return { core, pre };
+}
+
 function compareVersions(a, b) {
-  const pa = String(a || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
-  const pb = String(b || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
-  const len = Math.max(pa.length, pb.length);
+  const pa = parseVersionParts(a);
+  const pb = parseVersionParts(b);
+  const len = Math.max(pa.core.length, pb.core.length);
   for (let i = 0; i < len; i += 1) {
-    const da = pa[i] || 0;
-    const db = pb[i] || 0;
+    const da = pa.core[i] || 0;
+    const db = pb.core[i] || 0;
     if (da !== db) return da > db ? 1 : -1;
+  }
+  if (pa.pre.length === 0 && pb.pre.length === 0) return 0;
+  if (pa.pre.length === 0) return 1;
+  if (pb.pre.length === 0) return -1;
+  const preLen = Math.max(pa.pre.length, pb.pre.length);
+  for (let i = 0; i < preLen; i += 1) {
+    const sa = pa.pre[i];
+    const sb = pb.pre[i];
+    if (sa === undefined) return -1;
+    if (sb === undefined) return 1;
+    if (sa !== sb) return sa > sb ? 1 : -1;
   }
   return 0;
 }
 
 function renderUpdateStatusUI() {
+  const channelCfg = getUpdateChannelConfig();
   const dot = $('#menuUpdateDot');
   const menuItem = $('#menuUpdateItem');
   const menuLabel = $('#menuUpdateLabel');
@@ -3236,88 +3284,133 @@ function renderUpdateStatusUI() {
   const statusText = $('#updateStatusText');
   const downloadBtn = $('#downloadUpdateBtn');
   const checkBtn = $('#checkUpdatesBtn');
+  const channelSelect = $('#updateChannelSelect');
+  const channelBadge = $('#updateChannelBadge');
+  const channelNameLabel = $('#updateChannelNameLabel');
+  const urlCode = $('#updateManifestUrlCode');
+
+  if (channelSelect) channelSelect.value = channelCfg.id;
+  if (channelBadge) {
+    channelBadge.textContent = channelCfg.label;
+    channelBadge.classList.toggle('is-beta', channelCfg.id === 'beta');
+  }
+  if (channelNameLabel) channelNameLabel.textContent = channelCfg.label;
+  if (urlCode) urlCode.textContent = channelCfg.manifestUrl;
 
   if (checkBtn) checkBtn.disabled = updateState.checking;
   if (checkBtn) checkBtn.textContent = updateState.checking ? 'Buscando…' : 'Buscar ahora';
 
+  const latestChannelCfg = getUpdateChannelConfig(updateState.latestChannel || channelCfg.id);
   const hasUpdate = Boolean(updateState.updateAvailable && updateState.latestVersion);
   if (dot) dot.hidden = !hasUpdate;
   if (menuItem) menuItem.hidden = !hasUpdate;
-  if (menuLabel && hasUpdate) menuLabel.textContent = `Actualizar a v${updateState.latestVersion}`;
+  if (menuLabel && hasUpdate) menuLabel.textContent = `Actualizar a v${updateState.latestVersion} (${latestChannelCfg.label})`;
 
-  let dismissedVersion = '';
-  try { dismissedVersion = sessionStorage.getItem('fennecDismissedUpdateVersion') || ''; } catch {}
-  if (banner) banner.hidden = !hasUpdate || dismissedVersion === updateState.latestVersion;
+  let dismissedKey = '';
+  const updateKey = `${latestChannelCfg.id}:${updateState.latestVersion}`;
+  try { dismissedKey = sessionStorage.getItem('fennecDismissedUpdateVersion') || ''; } catch {}
+  if (banner) banner.hidden = !hasUpdate || dismissedKey === updateKey;
   if (bannerText && hasUpdate) {
-    bannerText.textContent = `Fennec v${updateState.latestVersion} disponible (tienes v${APP_VERSION})`;
+    bannerText.textContent = `Fennec v${updateState.latestVersion} (${latestChannelCfg.label}) disponible · tienes v${APP_VERSION}`;
   }
 
   if (downloadBtn) {
     downloadBtn.hidden = !hasUpdate;
-    if (hasUpdate) downloadBtn.textContent = `Descargar v${updateState.latestVersion} (.swbn)`;
+    if (hasUpdate) downloadBtn.textContent = `Descargar v${updateState.latestVersion} (${latestChannelCfg.label}) (.swbn)`;
   }
   if (cardTitle) {
     cardTitle.textContent = hasUpdate
-      ? `Actualización disponible: v${updateState.latestVersion}`
-      : (updateState.checked && !updateState.error ? 'Fennec está actualizado' : 'Comprobar actualizaciones');
+      ? `Actualización disponible: v${updateState.latestVersion} (${latestChannelCfg.label})`
+      : (updateState.checked && !updateState.error ? `Rama ${channelCfg.label} actualizada` : `Comprobar actualizaciones (${channelCfg.label})`);
   }
   if (statusText) {
     if (updateState.checking) {
-      statusText.textContent = 'Consultando update_manifest.json…';
+      statusText.textContent = `Consultando rama ${channelCfg.label} (${channelCfg.branch})…`;
     } else if (updateState.error) {
       statusText.textContent = updateState.error;
     } else if (hasUpdate) {
-      statusText.textContent = `Versión actual v${APP_VERSION} → disponible v${updateState.latestVersion} en update_manifest.json.`;
+      statusText.textContent = `Rama ${latestChannelCfg.label}: v${APP_VERSION} → disponible v${updateState.latestVersion}.`;
     } else if (updateState.checked) {
-      statusText.textContent = `Tienes la última versión publicada (v${APP_VERSION}).`;
+      statusText.textContent = `Tienes la última versión publicada en ${channelCfg.label} (v${APP_VERSION}).`;
     } else {
-      statusText.textContent = `Versión instalada v${APP_VERSION}. Pulsa «Buscar ahora» para consultar update_manifest.json.`;
+      statusText.textContent = `Versión instalada v${APP_VERSION} · Rama ${channelCfg.fullLabel}.`;
     }
   }
   if (internalPageKey(activeTab()?.url) === 'about') renderAboutPage();
 }
 
-async function fetchUpdateManifest() {
-  const urls = [UPDATE_MANIFEST_URL, UPDATE_MANIFEST_FALLBACK_URL];
+function collectChannelEntries(data, channelId) {
+  if (!data || typeof data !== 'object') return [];
+  const rawList = [];
+  if (data.channels?.[channelId]?.versions && Array.isArray(data.channels[channelId].versions)) {
+    data.channels[channelId].versions.forEach(entry => rawList.push({ ...entry, channel: entry?.channel || channelId }));
+  }
+  if (Array.isArray(data.versions)) {
+    data.versions.forEach(entry => {
+      const entryChannel = entry?.channel || (/beta/i.test(String(entry?.version || '')) ? 'beta' : 'mountain');
+      if (channelId === 'mountain' && entryChannel !== 'mountain') return;
+      if (channelId === 'beta' && entryChannel !== 'beta') return;
+      rawList.push({ ...entry, channel: entryChannel });
+    });
+  }
+  return rawList.filter(entry => entry && typeof entry.version === 'string' && typeof entry.src === 'string' && /^https:\/\//i.test(entry.src));
+}
+
+async function fetchUpdateManifest(channelId = state.settings.updateChannel) {
+  const channelCfg = getUpdateChannelConfig(channelId);
+  const urls = [channelCfg.manifestUrl, channelCfg.fallbackUrl];
   let lastError = null;
   for (const baseUrl of urls) {
     try {
       const response = await fetch(`${baseUrl}?t=${Date.now()}`, { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
-      if (Array.isArray(data?.versions) && data.versions.length) return data;
+      let entries = collectChannelEntries(data, channelCfg.id);
+      if (!entries.length && channelCfg.id === 'beta') {
+        entries = collectChannelEntries(data, 'mountain');
+      }
+      if (entries.length) {
+        return { manifestUrl: baseUrl, entries };
+      }
     } catch (error) {
       lastError = error;
     }
   }
-  throw lastError || new Error('No se pudo leer update_manifest.json.');
+  throw lastError || new Error(`No se pudo leer update_manifest.json de ${channelCfg.label}.`);
 }
 
 async function checkForUpdates({ manual = false } = {}) {
   if (updateState.checking) return;
+  const channelCfg = getUpdateChannelConfig();
   updateState.checking = true;
   updateState.error = '';
+  updateState.channel = channelCfg.id;
+  updateState.manifestUrl = channelCfg.manifestUrl;
   renderUpdateStatusUI();
   try {
-    const manifest = await fetchUpdateManifest();
-    const candidates = (manifest.versions || [])
-      .filter(entry => entry && typeof entry.version === 'string' && typeof entry.src === 'string' && /^https:\/\//i.test(entry.src))
-      .sort((a, b) => compareVersions(b.version, a.version));
+    const { manifestUrl, entries } = await fetchUpdateManifest(channelCfg.id);
+    const candidates = [...entries].sort((a, b) => compareVersions(b.version, a.version));
     const latest = candidates[0];
     if (!latest) throw new Error('update_manifest.json no contiene versiones válidas.');
     updateState.latestVersion = latest.version.replace(/^v/i, '');
+    updateState.latestChannel = latest.channel || channelCfg.id;
+    updateState.manifestUrl = manifestUrl;
     updateState.downloadUrl = latest.src;
-    updateState.updateAvailable = compareVersions(updateState.latestVersion, APP_VERSION) > 0;
+    const versionDiff = compareVersions(updateState.latestVersion, APP_VERSION);
+    updateState.updateAvailable = versionDiff > 0 || (
+      channelCfg.id === 'beta' && updateState.latestChannel === 'beta' && BUILD_UPDATE_CHANNEL !== 'beta' && versionDiff >= 0
+    );
     updateState.checked = true;
     if (manual) {
+      const targetLabel = getUpdateChannelConfig(updateState.latestChannel).label;
       toast(updateState.updateAvailable
-        ? `Nueva versión v${updateState.latestVersion} disponible.`
-        : `Fennec v${APP_VERSION} está al día.`);
+        ? `Nueva versión v${updateState.latestVersion} (${targetLabel}) disponible.`
+        : `Fennec v${APP_VERSION} está al día en ${channelCfg.label}.`);
     }
   } catch (error) {
     updateState.checked = true;
-    updateState.error = 'Sin conexión con update_manifest.json en este momento.';
-    if (manual) toast('No se pudo consultar update_manifest.json.');
+    updateState.error = `Sin conexión con la rama ${channelCfg.label} en este momento.`;
+    if (manual) toast(`No se pudo consultar la rama ${channelCfg.label}.`);
   } finally {
     updateState.checking = false;
     renderUpdateStatusUI();
@@ -3337,21 +3430,23 @@ function downloadAvailableUpdate() {
   document.body.append(link);
   link.click();
   link.remove();
-  toast(`Descargando Fennec v${updateState.latestVersion} (.swbn)…`);
+  const targetLabel = getUpdateChannelConfig(updateState.latestChannel).label;
+  toast(`Descargando Fennec v${updateState.latestVersion} (${targetLabel}) (.swbn)…`);
 }
 
 async function copyUpdateManifestUrl() {
+  const url = getUpdateChannelConfig().manifestUrl;
   try {
-    await navigator.clipboard.writeText(UPDATE_MANIFEST_URL);
-    toast('URL de update_manifest.json copiada.');
+    await navigator.clipboard.writeText(url);
+    toast(`URL de update_manifest.json (${getUpdateChannelConfig().label}) copiada.`);
   } catch {
     const temp = document.createElement('textarea');
-    temp.value = UPDATE_MANIFEST_URL;
+    temp.value = url;
     document.body.append(temp);
     temp.select();
     const ok = document.execCommand('copy');
     temp.remove();
-    toast(ok ? 'URL de update_manifest.json copiada.' : UPDATE_MANIFEST_URL);
+    toast(ok ? `URL de update_manifest.json (${getUpdateChannelConfig().label}) copiada.` : url);
   }
 }
 
@@ -3842,6 +3937,8 @@ function applySettings() {
   $('#homeVersion').textContent = `v${APP_VERSION} · ${APP_CODENAME}`;
   $('#searchEngine').value = state.settings.searchEngine;
   $('#cursorPreset').value = state.settings.cursorPreset;
+  state.settings.updateChannel = ['mountain', 'beta'].includes(state.settings.updateChannel) ? state.settings.updateChannel : BUILD_UPDATE_CHANNEL;
+  if ($('#updateChannelSelect')) $('#updateChannelSelect').value = state.settings.updateChannel;
   $('#pageZoom').value = String(state.settings.pageZoom || 100);
   $('#blockAds').checked = Boolean(state.settings.blockAds);
   $('#blockTrackers').checked = Boolean(state.settings.blockTrackers);
@@ -3930,12 +4027,14 @@ function renderAboutPage() {
   const userAgent = navigator.userAgent || 'No disponible';
   const chromium = userAgent.match(/(?:Chrome|Chromium)\/([\d.]+)/)?.[1] || 'Versión no expuesta';
   const controlledFrame = typeof document.createElement('controlledframe').reload === 'function';
+  const channelCfg = getUpdateChannelConfig();
+  const targetCfg = getUpdateChannelConfig(updateState.latestChannel || channelCfg.id);
   const updateSummary = updateState.updateAvailable
-    ? `Nueva versión v${updateState.latestVersion} disponible`
-    : (updateState.checked ? `Actualizado (v${APP_VERSION})` : `v${APP_VERSION} (sin comprobar aún)`);
+    ? `Nueva versión v${updateState.latestVersion} (${targetCfg.label}) disponible`
+    : (updateState.checked ? `Actualizado en ${channelCfg.label} (v${APP_VERSION})` : `v${APP_VERSION} · Rama ${channelCfg.fullLabel}`);
   const rows = [
-    ['Fennec', `${APP_VERSION} ("${APP_CODENAME}")`, 'Versión de esta aplicación.'],
-    ['Actualizaciones', updateSummary, `Fuente: ${UPDATE_MANIFEST_URL}`],
+    ['Fennec', `${APP_VERSION} ("${APP_CODENAME}")`, `Rama de esta compilación: ${getUpdateChannelConfig(BUILD_UPDATE_CHANNEL).fullLabel}.`],
+    ['Actualizaciones', updateSummary, `Rama activa: ${channelCfg.fullLabel} · Fuente: ${channelCfg.manifestUrl}`],
     ['Fendev', FENDEV_VERSION, 'Versión de las páginas internas y sus herramientas.'],
     ['Chromium', chromium, 'Motor usado por el entorno de ChromeOS.'],
     ['Navegación integrada', controlledFrame ? 'Controlled Frame disponible' : 'Controlled Frame no disponible', 'Permite cargar sitios dentro de las pestañas de Fennec.'],
@@ -3967,12 +4066,20 @@ function renderAboutPage() {
       checkBtn.className = 'secondary-button';
       checkBtn.textContent = updateState.checking ? 'Comprobando…' : 'Buscar actualizaciones';
       checkBtn.addEventListener('click', () => checkForUpdates({ manual: true }));
-      actions.append(checkBtn);
+      const toggleBranchBtn = document.createElement('button');
+      toggleBranchBtn.type = 'button';
+      toggleBranchBtn.className = 'secondary-button';
+      const nextBranch = channelCfg.id === 'beta' ? 'mountain' : 'beta';
+      toggleBranchBtn.textContent = `Cambiar a rama ${getUpdateChannelConfig(nextBranch).label}`;
+      toggleBranchBtn.addEventListener('click', () => {
+        setUpdateChannel(nextBranch);
+      });
+      actions.append(checkBtn, toggleBranchBtn);
       if (updateState.updateAvailable) {
         const dlBtn = document.createElement('button');
         dlBtn.type = 'button';
         dlBtn.className = 'primary-button';
-        dlBtn.textContent = `Descargar v${updateState.latestVersion}`;
+        dlBtn.textContent = `Descargar v${updateState.latestVersion} (${targetCfg.label})`;
         dlBtn.addEventListener('click', downloadAvailableUpdate);
         actions.append(dlBtn);
       }
@@ -5335,6 +5442,9 @@ function hydrateStateFromLocalStorage() {
   state.settings = { ...defaultSettings, ...readSaved('settings', {}) };
   if (!['arrow', 'nova', 'tennis-ball', 'fennec', 'default'].includes(state.settings.cursorPreset)) {
     state.settings.cursorPreset = 'arrow';
+  }
+  if (!['mountain', 'beta'].includes(state.settings.updateChannel)) {
+    state.settings.updateChannel = BUILD_UPDATE_CHANNEL;
   }
   state.addons = { reader: false, night: false, clean: false, images: false, ...readSaved('addons', {}) };
   state.bookmarks = readSaved('bookmarks', []);
@@ -7119,6 +7229,20 @@ $('#extensionBuilderForm')?.addEventListener('submit', event => {
 $('#extBuilderResetBtn')?.addEventListener('click', () => {
   resetExtensionBuilder();
 });
+function setUpdateChannel(channelId) {
+  const valid = ['mountain', 'beta'].includes(channelId) ? channelId : BUILD_UPDATE_CHANNEL;
+  state.settings.updateChannel = valid;
+  saveSettings();
+  updateState.checked = false;
+  updateState.updateAvailable = false;
+  updateState.error = '';
+  updateState.channel = valid;
+  renderUpdateStatusUI();
+  checkForUpdates({ manual: true });
+}
+$('#updateChannelSelect')?.addEventListener('change', event => {
+  setUpdateChannel(event.target.value);
+});
 $('#checkUpdatesBtn')?.addEventListener('click', () => checkForUpdates({ manual: true }));
 $('#downloadUpdateBtn')?.addEventListener('click', downloadAvailableUpdate);
 $('#bannerDownloadUpdateBtn')?.addEventListener('click', downloadAvailableUpdate);
@@ -7126,7 +7250,8 @@ $('#copyUpdateManifestBtn')?.addEventListener('click', copyUpdateManifestUrl);
 $('#bannerCopyManifestBtn')?.addEventListener('click', copyUpdateManifestUrl);
 $('#bannerDismissUpdateBtn')?.addEventListener('click', () => {
   if (updateState.latestVersion) {
-    try { sessionStorage.setItem('fennecDismissedUpdateVersion', updateState.latestVersion); } catch {}
+    const channelId = updateState.latestChannel || getUpdateChannelConfig().id;
+    try { sessionStorage.setItem('fennecDismissedUpdateVersion', `${channelId}:${updateState.latestVersion}`); } catch {}
   }
   $('#updateBanner').hidden = true;
 });

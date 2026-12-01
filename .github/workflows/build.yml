@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - beta
   workflow_dispatch:
 
 permissions:
@@ -25,6 +26,24 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Resolve release branch & channel
+        id: channel
+        run: |
+          VERSION="$(jq -r '.version' app/.well-known/manifest.webmanifest)"
+          BRANCH="${GITHUB_REF_NAME}"
+          if [ "${BRANCH}" = "beta" ]; then
+            echo "channel=beta" >> "$GITHUB_OUTPUT"
+            echo "label=Beta" >> "$GITHUB_OUTPUT"
+            echo "tag=v${VERSION}-beta" >> "$GITHUB_OUTPUT"
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "channel=mountain" >> "$GITHUB_OUTPUT"
+            echo "label=Mountain" >> "$GITHUB_OUTPUT"
+            echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
       - name: Build and sign fennec-chromeos.swbn
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
@@ -35,26 +54,47 @@ jobs:
 
       - name: Sync & verify update_manifest.json
         run: |
-          VERSION="$(jq -r '.version' app/.well-known/manifest.webmanifest)"
-          TAG="v${VERSION}"
+          VERSION="${{ steps.channel.outputs.version }}"
+          CHANNEL="${{ steps.channel.outputs.channel }}"
+          TAG="${{ steps.channel.outputs.tag }}"
           SRC="https://github.com/${{ github.repository }}/releases/download/${TAG}/fennec-chromeos.swbn"
           node -e '
             const fs = require("fs");
             const version = process.argv[1];
-            const src = process.argv[2];
-            let manifest = { versions: [] };
+            const channel = process.argv[2];
+            const src = process.argv[3];
+            const repo = process.argv[4];
+            let manifest = { versions: [], channels: {} };
             if (fs.existsSync("update_manifest.json")) {
               manifest = JSON.parse(fs.readFileSync("update_manifest.json", "utf8"));
             }
+            manifest.channels = manifest.channels || {};
+            const entry = { version, channel, src };
+            const prevChannelVersions = (manifest.channels[channel]?.versions || []).filter(item => item && item.version !== version);
+            manifest.channels.mountain = manifest.channels.mountain || {
+              name: "Mountain",
+              branch: "main",
+              description: "Versión normal estable (Codename: Mountain)",
+              manifestUrl: `https://raw.githubusercontent.com/${repo}/main/update_manifest.json`,
+              versions: []
+            };
+            manifest.channels.beta = manifest.channels.beta || {
+              name: "Beta",
+              branch: "beta",
+              description: "Rama preliminar con novedades antes de Mountain",
+              manifestUrl: `https://raw.githubusercontent.com/${repo}/beta/update_manifest.json`,
+              versions: []
+            };
+            manifest.channels[channel].versions = [entry, ...prevChannelVersions].slice(0, 12);
             const rest = (manifest.versions || []).filter(item => item && item.version !== version);
-            manifest.versions = [{ version, src }, ...rest].slice(0, 12);
+            manifest.versions = [entry, ...rest].slice(0, 12);
             fs.writeFileSync("update_manifest.json", JSON.stringify(manifest, null, 2) + "\n");
-          ' "${VERSION}" "${SRC}"
+          ' "${VERSION}" "${CHANNEL}" "${SRC}" "${{ github.repository }}"
 
       - name: Upload signed web bundle
         uses: actions/upload-artifact@v4
         with:
-          name: fennec-chromeos-swbn
+          name: fennec-chromeos-swbn-${{ steps.channel.outputs.channel }}
           path: |
             fennec-chromeos.swbn
             update_manifest.json
@@ -63,13 +103,22 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VERSION="$(jq -r '.version' app/.well-known/manifest.webmanifest)"
-          TAG="v${VERSION}"
+          TAG="${{ steps.channel.outputs.tag }}"
+          LABEL="${{ steps.channel.outputs.label }}"
+          PRERELEASE="${{ steps.channel.outputs.prerelease }}"
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release upload "${TAG}" fennec-chromeos.swbn update_manifest.json --clobber
           else
-            gh release create "${TAG}" fennec-chromeos.swbn update_manifest.json \
-              --target "${GITHUB_SHA}" \
-              --title "Fennec ${TAG} (Mountain)" \
-              --generate-notes
+            if [ "${PRERELEASE}" = "true" ]; then
+              gh release create "${TAG}" fennec-chromeos.swbn update_manifest.json \
+                --target "${GITHUB_SHA}" \
+                --title "Fennec ${TAG} (${LABEL})" \
+                --prerelease \
+                --generate-notes
+            else
+              gh release create "${TAG}" fennec-chromeos.swbn update_manifest.json \
+                --target "${GITHUB_SHA}" \
+                --title "Fennec ${TAG} (${LABEL})" \
+                --generate-notes
+            fi
           fi

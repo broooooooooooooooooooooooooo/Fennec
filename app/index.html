@@ -36,7 +36,9 @@
       </div>
     </div>
     <div id="gtaViSkyTop" class="gta-vi-sky-top" aria-hidden="true">
+      <div class="gta-vi-top-stars"></div>
       <div class="gta-vi-top-sun"></div>
+      <div class="gta-vi-top-skyline"></div>
       <div class="gta-vi-top-palms"></div>
       <div class="gta-vi-top-sheen"></div>
     </div>
@@ -130,17 +132,68 @@
         </div>
       </div>
       <div id="gtaViScene" class="gta-vi-scene" aria-hidden="true">
+        <div class="gta-vi-stars"></div>
+        <div class="gta-vi-sun-halo"></div>
         <div class="gta-vi-sun"></div>
+        <div class="gta-vi-heli" aria-hidden="true">
+          <svg viewBox="0 0 80 30"><path fill="#140624" d="M12 15h34l14 4-4 3H40l-4 4H22l-2-4H8l-4-5 6-2Zm19-7h12v5H31zm-19-2h48v2H12zm-7 9h9v2H5z"/><circle cx="38" cy="14" r="2.2" fill="#ff3878" class="gta-vi-beacon"/></svg>
+        </div>
+        <svg class="gta-vi-birds" viewBox="0 0 180 50" aria-hidden="true">
+          <path fill="none" stroke="#280938" stroke-width="2.2" stroke-linecap="round" d="M12 28q8-9 16 0 8-9 16 0M68 18q6-7 12 0 6-7 12 0M124 31q7-8 14 0 7-8 14 0"/>
+        </svg>
+        <svg class="gta-vi-skyline-svg" viewBox="0 0 1440 240" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="gtaSkylineFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#280a46"/>
+              <stop offset="55%" stop-color="#150529"/>
+              <stop offset="100%" stop-color="#0a0216"/>
+            </linearGradient>
+          </defs>
+          <!-- Far skyline towers -->
+          <path fill="#20083b" opacity=".88" d="M0 220V165h48v-28h36v42h44v-78h38v-20h28v20h24v82h56v-54h42v54h132v-48h40v-32h32v32h34v48h165v-66h38v-26h30v26h38v66h170v-58h44v-36h26v-22h16v22h34v94h64v-46h48v46h76v-64h54v64h84v55Z"/>
+          <!-- Main Downtown & Ocean Drive Art Deco skyline -->
+          <path fill="url(#gtaSkylineFill)" d="M0 240v-56h62v-34h42v34h34v-92h44v-36h18v-24h6v24h24v128h38v-68h46v68h118v-38h36v-24h40v62h150v-52h40v-44h28v-28h6v28h32v96h52v-40h54v40h180v-48h34v-32h42v80h46v-76h38v-22h28v22h34v76h58v-42h52v42h144v56Z"/>
+          <!-- Neon hotel strips (cyan & hot pink) -->
+          <path fill="none" stroke="#00f0ff" stroke-width="2" opacity=".72" d="M138 92h44M306 116h46M928 114h34M1274 114h34"/>
+          <path fill="none" stroke="#ff4fd8" stroke-width="2.2" opacity=".78" d="M182 56h48M752 68h60M1180 86h66"/>
+          <!-- Lit skyline windows -->
+          <path fill="#ffd57a" opacity=".55" d="M148 104h6v4h-6zm14 0h6v4h-6zm-14 14h6v4h-6zm14 0h6v4h-6zm28 10h6v4h-6zm14 0h6v4h-6zm554-46h6v4h-6zm16 0h6v4h-6zm-16 14h6v4h-6zm16 0h6v4h-6zm416 12h6v4h-6zm14 0h6v4h-6z"/>
+          <path fill="#00f0ff" opacity=".48" d="M316 128h8v4h-8zm16 0h8v4h-8zm-16 14h8v4h-8zm622-18h8v4h-8zm18 0h8v4h-8zm232-16h8v4h-8zm18 0h8v4h-8z"/>
+          <!-- Aviation beacon on downtown spire -->
+          <circle cx="203" cy="28" r="3" fill="#ff3b7f" class="gta-vi-beacon"/>
+          <circle cx="783" cy="36" r="3" fill="#ff3b7f" class="gta-vi-beacon"/>
+          <!-- Coastal causeway bridge deck -->
+          <rect x="0" y="206" width="1440" height="8" fill="#0d041b"/>
+          <path fill="#070210" d="M40 214h16v26H40zm110 0h16v26h-16zm110 0h16v26h-16zm110 0h16v26h-16zm690 0h16v26h-16zm110 0h16v26h-16zm110 0h16v26h-16zm110 0h16v26h-16z"/>
+        </svg>
+        <div class="gta-vi-traffic gta-vi-traffic-ltr" aria-hidden="true"></div>
+        <div class="gta-vi-traffic gta-vi-traffic-rtl" aria-hidden="true"></div>
         <div class="gta-vi-haze"></div>
-        <div class="gta-vi-water"></div>
-        <svg class="gta-vi-palms gta-vi-palms-left" viewBox="0 0 260 280" aria-hidden="true">
-          <path fill="#0b0416" d="M22 280 Q44 186 78 96 L92 100 Q62 192 48 280 Z"/>
-          <path fill="#10061f" d="M84 98 Q42 74 4 98 Q46 92 84 102 Q38 112 14 144 Q52 122 86 104 Q76 146 66 178 Q88 144 90 105 Q124 128 158 134 Q130 106 94 98 Q138 80 176 92 Q132 68 92 92 Q118 48 146 34 Q108 48 88 90 Q72 48 44 36 Q66 64 84 98 Z"/>
+        <div class="gta-vi-water">
+          <div class="gta-vi-water-reflection"></div>
+        </div>
+        <div class="gta-vi-fireflies" aria-hidden="true"></div>
+        <svg class="gta-vi-palms gta-vi-palms-left" viewBox="0 0 320 340" aria-hidden="true">
+          <!-- Secondary palm -->
+          <path fill="#140724" d="M-8 340 Q24 238 56 154 L68 158 Q40 244 18 340 Z"/>
+          <path fill="#170829" d="M60 156 Q24 134 -6 152 Q28 148 58 160 Q20 174 0 202 Q34 182 62 162 Q86 184 114 188 Q92 166 64 156 Q96 140 128 146 Q94 128 62 150 Q78 118 98 106 Q72 120 58 148 Q42 116 18 110 Q40 132 60 156 Z"/>
+          <!-- Main hero palm with subtle pink rim glow -->
+          <path fill="#090314" d="M24 340 Q54 218 108 104 L124 110 Q78 228 56 340 Z"/>
+          <path fill="none" stroke="#ff5fc8" stroke-width="1.4" opacity=".45" d="M124 110 Q78 228 56 340"/>
+          <circle cx="109" cy="112" r="5" fill="#180726"/><circle cx="117" cy="116" r="4.5" fill="#180726"/>
+          <path fill="#0d041b" d="M114 106 Q62 74 10 104 Q64 96 112 110 Q56 124 22 166 Q72 136 114 114 Q100 166 86 208 Q116 164 120 115 Q162 146 212 154 Q174 118 126 108 Q182 86 232 102 Q176 70 124 100 Q158 44 198 28 Q146 46 118 98 Q98 44 62 30 Q90 66 114 106 Z"/>
+          <path fill="none" stroke="#ff7a8a" stroke-width="1.2" opacity=".38" d="M124 100 Q158 44 198 28M126 108 Q182 86 232 102M120 115 Q162 146 212 154"/>
         </svg>
-        <svg class="gta-vi-palms gta-vi-palms-right" viewBox="0 0 260 280" aria-hidden="true">
-          <path fill="#0b0416" d="M238 280 Q216 186 182 96 L168 100 Q198 192 212 280 Z"/>
-          <path fill="#10061f" d="M176 98 Q218 74 256 98 Q214 92 176 102 Q222 112 246 144 Q208 122 174 104 Q184 146 194 178 Q172 144 170 105 Q136 128 102 134 Q130 106 166 98 Q122 80 84 92 Q128 68 168 92 Q142 48 114 34 Q152 48 172 90 Q188 48 216 36 Q194 64 176 98 Z"/>
+        <svg class="gta-vi-palms gta-vi-palms-right" viewBox="0 0 320 340" aria-hidden="true">
+          <path fill="#140724" d="M328 340 Q296 238 264 154 L252 158 Q280 244 302 340 Z"/>
+          <path fill="#170829" d="M260 156 Q296 134 326 152 Q292 148 262 160 Q300 174 320 202 Q286 182 258 162 Q234 184 206 188 Q228 166 256 156 Q224 140 192 146 Q226 128 258 150 Q242 118 222 106 Q248 120 262 148 Q278 116 302 110 Q280 132 260 156 Z"/>
+          <path fill="#090314" d="M296 340 Q266 218 212 104 L196 110 Q242 228 264 340 Z"/>
+          <path fill="none" stroke="#00f0ff" stroke-width="1.3" opacity=".38" d="M196 110 Q242 228 264 340"/>
+          <circle cx="211" cy="112" r="5" fill="#180726"/><circle cx="203" cy="116" r="4.5" fill="#180726"/>
+          <path fill="#0d041b" d="M206 106 Q258 74 310 104 Q256 96 208 110 Q264 124 298 166 Q248 136 206 114 Q220 166 234 208 Q204 164 200 115 Q158 146 108 154 Q146 118 194 108 Q138 86 88 102 Q144 70 196 100 Q162 44 122 28 Q174 46 202 98 Q222 44 258 30 Q230 66 206 106 Z"/>
+          <path fill="none" stroke="#ff7a8a" stroke-width="1.2" opacity=".38" d="M196 100 Q162 44 122 28M194 108 Q138 86 88 102M200 115 Q158 146 108 154"/>
         </svg>
+        <span class="gta-vi-badge">GTA VI · VICE DUSK · LEONIDA</span>
       </div>
       <div id="mountainScene" class="mountain-scene" aria-hidden="true">
         <div class="mountain-stars"></div>
@@ -498,7 +551,7 @@
       <button data-theme-choice="magma" class="theme-card"><span class="swatch swatch-magma"></span><b>Magma</b><small>Brasas y obsidiana</small></button>
       <button data-theme-choice="rainbow" class="theme-card"><span class="swatch swatch-rainbow"></span><b>Arcoíris</b><small>Espectro dinámico y mini arcoíris</small></button>
       <button data-theme-choice="nyan-cat" class="theme-card"><span class="swatch swatch-nyan-cat"></span><b>Nyan Cat</b><small>Pop-Tart y arcoíris 8-bit</small></button>
-      <button data-theme-choice="gta-vi" class="theme-card"><span class="swatch swatch-gta-vi"></span><b>GTA VI · Vice Dusk</b><small>Atardecer neón y palmeras</small></button>
+      <button data-theme-choice="gta-vi" class="theme-card"><span class="swatch swatch-gta-vi"></span><b>GTA VI · Vice Dusk</b><small>Skyline de Leonida, palmeras y neón</small></button>
       <button data-theme-choice="mountain" class="theme-card"><span class="swatch swatch-mountain"></span><b>Codename: Mountain</b><small>Cumbres nevadas y alba alpina</small></button>
       <button data-theme-choice="light" class="theme-card"><span class="swatch swatch-light"></span><b>Claro</b><small>Lavanda suave</small></button>
       <button data-theme-choice="automatic" class="theme-card"><span class="swatch swatch-automatic"></span><b>Automático</b><small>Adaptativo a la página</small></button>
@@ -644,13 +697,20 @@
           <b id="updateCardTitle">Comprobar actualizaciones</b>
           <small id="updateStatusText" role="status" aria-live="polite">Comprobando update_manifest.json…</small>
         </div>
+        <span id="updateChannelBadge" class="update-channel-badge">Mountain</span>
         <button id="checkUpdatesBtn" class="secondary-button" type="button">Buscar ahora</button>
       </div>
+      <label class="setting-select update-channel-field">Rama de actualizaciones
+        <select id="updateChannelSelect">
+          <option value="mountain">Mountain (Normal / Estable · main)</option>
+          <option value="beta">Beta (Preliminar · beta)</option>
+        </select>
+      </label>
       <div id="updateActionsRow" class="update-actions-row">
         <button id="downloadUpdateBtn" class="primary-button" type="button" hidden>Descargar actualización (.swbn)</button>
         <button id="copyUpdateManifestBtn" class="secondary-button" type="button">Copiar URL update_manifest.json</button>
       </div>
-      <p class="panel-footnote">Origen de actualización IWA: <code id="updateManifestUrlCode">https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/main/update_manifest.json</code></p>
+      <p class="panel-footnote">Origen de actualización IWA (<span id="updateChannelNameLabel">Mountain</span>): <code id="updateManifestUrlCode">https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/main/update_manifest.json</code></p>
     </div>
     <div class="app-version">Versión actual: <span id="appVersion"></span></div>
   </dialog>
