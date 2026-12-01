@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.72';
+const APP_VERSION = '1.1.73';
 const APP_CODENAME = 'Mountain';
 const FENDEV_VERSION = '1.2.1';
 const EASTER_EGG_URL = 'fendev://easter-egg';
@@ -71,7 +71,24 @@ const siteAdaptivePresets = {
   'amazon.es': { topBar: '#131921', canvas: '#eaeded', accent: '#ff9900' },
   'amazon.com': { topBar: '#131921', canvas: '#eaeded', accent: '#ff9900' },
   'stackoverflow.com': { topBar: '#232629', canvas: '#1c1d1f', accent: '#f48024' },
-  'linkedin.com': { topBar: '#1b1f23', canvas: '#000000', accent: '#0a66c2' }
+  'linkedin.com': { topBar: '#1b1f23', canvas: '#000000', accent: '#0a66c2' },
+  'chatgpt.com': { topBar: '#212121', canvas: '#212121', accent: '#10a37f' },
+  'openai.com': { topBar: '#0d0d0d', canvas: '#0d0d0d', accent: '#10a37f' },
+  'claude.ai': { topBar: '#262624', canvas: '#262624', accent: '#d97757' },
+  'gemini.google.com': { topBar: '#131314', canvas: '#131314', accent: '#8ab4f8' },
+  'mail.google.com': { topBar: '#111111', canvas: '#111111', accent: '#ea4335' },
+  'drive.google.com': { topBar: '#1b1b1b', canvas: '#1b1b1b', accent: '#4285f4' },
+  'docs.google.com': { topBar: '#f9fbfd', canvas: '#f9fbfd', accent: '#1a73e8' },
+  'whatsapp.com': { topBar: '#111b21', canvas: '#0b141a', accent: '#25d366' },
+  'telegram.org': { topBar: '#17212b', canvas: '#0e1621', accent: '#2aabee' },
+  'notion.so': { topBar: '#191919', canvas: '#191919', accent: '#eb5757' },
+  'figma.com': { topBar: '#2c2c2c', canvas: '#1e1e1e', accent: '#a259ff' },
+  'canva.com': { topBar: '#18191b', canvas: '#18191b', accent: '#00c4cc' },
+  'apple.com': { topBar: '#161617', canvas: '#fbfbfd', accent: '#0071e3' },
+  'microsoft.com': { topBar: '#ffffff', canvas: '#ffffff', accent: '#0067b8' },
+  'steampowered.com': { topBar: '#171a21', canvas: '#1b2838', accent: '#66c0f4' },
+  'roblox.com': { topBar: '#191b1d', canvas: '#232527', accent: '#00b06f' },
+  'mercadolibre.com': { topBar: '#ffe600', canvas: '#ebebeb', accent: '#3483fa' }
 };
 const searchEngines = {
   duckduckgo: query => `https://duckduckgo.com/?q=${encodeURIComponent(query)}`,
@@ -813,17 +830,46 @@ function updatePageMetadata(tab) {
   const requestedUrl = tab.url;
   tab.metadataRequestPending = true;
   const code = `(()=>{
-    const isTransparent = value => !value || value === 'transparent' || /^rgba\\([^)]*,\\s*0(?:\\.0+)?\\s*\\)$/i.test(value);
+    const isTransparent = value => !value || value === 'transparent' || /^rgba\\([^)]*,\\s*0(?:\\.0+)?\\s*\\)$/i.test(value) || /\\/\\s*0(?:\\.0+)?%?\\s*\\)$/i.test(value);
+    const probeCanvas = document.createElement('canvas');
+    probeCanvas.width = 1;
+    probeCanvas.height = 1;
+    const probeCtx = probeCanvas.getContext('2d');
+    const normalizeColor = value => {
+      const raw = String(value || '').trim();
+      if (!raw || isTransparent(raw)) return '';
+      if (/^#([\\da-f]{3}|[\\da-f]{6})$/i.test(raw) || /^rgba?\\(\\s*\\d+\\s*,\\s*\\d+\\s*,\\s*\\d+(?:\\s*,\\s*[\\d.]+)?\\s*\\)$/i.test(raw)) return raw;
+      if (!probeCtx) return raw;
+      try {
+        probeCtx.clearRect(0, 0, 1, 1);
+        probeCtx.fillStyle = 'rgba(0,0,0,0)';
+        probeCtx.fillStyle = raw;
+        probeCtx.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = probeCtx.getImageData(0, 0, 1, 1).data;
+        if (a === 0) return '';
+        return a >= 254 ? 'rgb(' + r + ', ' + g + ', ' + b + ')' : 'rgba(' + r + ', ' + g + ', ' + b + ', ' + (a / 255).toFixed(3) + ')';
+      } catch {
+        return raw;
+      }
+    };
+    const isColorful = color => {
+      const normalized = normalizeColor(color);
+      const match = normalized.match(/(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)/);
+      if (!match) return false;
+      const r = Number(match[1]), g = Number(match[2]), b = Number(match[3]);
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      return max - min >= 36 && max >= 55 && min <= 220;
+    };
     const extractGradientColor = bgImage => {
       if (!bgImage || bgImage === 'none') return '';
-      const match = bgImage.match(/#[\\da-f]{3,6}\\b|rgba?\\(\\s*\\d+\\s*,\\s*\\d+\\s*,\\s*\\d+(?:\\s*,\\s*[\\d.]+)?\\s*\\)/i);
-      return match ? match[0] : '';
+      const match = bgImage.match(/#[\\da-f]{3,8}\\b|(?:rgba?|hsla?|oklch|oklab|color)\\([^)]+\\)/i);
+      return match ? normalizeColor(match[0]) : '';
     };
     const effectiveBackground = element => {
       if (!element || element.nodeType !== 1) return '';
       const style = getComputedStyle(element);
       if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return '';
-      if (!isTransparent(style.backgroundColor)) return style.backgroundColor;
+      if (!isTransparent(style.backgroundColor)) return normalizeColor(style.backgroundColor);
       return extractGradientColor(style.backgroundImage);
     };
     const resolvePointColor = (x, y) => {
@@ -840,22 +886,28 @@ function updatePageMetadata(tab) {
     const width = Math.max(1, innerWidth);
     const height = Math.max(1, innerHeight);
     const viewportArea = width * height;
-    const sampleXs = [0.12, 0.3, 0.5, 0.7, 0.88].map(ratio => Math.min(width - 2, Math.max(2, Math.round(width * ratio))));
-    const sampleYs = [2, 10, 22, 36].map(y => Math.min(height - 2, y));
+    const sampleXs = [0.06, 0.2, 0.35, 0.5, 0.65, 0.8, 0.94].map(ratio => Math.min(width - 2, Math.max(2, Math.round(width * ratio))));
+    const sampleYs = [2, 8, 18, 32].map(y => Math.min(height - 2, y));
     const topHits = new Map();
+    let totalWeight = 0;
     for (const y of sampleYs) {
-      const rowWeight = y <= 12 ? 2.2 : 1.2;
+      const rowWeight = y <= 10 ? 2.4 : 1.15;
       for (const x of sampleXs) {
         const color = resolvePointColor(x, y);
-        if (color) topHits.set(color, (topHits.get(color) || 0) + rowWeight);
+        if (color) {
+          topHits.set(color, (topHits.get(color) || 0) + rowWeight);
+          totalWeight += rowWeight;
+        }
       }
     }
-    const topBarColor = [...topHits.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+    const topWinner = [...topHits.entries()].sort((a, b) => b[1] - a[1])[0];
+    const topBarColor = topWinner?.[0] || '';
+    const topBarConfidence = topWinner && totalWeight > 0 ? Number((topWinner[1] / totalWeight).toFixed(2)) : 0;
     const metas = [...document.querySelectorAll('meta[name="theme-color" i]')];
     const matchingMeta = metas.find(meta => meta.content?.trim() && meta.media && window.matchMedia(meta.media).matches)
       || metas.find(meta => meta.content?.trim() && !meta.media)
       || metas[0];
-    const themeColor = matchingMeta?.content?.trim() || '';
+    const themeColor = normalizeColor(matchingMeta?.content?.trim() || '');
     const palette = [...document.querySelectorAll('header,nav,[role="banner"],[class*="header" i],[class*="navbar" i],[class*="masthead" i],[class*="topbar" i],[class*="toolbar" i],[class*="hero" i],main,article,section,aside')].slice(0, 140).map(element => {
       const rect = element.getBoundingClientRect();
       if (rect.width < 20 || rect.height < 16) return null;
@@ -870,12 +922,15 @@ function updatePageMetadata(tab) {
       if (weight < 0.025) return null;
       return { color, weight: Math.min(1.5, weight), top: rect.top <= 72 };
     }).filter(Boolean).sort((a, b) => b.weight - a.weight).slice(0, 12);
-    let accentColor = themeColor;
+    let accentColor = isColorful(themeColor) ? themeColor : '';
     if (!accentColor) {
-      const accentCandidate = [...document.querySelectorAll('a,button,[role="button"],h1,header *')].slice(0, 80).map(el => {
+      const accentCandidate = [...document.querySelectorAll('button,[role="button"],a[class*="btn" i],a[class*="primary" i],header a,nav a,a,h1')].slice(0, 90).map(el => {
+        const bg = effectiveBackground(el);
+        if (bg && isColorful(bg)) return bg;
         const st = getComputedStyle(el);
-        return effectiveBackground(el) || st.color || '';
-      }).find(c => c && !/^(rgb\\(\\s*(\\d+)\\s*,\\s*\\2\\s*,\\s*\\2\\s*\\)|#([\\da-f])\\3\\3(?:\\3\\3\\3)?)$/i.test(c));
+        const fg = normalizeColor(st.color);
+        return fg && isColorful(fg) ? fg : '';
+      }).find(Boolean);
       if (accentCandidate) accentColor = accentCandidate;
     }
     const docScheme = (getComputedStyle(document.documentElement).colorScheme || getComputedStyle(document.body || document.documentElement).colorScheme || '').toLowerCase();
@@ -887,6 +942,7 @@ function updatePageMetadata(tab) {
       background: effectiveBackground(document.body),
       rootBackground: effectiveBackground(document.documentElement),
       topBarColor,
+      topBarConfidence,
       themeColor,
       accentColor,
       prefersDark,
@@ -911,6 +967,7 @@ function updatePageMetadata(tab) {
       background: String(metadata.background || ''),
       rootBackground: String(metadata.rootBackground || ''),
       topBarColor: String(metadata.topBarColor || ''),
+      topBarConfidence: Number(metadata.topBarConfidence) || 0,
       themeColor: String(metadata.themeColor || ''),
       accentColor: String(metadata.accentColor || ''),
       prefersDark: Boolean(metadata.prefersDark),
@@ -1060,10 +1117,31 @@ function adaptColorForNightMode(color) {
   };
 }
 
+function contrastRatio(first, second) {
+  const l1 = relativeLuminance(first);
+  const l2 = relativeLuminance(second);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+function ensureAccessibleAccent(accent, base, text, isLight) {
+  let candidate = accent;
+  const targetAnchor = isLight ? { r: 22, g: 20, b: 32, a: 1 } : { r: 255, g: 255, b: 255, a: 1 };
+  for (let step = 0; step < 6; step += 1) {
+    if (contrastRatio(candidate, base) >= 4.0) return candidate;
+    candidate = mixPageColors(candidate, targetAnchor, 0.22);
+  }
+  return contrastRatio(candidate, base) >= 3.2 ? candidate : mixPageColors(candidate, text, 0.45);
+}
+
 function automaticPagePalette(tab) {
   const defaultAccent = parsePageColor(state.accent) || { r: 255, g: 113, b: 57, a: 1 };
   if (!tab?.url) {
-    const startBg = parsePageColor(state.homepage?.backgroundColor) || { r: 23, g: 19, b: 33, a: 1 };
+    const customBg = String(state.homepage?.backgroundColor || '').trim().toLowerCase();
+    const hasCustomHomeBg = customBg && customBg !== '#171321';
+    const prefersLight = Boolean(window.matchMedia?.('(prefers-color-scheme: light)').matches);
+    const startBg = hasCustomHomeBg
+      ? (parsePageColor(customBg) || { r: 23, g: 19, b: 33, a: 1 })
+      : (prefersLight ? { r: 245, g: 247, b: 252, a: 1 } : { r: 22, g: 20, b: 32, a: 1 });
     return { topBar: startBg, canvas: startBg, accent: defaultAccent };
   }
   const internalKey = internalPageKey(tab.url);
@@ -1098,7 +1176,7 @@ function automaticPagePalette(tab) {
     return { topBar: fallback, canvas: fallback, accent: defaultAccent };
   }
 
-  const defaultCanvas = pageColors.prefersDark ? { r: 24, g: 24, b: 28, a: 1 } : { r: 255, g: 255, b: 255, a: 1 };
+  const defaultCanvas = pageColors.prefersDark ? { r: 20, g: 20, b: 24, a: 1 } : { r: 255, g: 255, b: 255, a: 1 };
   const root = parsePageColor(pageColors.rootBackground);
   const body = parsePageColor(pageColors.background);
   const pageRoot = root && root.a > 0 ? mixPageColors(defaultCanvas, root, root.a) : defaultCanvas;
@@ -1106,25 +1184,35 @@ function automaticPagePalette(tab) {
 
   const themeColor = parsePageColor(pageColors.themeColor);
   const topBarSample = parsePageColor(pageColors.topBarColor);
+  const topBarConfidence = Number(pageColors.topBarConfidence) || 0;
   const palette = Array.isArray(pageColors.palette) ? pageColors.palette : [];
   const topHeaderItem = palette
     .map(item => ({ color: parsePageColor(item.color), weight: Number(item.weight) || 0, top: Boolean(item.top) }))
     .filter(item => item.color && item.color.a > 0.45)
     .sort((a, b) => (b.top ? b.weight + 0.35 : b.weight) - (a.top ? a.weight + 0.35 : a.weight))[0];
 
+  const resolvedTheme = themeColor && themeColor.a > 0.35 ? mixPageColors(canvas, themeColor, themeColor.a) : null;
+  const resolvedTopBar = topBarSample && topBarSample.a > 0.35 ? mixPageColors(canvas, topBarSample, topBarSample.a) : null;
+  const canvasIsDark = relativeLuminance(canvas) < 0.28;
+  const themeConflictsWithPage = Boolean(
+    resolvedTheme && resolvedTopBar && topBarConfidence >= 0.45 &&
+    ((canvasIsDark && relativeLuminance(resolvedTheme) > 0.65 && relativeLuminance(resolvedTopBar) < 0.35) ||
+     (!canvasIsDark && relativeLuminance(resolvedTheme) < 0.16 && relativeLuminance(resolvedTopBar) > 0.55))
+  );
+
   let topBar = canvas;
-  if (themeColor && themeColor.a > 0.35) {
-    topBar = mixPageColors(canvas, themeColor, themeColor.a);
-  } else if (topBarSample && topBarSample.a > 0.35) {
-    topBar = mixPageColors(canvas, topBarSample, topBarSample.a);
+  if (resolvedTopBar && (themeConflictsWithPage || !resolvedTheme || topBarConfidence >= 0.72)) {
+    topBar = resolvedTopBar;
+  } else if (resolvedTheme) {
+    topBar = resolvedTheme;
   } else if (topHeaderItem?.color) {
     topBar = mixPageColors(canvas, topHeaderItem.color, topHeaderItem.color.a * (topHeaderItem.top ? 0.96 : 0.72));
   }
 
   const rawAccent = parsePageColor(pageColors.accentColor)
-    || themeColor
+    || (themeColor && colorSaturation(themeColor) >= 0.2 ? themeColor : null)
     || (preset?.accent ? parsePageColor(preset.accent) : null)
-    || topHeaderItem?.color
+    || (topHeaderItem?.color && colorSaturation(topHeaderItem.color) >= 0.2 ? topHeaderItem.color : null)
     || defaultAccent;
 
   if (tabHasNightMode(tab)) {
@@ -1146,24 +1234,22 @@ function applyAutomaticTheme(tab = activeTab()) {
   const lum = relativeLuminance(base);
   const isLight = lum > 0.35;
   document.body.style.colorScheme = isLight ? 'light' : 'dark';
-  const text = isLight ? { r: 26, g: 24, b: 33, a: 1 } : { r: 248, g: 247, b: 252, a: 1 };
-  const darkAnchor = { r: 10, g: 9, b: 15, a: 1 };
+  const text = isLight ? { r: 22, g: 20, b: 30, a: 1 } : { r: 248, g: 248, b: 252, a: 1 };
+  const darkAnchor = { r: 8, g: 8, b: 14, a: 1 };
   const surface = isLight
-    ? mixPageColors(base, text, 0.095)
-    : (lum < 0.025 ? mixPageColors(base, text, 0.085) : mixPageColors(base, darkAnchor, 0.28));
-  const surface2 = mixPageColors(base, text, isLight ? 0.13 : 0.14);
-  const inactiveTab = mixPageColors(surface, base, 0.42);
-  const line = mixPageColors(base, text, isLight ? 0.17 : 0.2);
+    ? mixPageColors(base, text, 0.075)
+    : (lum < 0.025 ? mixPageColors(base, text, 0.075) : mixPageColors(base, darkAnchor, 0.24));
+  const surface2 = mixPageColors(base, text, isLight ? 0.12 : 0.14);
+  const inactiveTab = mixPageColors(surface, base, 0.38);
+  const line = mixPageColors(base, text, isLight ? 0.16 : 0.19);
 
   let accent = candidateAccent || parsePageColor(state.accent) || { r: 255, g: 113, b: 57, a: 1 };
   const accentDistance = Math.hypot(accent.r - base.r, accent.g - base.g, accent.b - base.b);
-  if (accentDistance < 75 || colorSaturation(accent) < 0.16) {
+  if (accentDistance < 70 || colorSaturation(accent) < 0.18) {
     const presetAccent = tab?.url ? parsePageColor(lookupSiteAdaptivePreset(tab.url)?.accent) : null;
-    const fallbackAccent = presetAccent || parsePageColor(state.accent) || { r: 255, g: 113, b: 57, a: 1 };
-    accent = Math.hypot(fallbackAccent.r - base.r, fallbackAccent.g - base.g, fallbackAccent.b - base.b) >= 65
-      ? fallbackAccent
-      : mixPageColors(fallbackAccent, text, 0.35);
+    accent = presetAccent || parsePageColor(state.accent) || { r: 255, g: 113, b: 57, a: 1 };
   }
+  accent = ensureAccessibleAccent(accent, base, text, isLight);
   const properties = {
     '--page': colorHex(canvas || base),
     '--selected': colorHex(base),
@@ -1172,9 +1258,9 @@ function applyAutomaticTheme(tab = activeTab()) {
     '--tab': colorHex(inactiveTab),
     '--line': colorHex(line),
     '--text': colorHex(text),
-    '--muted': colorHex(mixPageColors(base, text, isLight ? 0.64 : 0.66)),
+    '--muted': colorHex(mixPageColors(base, text, isLight ? 0.62 : 0.66)),
     '--accent': colorHex(accent),
-    '--accent-soft': colorHex(mixPageColors(base, accent, isLight ? 0.18 : 0.25))
+    '--accent-soft': colorHex(mixPageColors(base, accent, isLight ? 0.18 : 0.24))
   };
   Object.entries(properties).forEach(([property, value]) => document.body.style.setProperty(property, value));
   updateMetaThemeColor(properties['--surface']);
@@ -6414,28 +6500,60 @@ window.addEventListener('pointerleave', () => {
     document.documentElement.style.setProperty('--aurora-mouse-y', '-999px');
   }
 }, { passive: true });
-$('#nyanCatButton')?.addEventListener('click', () => {
+let nyanBoostTimer = null;
+$('#nyanCatButton')?.addEventListener('click', event => {
+  const runner = $('.nyan-runner-stage');
+  if (runner) {
+    runner.classList.add('nyan-boost');
+    clearTimeout(nyanBoostTimer);
+    nyanBoostTimer = setTimeout(() => runner.classList.remove('nyan-boost'), 950);
+  }
+  const sparklesLayer = $('#nyanSparkles');
+  if (sparklesLayer && document.body.dataset.reduceMotion !== 'true') {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.55;
+    const cy = rect.top + rect.height * 0.5;
+    const palette = ['#ff0000', '#ff9900', '#ffff00', '#33ff00', '#0099ff', '#ff77b7', '#ffffff'];
+    for (let i = 0; i < 12; i += 1) {
+      const dot = document.createElement('span');
+      dot.className = 'nyan-sparkle';
+      const angle = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.35;
+      const dist = 28 + Math.random() * 48;
+      dot.style.left = `${cx}px`;
+      dot.style.top = `${cy}px`;
+      dot.style.setProperty('--sparkle-color', palette[i % palette.length]);
+      dot.style.setProperty('--sx', `${Math.round(Math.cos(angle) * dist)}px`);
+      dot.style.setProperty('--sy', `${Math.round(Math.sin(angle) * dist)}px`);
+      sparklesLayer.append(dot);
+      setTimeout(() => dot.remove(), 760);
+    }
+  }
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
-    const notes = [659.25, 783.99, 987.77, 1318.51];
+    const notes = [622.25, 659.25, 739.99, 987.77, 739.99, 987.77, 1108.73, 987.77];
     notes.forEach((freq, index) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'square';
       osc.frequency.value = freq;
-      const start = ctx.currentTime + index * 0.065;
-      gain.gain.setValueAtTime(0.045, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.06);
+      const start = ctx.currentTime + index * 0.068;
+      gain.gain.setValueAtTime(0.04, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.062);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(start);
-      osc.stop(start + 0.065);
+      osc.stop(start + 0.066);
     });
-    setTimeout(() => ctx.close().catch(() => {}), 500);
+    setTimeout(() => ctx.close().catch(() => {}), 750);
   } catch {}
 });
+try {
+  window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+    if (state.theme === 'automatic') applyAutomaticTheme(activeTab());
+  });
+} catch {}
 initVaultUI();
 initFirstRunSetup();
 restoreSession();
