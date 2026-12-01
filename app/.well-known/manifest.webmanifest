@@ -3,7 +3,7 @@
   "name": "Fennec",
   "short_name": "Fennec",
   "description": "Navegador integrado con temas y complementos de estilo.",
-  "version": "1.1.74",
+  "version": "1.1.75",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -38,7 +38,13 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ],
-  "update_manifest_url": "https://raw.githubusercontent.com/TuDoxxeadoDeConfianza/fennec-swbn/main/updates.json"
+  "update_manifest_url": "https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/main/update_manifest.json"
 }

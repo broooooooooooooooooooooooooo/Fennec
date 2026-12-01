@@ -1,9 +1,11 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.74';
+const APP_VERSION = '1.1.75';
 const APP_CODENAME = 'Mountain';
 const FENDEV_VERSION = '1.2.1';
+const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/main/update_manifest.json';
+const UPDATE_MANIFEST_FALLBACK_URL = 'https://github.com/broooooooooooooooooooooooooo/Fennec/releases/latest/download/update_manifest.json';
 const EASTER_EGG_URL = 'fendev://easter-egg';
 const INTERNAL_PAGE_URLS = Object.freeze({
   'easter-egg': EASTER_EGG_URL,
@@ -1695,13 +1697,35 @@ function activate(id) {
   saveSession();
 }
 
+function cleanTrackingUrl(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    if (!/^https?:$/i.test(parsed.protocol)) return rawUrl;
+    const host = parsed.hostname.toLowerCase();
+    const shouldStrip = state.userExtensions.some(ext => ext.enabled && ext.features?.stripTrackingParams && extensionMatchesHost(ext, host));
+    if (!shouldStrip) return rawUrl;
+    const trackingParams = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id', 'fbclid', 'gclid', 'dclid', 'msclkid', 'mc_cid', 'mc_eid', 'igshid', 'ref_src'];
+    let modified = false;
+    trackingParams.forEach(param => {
+      if (parsed.searchParams.has(param)) {
+        parsed.searchParams.delete(param);
+        modified = true;
+      }
+    });
+    return modified ? parsed.href : rawUrl;
+  } catch {
+    return rawUrl;
+  }
+}
+
 function navigate(tab, value) {
   if (!tab) return;
-  const url = safeUrl(value);
+  let url = safeUrl(value);
   if (!url) {
     toast('Escribe una dirección web o una búsqueda.');
     return;
   }
+  url = cleanTrackingUrl(url);
   const internalKey = internalPageKey(url);
   if (internalKey) {
     if (tab.url !== INTERNAL_PAGE_URLS[internalKey]) tab.beforeInternalUrl = tab.url;
@@ -2149,6 +2173,7 @@ function applyUserExtensions(frame) {
   const removeSelectors = [...new Set(activeMatching.flatMap(extension => extension.features?.removeSelectors || []))];
   const autoClickSelectors = [...new Set(activeMatching.flatMap(extension => extension.features?.autoClick || []))];
   const customCssList = activeMatching.map(extension => extension.features?.css || '').filter(Boolean);
+  const wantTopBtn = activeMatching.some(extension => extension.features?.floatingTopButton);
 
   const combinedCss = [
     hideSelectors.length ? `${hideSelectors.join(', ')} { display: none !important; }` : '',
@@ -2164,9 +2189,23 @@ function applyUserExtensions(frame) {
     const removeSelectors = ${JSON.stringify(removeSelectors)};
     const autoClickSelectors = ${JSON.stringify(autoClickSelectors)};
     const cssText = ${JSON.stringify(combinedCss)};
+    const wantTopBtn = ${JSON.stringify(wantTopBtn)};
 
     window.__fennecFcxObserver?.disconnect();
     delete window.__fennecFcxObserver;
+
+    if (!wantTopBtn) {
+      document.getElementById('__fennecTopBtn')?.remove();
+    } else if (!document.getElementById('__fennecTopBtn') && document.body) {
+      const topBtn = document.createElement('button');
+      topBtn.id = '__fennecTopBtn';
+      topBtn.type = 'button';
+      topBtn.textContent = '↑ Subir';
+      topBtn.setAttribute('aria-label', 'Volver arriba');
+      topBtn.style.cssText = 'position:fixed!important;right:18px!important;bottom:18px!important;z-index:2147483640!important;padding:8px 13px!important;border-radius:999px!important;border:1px solid rgba(255,255,255,.22)!important;background:rgba(28,22,42,.88)!important;color:#fff!important;font:600 12px/1 system-ui,sans-serif!important;box-shadow:0 6px 20px rgba(0,0,0,.35)!important;cursor:pointer!important;backdrop-filter:blur(8px)!important;';
+      topBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+      document.body.append(topBtn);
+    }
 
     let style = document.getElementById('__fennecFcxStyle');
     if (!cssText) {
@@ -2467,13 +2506,12 @@ function validatePackageId(id) {
   return typeof id === 'string' && /^[a-z0-9][a-z0-9._-]{1,63}$/i.test(id);
 }
 
-function extensionMatchesHost(extension, host) {
-  const sites = extension.sites || [];
-  if (!sites.length) return true;
+function hostMatchesPatternList(patterns, host) {
   const normalizedHost = String(host || '').toLowerCase();
-  if (!normalizedHost) return false;
-  return sites.some(site => {
-    const normalizedSite = site.toLowerCase();
+  if (!normalizedHost || !Array.isArray(patterns) || !patterns.length) return false;
+  return patterns.some(site => {
+    const normalizedSite = String(site || '').toLowerCase();
+    if (!normalizedSite) return false;
     if (normalizedSite.startsWith('*.')) {
       const base = normalizedSite.slice(2);
       return normalizedHost === base || normalizedHost.endsWith(`.${base}`);
@@ -2482,8 +2520,58 @@ function extensionMatchesHost(extension, host) {
   });
 }
 
+function extensionMatchesRule(extension, host) {
+  const sites = extension?.sites || [];
+  if (!sites.length) return true;
+  return hostMatchesPatternList(sites, host);
+}
+
+function extensionMatchesHost(extension, host) {
+  if (!extensionMatchesRule(extension, host)) return false;
+  if (host && hostMatchesPatternList(extension?.pausedSites || [], host)) return false;
+  return true;
+}
+
+function convertExternalThemeManifest(data) {
+  const themeColors = data?.theme?.colors;
+  if (!themeColors || typeof themeColors !== 'object') return null;
+  const pickColor = (...keys) => {
+    for (const key of keys) {
+      const raw = themeColors[key];
+      if (Array.isArray(raw) && raw.length >= 3) {
+        const a = raw.length >= 4 && Number(raw[3]) <= 1 ? `, ${raw[3]}` : '';
+        const parsed = parsePageColor(a ? `rgba(${raw[0]}, ${raw[1]}, ${raw[2]}${a})` : `rgb(${raw[0]}, ${raw[1]}, ${raw[2]})`);
+        if (parsed) return colorHex(parsed);
+      } else if (typeof raw === 'string') {
+        const parsed = parsePageColor(raw);
+        if (parsed) return colorHex(parsed);
+      }
+    }
+    return '';
+  };
+  const page = pickColor('ntp_background', 'toolbar', 'frame') || '#171321';
+  const surface = pickColor('toolbar', 'frame', 'ntp_background') || page;
+  const text = pickColor('tab_text', 'toolbar_text', 'ntp_text', 'bookmark_text') || '#f7f3ff';
+  const accent = pickColor('tab_line', 'toolbar_button_icon', 'tab_background_separator', 'ntp_link', 'bookmark_text') || '#ff7139';
+  const line = pickColor('toolbar_top_separator', 'toolbar_vertical_separator', 'frame_inactive') || '';
+  return {
+    format: 'fennec-theme',
+    version: 1,
+    name: String(data.name || 'Tema importado').slice(0, 60),
+    description: String(data.description || 'Tema importado desde Chrome / Firefox manifest.json').slice(0, 180),
+    colors: {
+      accent,
+      page,
+      surface,
+      text,
+      ...(line ? { line } : {})
+    }
+  };
+}
+
 function parseFennecThemePackage(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('El archivo de tema debe ser un objeto JSON.');
+  if (data.theme?.colors && typeof data.theme.colors === 'object') data = convertExternalThemeManifest(data);
   if (data.format && data.format !== 'fennec-theme') throw new Error('Formato de tema no compatible.');
   if (data.version !== undefined && data.version !== 1) throw new Error('Versión de tema no compatible.');
   if (typeof data.name !== 'string' || !data.name.trim() || data.name.length > 60) throw new Error('El tema necesita un nombre de hasta 60 caracteres.');
@@ -2505,7 +2593,7 @@ function parseFennecThemePackage(data) {
   };
   const colors = {};
   Object.entries(keyAliases).forEach(([canonicalKey, aliases]) => {
-    const rawValue = aliases.map(alias => sourceColors?.[alias]).find(val => val !== undefined);
+    const rawValue = aliases.map(alias => sourceColors?.[alias]).find(val => val !== undefined && val !== '');
     if (rawValue === undefined) return;
     const parsed = parsePageColor(rawValue);
     if (!parsed) throw new Error(`Color no válido: ${canonicalKey}. Usa #RRGGBB.`);
@@ -2533,8 +2621,8 @@ function parseFennecThemePackage(data) {
 
 function parseFennecExtensionPackage(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('El archivo debe contener un objeto JSON.');
-  const legacy = data.format === 'fennec-extension' && (data.version === undefined || data.version === 1);
-  if (data.format && !legacy) throw new Error('Formato de extensión no compatible.');
+  const supported = data.format === 'fennec-extension' && (data.version === undefined || data.version === 1 || data.version === 2);
+  if (data.format && !supported) throw new Error('Formato de extensión no compatible.');
   if (typeof data.name !== 'string' || !data.name.trim() || data.name.length > 60) throw new Error('La extensión necesita un nombre de hasta 60 caracteres.');
   const generatedId = data.name.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
   const id = data.id || generatedId;
@@ -2542,9 +2630,9 @@ function parseFennecExtensionPackage(data) {
 
   const normalizeSelectorList = (raw, label) => {
     const list = typeof raw === 'string' ? [raw] : (raw ?? []);
-    if (!Array.isArray(list) || list.length > 60) throw new Error(`${label} debe ser una lista de hasta 60 selectores CSS.`);
+    if (!Array.isArray(list) || list.length > 80) throw new Error(`${label} debe ser una lista de hasta 80 selectores CSS.`);
     return list.map(selector => {
-      if (typeof selector !== 'string' || !selector.trim() || selector.length > 180 || /[{};<>]/.test(selector)) {
+      if (typeof selector !== 'string' || !selector.trim() || selector.length > 220 || /[{};<>]/.test(selector)) {
         throw new Error(`Hay un selector vacío o no permitido en ${label}.`);
       }
       return selector.trim();
@@ -2555,30 +2643,39 @@ function parseFennecExtensionPackage(data) {
   const removeSelectors = normalizeSelectorList(data.remove ?? data.removeSelectors ?? data.features?.removeSelectors, 'remove');
   const autoClick = normalizeSelectorList(data.autoClick ?? data.click ?? data.features?.autoClick, 'autoClick');
   const rawCss = data.css ?? data.style ?? data.styles ?? data.features?.css ?? '';
-  if (typeof rawCss !== 'string' || rawCss.length > 12000 || /[<>]/.test(rawCss)) {
+  if (typeof rawCss !== 'string' || rawCss.length > 16000 || /[<>]/.test(rawCss)) {
     throw new Error('La propiedad css supera el límite o contiene caracteres no permitidos.');
   }
   const css = rawCss.trim();
   const summarize = data.summarize === true || data.features?.summarize === true;
   const darkMode = data.darkMode === true || data.night === true || data.features?.darkMode === true;
   const reader = data.reader === true || data.features?.reader === true;
+  const stripTrackingParams = data.stripTrackingParams === true || data.features?.stripTrackingParams === true;
+  const floatingTopButton = data.floatingTopButton === true || data.features?.floatingTopButton === true;
 
-  if (!hideSelectors.length && !removeSelectors.length && !autoClick.length && !css && !summarize && !darkMode && !reader) {
-    throw new Error('Añade al menos una función: hide, remove, css, summarize, darkMode, reader o autoClick.');
+  if (!hideSelectors.length && !removeSelectors.length && !autoClick.length && !css && !summarize && !darkMode && !reader && !stripTrackingParams && !floatingTopButton) {
+    throw new Error('Añade al menos una función: hide, remove, css, summarize, darkMode, reader, stripTrackingParams, floatingTopButton o autoClick.');
   }
-  const sourceSites = data.sites ?? [];
-  if (!Array.isArray(sourceSites) || sourceSites.length > 30) throw new Error('sites debe ser una lista de hasta 30 dominios.');
-  const sites = sourceSites.map(site => {
-    if (typeof site !== 'string' || !/^(\*\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i.test(site.trim())) {
-      throw new Error('Cada dominio debe ser como ejemplo.com o *.ejemplo.com.');
-    }
-    return site.trim().toLowerCase();
-  });
+  const normalizeDomainList = (list, label) => {
+    const arr = Array.isArray(list) ? list : [];
+    if (arr.length > 40) throw new Error(`${label} debe tener como máximo 40 dominios.`);
+    return arr.map(site => {
+      const clean = String(site || '').trim().toLowerCase();
+      if (!/^(\*\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i.test(clean)) {
+        throw new Error('Cada dominio debe ser como ejemplo.com o *.ejemplo.com.');
+      }
+      return clean;
+    });
+  };
+  const sites = normalizeDomainList(data.sites ?? [], 'sites');
+  const pausedSites = normalizeDomainList(data.pausedSites ?? [], 'pausedSites');
   return {
     id,
     name: data.name.trim(),
     description: String(data.description || '').slice(0, 180),
+    icon: typeof data.icon === 'string' && data.icon.trim() ? data.icon.trim().slice(0, 4) : '🧩',
     sites,
+    pausedSites,
     features: {
       hideSelectors,
       ...(removeSelectors.length ? { removeSelectors } : {}),
@@ -2586,7 +2683,9 @@ function parseFennecExtensionPackage(data) {
       ...(css ? { css } : {}),
       summarize,
       ...(darkMode ? { darkMode: true } : {}),
-      ...(reader ? { reader: true } : {})
+      ...(reader ? { reader: true } : {}),
+      ...(stripTrackingParams ? { stripTrackingParams: true } : {}),
+      ...(floatingTopButton ? { floatingTopButton: true } : {})
     },
     enabled: data.enabled !== false
   };
@@ -2596,11 +2695,65 @@ function detectPackageKind(fileName, data) {
   const lower = String(fileName || '').toLowerCase();
   if (lower.endsWith('.fct') || lower.endsWith('.fct.json') || lower.endsWith('.fct.txt')) return 'fct';
   if (lower.endsWith('.fcx') || lower.endsWith('.fcx.json') || lower.endsWith('.fcx.txt')) return 'fcx';
+  if (data?.theme?.colors && typeof data.theme.colors === 'object') return 'fct';
   if (data?.format === 'fennec-theme' || (data?.colors && typeof data.colors === 'object')) return 'fct';
-  if (data?.format === 'fennec-extension' || data?.hide || data?.selectors || data?.summarize || data?.css || data?.remove || data?.darkMode || data?.reader || data?.features) return 'fcx';
+  if (data?.format === 'fennec-extension' || data?.hide || data?.selectors || data?.summarize || data?.css || data?.remove || data?.darkMode || data?.reader || data?.stripTrackingParams || data?.floatingTopButton || data?.features) return 'fcx';
   if (data?.accent && data?.page) return 'fct';
   return '';
 }
+
+const EXTENSION_STORE_CATALOG = [
+  {
+    id: 'oculta-anuncios',
+    icon: '🛡',
+    tag: 'Privacidad',
+    name: 'uClean Ad & Banner Blocker',
+    description: 'Oculta contenedores publicitarios, anuncios patrocinados y avisos molestos en tiempo real.',
+    hide: ['.advertisement', '[class*="advertisement" i]', '[id*="ad-container" i]', 'iframe[src*="doubleclick" i]', 'iframe[src*="googlesyndication" i]', 'iframe[src*="adservice" i]', 'ins.adsbygoogle', '.adsbygoogle', '[id^="div-gpt-ad" i]', '[id^="google_ads" i]', '[class*="ad-banner" i]', '[class*="ad-slot" i]', '[class*="ad-wrapper" i]', '[class*="ad-unit" i]', '[data-ad]', '[data-ad-slot]', '[data-ad-unit]', '[data-testid*="ad-" i]', '[data-testid*="sponsor" i]', '[class*="sponsor" i]', '[aria-label*="advertisement" i]', '[aria-label*="publicidad" i]', '[class*="taboola" i]', '[class*="outbrain" i]']
+  },
+  {
+    id: 'dark-reader-pro',
+    icon: '🌙',
+    tag: 'Apariencia',
+    name: 'Dark Reader Pro',
+    description: 'Aplica un modo oscuro inteligente a páginas claras conservando fotos y vídeos naturales.',
+    darkMode: true
+  },
+  {
+    id: 'resumen-local',
+    icon: '✨',
+    tag: 'Productividad',
+    name: 'Resumen IA & Lectura Local',
+    description: 'Activa resumen extractivo en tu dispositivo y mejora la legibilidad de artículos largos.',
+    summarize: true,
+    reader: true
+  },
+  {
+    id: 'clean-url-guard',
+    icon: '🔗',
+    tag: 'Privacidad',
+    name: 'Clean URL & Anti-Rastreo',
+    description: 'Elimina automáticamente parámetros de rastreo (utm_*, fbclid, gclid, igshid) al navegar.',
+    stripTrackingParams: true
+  },
+  {
+    id: 'focus-scroll-helper',
+    icon: '⬆',
+    tag: 'Navegación',
+    name: 'Volver Arriba & Enfoque',
+    description: 'Añade un botón flotante «Subir» en páginas largas y resalta los controles enfocados.',
+    floatingTopButton: true,
+    css: ':focus-visible { outline: 2px solid #ff7139 !important; outline-offset: 2px !important; }'
+  },
+  {
+    id: 'accessible-reading',
+    icon: 'Aa',
+    tag: 'Accesibilidad',
+    name: 'Lectura Clara (Espaciado Plus)',
+    description: 'Aumenta el interlineado y la separación entre letras para reducir la fatiga visual.',
+    css: 'p, li, article, main { line-height: 1.75 !important; letter-spacing: 0.02em !important; word-spacing: 0.06em !important; }'
+  }
+];
 
 function persistUserPackages() {
   localStorage.setItem('userThemes', JSON.stringify(state.userThemes));
@@ -2638,7 +2791,7 @@ function importSinglePackageObject(data, fileName = '', { autoApplyTheme = true 
     refreshActivePageExtensions();
     return { kind: 'fcx', item: addon };
   }
-  throw new Error('El archivo debe ser un paquete .fct (tema) o .fcx (extensión) válido.');
+  throw new Error('El archivo debe ser un paquete .fct, .fcx o manifest.json de tema válido.');
 }
 
 async function importFennecPackages(files) {
@@ -2657,6 +2810,7 @@ async function importFennecPackages(files) {
     }
   }
   persistUserPackages();
+  renderExtensionCatalog();
   renderUserPackages();
   renderThemeGrid();
   renderToolbarExtensions();
@@ -2673,6 +2827,7 @@ async function installSamplePackage(samplePath, { silent = false, autoApplyTheme
     const data = await response.json();
     const result = importSinglePackageObject(data, samplePath, { autoApplyTheme });
     persistUserPackages();
+    renderExtensionCatalog();
     renderUserPackages();
     renderThemeGrid();
     renderToolbarExtensions();
@@ -2688,6 +2843,174 @@ async function installSamplePackage(samplePath, { silent = false, autoApplyTheme
   }
 }
 
+function installCatalogExtension(catalogId) {
+  const entry = EXTENSION_STORE_CATALOG.find(item => item.id === catalogId);
+  if (!entry) return;
+  const existing = state.userExtensions.find(item => item.id === entry.id);
+  if (existing) {
+    existing.enabled = !existing.enabled;
+    persistUserPackages();
+    refreshActivePageExtensions();
+    renderExtensionCatalog();
+    renderUserPackages();
+    toast(existing.enabled ? `«${existing.name}» activada.` : `«${existing.name}» desactivada.`);
+    return;
+  }
+  const addon = parseFennecExtensionPackage({ ...entry, format: 'fennec-extension', version: 2 });
+  state.userExtensions = [...state.userExtensions, addon];
+  persistUserPackages();
+  refreshActivePageExtensions();
+  renderExtensionCatalog();
+  renderUserPackages();
+  toast(`Extensión «${addon.name}» instalada y activada.`);
+}
+
+function renderExtensionCatalog() {
+  const grid = $('#extensionCatalogGrid');
+  if (!grid) return;
+  grid.replaceChildren();
+  EXTENSION_STORE_CATALOG.forEach(item => {
+    const installed = state.userExtensions.find(ext => ext.id === item.id);
+    const card = document.createElement('article');
+    card.className = 'extension-catalog-card';
+    const top = document.createElement('div');
+    top.className = 'extension-catalog-top';
+    const icon = document.createElement('span');
+    icon.className = 'extension-catalog-icon';
+    icon.textContent = item.icon;
+    const meta = document.createElement('div');
+    meta.className = 'extension-catalog-meta';
+    const title = document.createElement('b');
+    title.textContent = item.name;
+    const desc = document.createElement('small');
+    desc.textContent = item.description;
+    meta.append(title, desc);
+    top.append(icon, meta);
+
+    const footer = document.createElement('div');
+    footer.className = 'extension-catalog-footer';
+    const tag = document.createElement('span');
+    tag.className = 'extension-catalog-tag';
+    tag.textContent = item.tag;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `extension-catalog-install${installed ? ' installed' : ''}`;
+    btn.dataset.catalogInstall = item.id;
+    btn.textContent = installed ? (installed.enabled ? 'Activa ✓' : 'Reactivar') : 'Instalar';
+    footer.append(tag, btn);
+
+    card.append(top, footer);
+    grid.append(card);
+  });
+}
+
+function resetExtensionBuilder() {
+  const form = $('#extensionBuilderForm');
+  if (!form) return;
+  form.reset();
+  if ($('#extBuilderEditingId')) $('#extBuilderEditingId').value = '';
+  if ($('#extBuilderSubmitBtn')) $('#extBuilderSubmitBtn').textContent = 'Guardar y activar';
+}
+
+function editExtensionInBuilder(packageId) {
+  const ext = state.userExtensions.find(item => item.id === packageId);
+  if (!ext || !$('#extensionBuilderForm')) return;
+  $('#extBuilderEditingId').value = ext.id;
+  $('#extBuilderName').value = ext.name || '';
+  $('#extBuilderDesc').value = ext.description || '';
+  $('#extBuilderSites').value = (ext.sites || []).join(', ');
+  $('#extBuilderHide').value = (ext.features?.hideSelectors || []).join(', ');
+  $('#extBuilderCss').value = ext.features?.css || '';
+  $('#extBuilderDarkMode').checked = Boolean(ext.features?.darkMode);
+  $('#extBuilderReader').checked = Boolean(ext.features?.reader);
+  $('#extBuilderSummarize').checked = Boolean(ext.features?.summarize);
+  $('#extBuilderStripTracking').checked = Boolean(ext.features?.stripTrackingParams);
+  $('#extBuilderTopButton').checked = Boolean(ext.features?.floatingTopButton);
+  $('#extBuilderSubmitBtn').textContent = 'Actualizar extensión';
+  $('#extensionBuilderHeading')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function saveExtensionFromBuilder() {
+  try {
+    const editingId = $('#extBuilderEditingId')?.value.trim();
+    const name = $('#extBuilderName')?.value.trim() || '';
+    const description = $('#extBuilderDesc')?.value.trim() || '';
+    const sites = ($('#extBuilderSites')?.value || '')
+      .split(/[\s,]+/)
+      .map(s => s.trim())
+      .filter(Boolean);
+    const hide = ($('#extBuilderHide')?.value || '')
+      .split(/\r?\n|,/)
+      .map(s => s.trim())
+      .filter(Boolean);
+    const css = ($('#extBuilderCss')?.value || '').trim();
+    const payload = {
+      format: 'fennec-extension',
+      version: 2,
+      ...(editingId ? { id: editingId } : {}),
+      name,
+      description,
+      sites,
+      hide,
+      css,
+      darkMode: Boolean($('#extBuilderDarkMode')?.checked),
+      reader: Boolean($('#extBuilderReader')?.checked),
+      summarize: Boolean($('#extBuilderSummarize')?.checked),
+      stripTrackingParams: Boolean($('#extBuilderStripTracking')?.checked),
+      floatingTopButton: Boolean($('#extBuilderTopButton')?.checked)
+    };
+    const prev = editingId ? state.userExtensions.find(item => item.id === editingId) : null;
+    if (prev?.pausedSites?.length) payload.pausedSites = prev.pausedSites;
+    if (prev?.icon) payload.icon = prev.icon;
+    const addon = parseFennecExtensionPackage(payload);
+    if (!editingId && state.userThemes.some(item => item.id === addon.id)) {
+      throw new Error('Ese nombre coincide con el id de un tema instalado.');
+    }
+    state.userExtensions = [...state.userExtensions.filter(item => item.id !== addon.id), addon];
+    persistUserPackages();
+    refreshActivePageExtensions();
+    renderExtensionCatalog();
+    renderUserPackages();
+    resetExtensionBuilder();
+    toast(editingId ? `Extensión «${addon.name}» actualizada.` : `Extensión «${addon.name}» creada y activada.`);
+  } catch (error) {
+    toast(error.message || 'Revisa los campos de la extensión.');
+  }
+}
+
+function exportUserExtension(packageId) {
+  const ext = state.userExtensions.find(item => item.id === packageId);
+  if (!ext) return;
+  const exported = {
+    format: 'fennec-extension',
+    version: 2,
+    id: ext.id,
+    name: ext.name,
+    description: ext.description || '',
+    icon: ext.icon || '🧩',
+    ...(ext.sites?.length ? { sites: ext.sites } : {}),
+    ...(ext.features?.hideSelectors?.length ? { hide: ext.features.hideSelectors } : {}),
+    ...(ext.features?.removeSelectors?.length ? { remove: ext.features.removeSelectors } : {}),
+    ...(ext.features?.autoClick?.length ? { autoClick: ext.features.autoClick } : {}),
+    ...(ext.features?.css ? { css: ext.features.css } : {}),
+    ...(ext.features?.summarize ? { summarize: true } : {}),
+    ...(ext.features?.darkMode ? { darkMode: true } : {}),
+    ...(ext.features?.reader ? { reader: true } : {}),
+    ...(ext.features?.stripTrackingParams ? { stripTrackingParams: true } : {}),
+    ...(ext.features?.floatingTopButton ? { floatingTopButton: true } : {})
+  };
+  const blob = new Blob([JSON.stringify(exported, null, 2) + '\n'], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${ext.id}.fcx`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast(`Archivo ${ext.id}.fcx exportado.`);
+}
+
 async function seedDefaultPackages() {
   if (localStorage.getItem('fennecPackagesSeeded') === '1') return;
   localStorage.setItem('fennecPackagesSeeded', '1');
@@ -2695,6 +3018,7 @@ async function seedDefaultPackages() {
     await installSamplePackage('/examples/aurora.fct', { silent: true, autoApplyTheme: false });
     await installSamplePackage('/examples/oculta-anuncios.fcx', { silent: true, autoApplyTheme: false });
     await installSamplePackage('/examples/resumen-local.fcx', { silent: true, autoApplyTheme: false });
+    renderExtensionCatalog();
   }
 }
 
@@ -2703,9 +3027,11 @@ function describeExtensionCapabilities(item) {
   if (item.features?.hideSelectors?.length) parts.push(`${item.features.hideSelectors.length} selectores ocultos`);
   if (item.features?.removeSelectors?.length) parts.push(`${item.features.removeSelectors.length} eliminados`);
   if (item.features?.css) parts.push('CSS propio');
-  if (item.features?.summarize) parts.push('Resumidor local');
+  if (item.features?.summarize) parts.push('Resumidor IA');
   if (item.features?.darkMode) parts.push('Modo oscuro');
-  if (item.features?.reader) parts.push('Modo lectura');
+  if (item.features?.reader) parts.push('Lectura');
+  if (item.features?.stripTrackingParams) parts.push('Anti-rastreo URL');
+  if (item.features?.floatingTopButton) parts.push('Subir arriba');
   if (item.features?.autoClick?.length) parts.push('Auto-clic');
   return parts.join(' · ');
 }
@@ -2730,12 +3056,13 @@ function renderUserPackages() {
     const info = document.createElement('span');
     info.className = 'user-package-info';
     const name = document.createElement('b');
-    name.textContent = item.name;
+    name.textContent = `${item.packageType === 'extension' && item.icon ? `${item.icon} ` : ''}${item.name}`;
     const detail = document.createElement('small');
     const siteInfo = item.packageType === 'extension' && item.sites?.length ? ` · Sitios: ${item.sites.join(', ')}` : '';
+    const pausedInfo = item.packageType === 'extension' && item.pausedSites?.length ? ` · Pausada en: ${item.pausedSites.join(', ')}` : '';
     const capabilities = item.packageType === 'extension' ? describeExtensionCapabilities(item) : '';
     const descText = item.description || capabilities;
-    detail.textContent = `${item.packageType === 'theme' ? '.fct · Tema' : '.fcx · Extensión'}${descText ? ` · ${descText}` : ''}${siteInfo}`;
+    detail.textContent = `${item.packageType === 'theme' ? '.fct · Tema' : '.fcx · Extensión'}${descText ? ` · ${descText}` : ''}${siteInfo}${pausedInfo}`;
     info.append(name, detail);
     const actions = document.createElement('span');
     actions.className = 'user-package-actions';
@@ -2753,8 +3080,10 @@ function renderUserPackages() {
     } else {
       makeAction('toggle-extension', item.enabled ? 'Activada' : 'Desactivada', item.enabled);
       if (item.enabled && item.features?.summarize && (!item.sites?.length || extensionMatchesHost(item, currentHost))) {
-        makeAction('summarize', 'Resumir página');
+        makeAction('summarize', 'Resumir');
       }
+      makeAction('edit-extension', 'Editar');
+      makeAction('export-extension', 'Exportar .fcx');
     }
     makeAction('remove-package', 'Eliminar');
     row.append(info, actions);
@@ -2771,12 +3100,16 @@ function renderToolbarExtensions() {
   const tab = activeTab();
   const internalKey = internalPageKey(tab?.url);
   let host = '';
+  let fullHost = '';
   try {
-    if (tab?.url && !internalKey) host = new URL(tab.url).hostname.replace(/^www\./, '');
+    if (tab?.url && !internalKey) {
+      fullHost = new URL(tab.url).hostname.toLowerCase();
+      host = fullHost.replace(/^www\./, '');
+    }
   } catch {}
-  siteLabel.textContent = host ? `Activo en ${host}` : (internalKey ? `Página interna (${INTERNAL_PAGE_TITLES[internalKey]})` : 'Página de inicio');
+  siteLabel.textContent = host ? `Permisos en ${host}` : (internalKey ? `Página interna (${INTERNAL_PAGE_TITLES[internalKey]})` : 'Página de inicio');
 
-  const activeExtCount = state.userExtensions.filter(ext => ext.enabled && (!host || extensionMatchesHost(ext, host))).length;
+  const activeExtCount = state.userExtensions.filter(ext => ext.enabled && (!fullHost || extensionMatchesHost(ext, fullHost))).length;
   const activeBuiltinCount = Object.values(state.addons).filter(Boolean).length;
   const hiddenCount = Number(tab?.fcxHiddenCount) || 0;
   const totalActive = activeExtCount + activeBuiltinCount;
@@ -2797,13 +3130,16 @@ function renderToolbarExtensions() {
     const info = document.createElement('div');
     info.className = 'toolbar-extension-info';
     const title = document.createElement('b');
-    title.textContent = item.name;
+    title.textContent = `${item.icon ? `${item.icon} ` : ''}${item.name}`;
     const sub = document.createElement('small');
-    const matchesCurrent = !host || extensionMatchesHost(item, host);
+    const ruleAllowed = !fullHost || extensionMatchesRule(item, fullHost);
+    const isPausedOnSite = Boolean(fullHost && hostMatchesPatternList(item.pausedSites || [], fullHost));
+    const matchesCurrent = ruleAllowed && !isPausedOnSite;
     const hiddenNote = item.enabled && matchesCurrent && item.features?.hideSelectors?.length && hiddenCount > 0
-      ? ` · ${hiddenCount} ocultos aquí`
+      ? ` · ${hiddenCount} ocultos`
       : '';
-    sub.textContent = `${describeExtensionCapabilities(item) || 'Extensión .fcx'}${hiddenNote}`;
+    const scopeNote = isPausedOnSite ? `Pausada en ${host}` : (ruleAllowed ? (describeExtensionCapabilities(item) || 'Extensión .fcx') : `No aplica en ${host}`);
+    sub.textContent = `${scopeNote}${hiddenNote}`;
     info.append(title, sub);
 
     const actions = document.createElement('div');
@@ -2816,6 +3152,16 @@ function renderToolbarExtensions() {
       sumBtn.dataset.packageId = item.id;
       sumBtn.textContent = 'Resumir';
       actions.append(sumBtn);
+    }
+    if (fullHost && ruleAllowed && item.enabled) {
+      const scopeBtn = document.createElement('button');
+      scopeBtn.type = 'button';
+      scopeBtn.className = `toolbar-extension-scope-btn${isPausedOnSite ? ' paused' : ''}`;
+      scopeBtn.dataset.userPackageAction = 'toggle-site-pause';
+      scopeBtn.dataset.packageId = item.id;
+      scopeBtn.dataset.siteHost = host;
+      scopeBtn.textContent = isPausedOnSite ? 'Permitir aquí' : 'Pausar aquí';
+      actions.append(scopeBtn);
     }
     const toggleBtn = document.createElement('button');
     toggleBtn.type = 'button';
@@ -2856,6 +3202,157 @@ function renderToolbarExtensions() {
     row.append(info, actions);
     list.append(row);
   });
+}
+
+/* Fennec update_manifest.json checker */
+const updateState = {
+  checking: false,
+  checked: false,
+  error: '',
+  latestVersion: '',
+  downloadUrl: '',
+  updateAvailable: false
+};
+
+function compareVersions(a, b) {
+  const pa = String(a || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+  const pb = String(b || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i += 1) {
+    const da = pa[i] || 0;
+    const db = pb[i] || 0;
+    if (da !== db) return da > db ? 1 : -1;
+  }
+  return 0;
+}
+
+function renderUpdateStatusUI() {
+  const dot = $('#menuUpdateDot');
+  const menuItem = $('#menuUpdateItem');
+  const menuLabel = $('#menuUpdateLabel');
+  const banner = $('#updateBanner');
+  const bannerText = $('#updateBannerText');
+  const cardTitle = $('#updateCardTitle');
+  const statusText = $('#updateStatusText');
+  const downloadBtn = $('#downloadUpdateBtn');
+  const checkBtn = $('#checkUpdatesBtn');
+
+  if (checkBtn) checkBtn.disabled = updateState.checking;
+  if (checkBtn) checkBtn.textContent = updateState.checking ? 'Buscando…' : 'Buscar ahora';
+
+  const hasUpdate = Boolean(updateState.updateAvailable && updateState.latestVersion);
+  if (dot) dot.hidden = !hasUpdate;
+  if (menuItem) menuItem.hidden = !hasUpdate;
+  if (menuLabel && hasUpdate) menuLabel.textContent = `Actualizar a v${updateState.latestVersion}`;
+
+  let dismissedVersion = '';
+  try { dismissedVersion = sessionStorage.getItem('fennecDismissedUpdateVersion') || ''; } catch {}
+  if (banner) banner.hidden = !hasUpdate || dismissedVersion === updateState.latestVersion;
+  if (bannerText && hasUpdate) {
+    bannerText.textContent = `Fennec v${updateState.latestVersion} disponible (tienes v${APP_VERSION})`;
+  }
+
+  if (downloadBtn) {
+    downloadBtn.hidden = !hasUpdate;
+    if (hasUpdate) downloadBtn.textContent = `Descargar v${updateState.latestVersion} (.swbn)`;
+  }
+  if (cardTitle) {
+    cardTitle.textContent = hasUpdate
+      ? `Actualización disponible: v${updateState.latestVersion}`
+      : (updateState.checked && !updateState.error ? 'Fennec está actualizado' : 'Comprobar actualizaciones');
+  }
+  if (statusText) {
+    if (updateState.checking) {
+      statusText.textContent = 'Consultando update_manifest.json…';
+    } else if (updateState.error) {
+      statusText.textContent = updateState.error;
+    } else if (hasUpdate) {
+      statusText.textContent = `Versión actual v${APP_VERSION} → disponible v${updateState.latestVersion} en update_manifest.json.`;
+    } else if (updateState.checked) {
+      statusText.textContent = `Tienes la última versión publicada (v${APP_VERSION}).`;
+    } else {
+      statusText.textContent = `Versión instalada v${APP_VERSION}. Pulsa «Buscar ahora» para consultar update_manifest.json.`;
+    }
+  }
+  if (internalPageKey(activeTab()?.url) === 'about') renderAboutPage();
+}
+
+async function fetchUpdateManifest() {
+  const urls = [UPDATE_MANIFEST_URL, UPDATE_MANIFEST_FALLBACK_URL];
+  let lastError = null;
+  for (const baseUrl of urls) {
+    try {
+      const response = await fetch(`${baseUrl}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      if (Array.isArray(data?.versions) && data.versions.length) return data;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError || new Error('No se pudo leer update_manifest.json.');
+}
+
+async function checkForUpdates({ manual = false } = {}) {
+  if (updateState.checking) return;
+  updateState.checking = true;
+  updateState.error = '';
+  renderUpdateStatusUI();
+  try {
+    const manifest = await fetchUpdateManifest();
+    const candidates = (manifest.versions || [])
+      .filter(entry => entry && typeof entry.version === 'string' && typeof entry.src === 'string' && /^https:\/\//i.test(entry.src))
+      .sort((a, b) => compareVersions(b.version, a.version));
+    const latest = candidates[0];
+    if (!latest) throw new Error('update_manifest.json no contiene versiones válidas.');
+    updateState.latestVersion = latest.version.replace(/^v/i, '');
+    updateState.downloadUrl = latest.src;
+    updateState.updateAvailable = compareVersions(updateState.latestVersion, APP_VERSION) > 0;
+    updateState.checked = true;
+    if (manual) {
+      toast(updateState.updateAvailable
+        ? `Nueva versión v${updateState.latestVersion} disponible.`
+        : `Fennec v${APP_VERSION} está al día.`);
+    }
+  } catch (error) {
+    updateState.checked = true;
+    updateState.error = 'Sin conexión con update_manifest.json en este momento.';
+    if (manual) toast('No se pudo consultar update_manifest.json.');
+  } finally {
+    updateState.checking = false;
+    renderUpdateStatusUI();
+  }
+}
+
+function downloadAvailableUpdate() {
+  if (!updateState.downloadUrl) {
+    toast('Primero busca actualizaciones para obtener el enlace .swbn.');
+    return;
+  }
+  const link = document.createElement('a');
+  link.href = updateState.downloadUrl;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.download = 'fennec-chromeos.swbn';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  toast(`Descargando Fennec v${updateState.latestVersion} (.swbn)…`);
+}
+
+async function copyUpdateManifestUrl() {
+  try {
+    await navigator.clipboard.writeText(UPDATE_MANIFEST_URL);
+    toast('URL de update_manifest.json copiada.');
+  } catch {
+    const temp = document.createElement('textarea');
+    temp.value = UPDATE_MANIFEST_URL;
+    document.body.append(temp);
+    temp.select();
+    const ok = document.execCommand('copy');
+    temp.remove();
+    toast(ok ? 'URL de update_manifest.json copiada.' : UPDATE_MANIFEST_URL);
+  }
 }
 
 async function extractActivePageText(tab) {
@@ -3433,22 +3930,26 @@ function renderAboutPage() {
   const userAgent = navigator.userAgent || 'No disponible';
   const chromium = userAgent.match(/(?:Chrome|Chromium)\/([\d.]+)/)?.[1] || 'Versión no expuesta';
   const controlledFrame = typeof document.createElement('controlledframe').reload === 'function';
+  const updateSummary = updateState.updateAvailable
+    ? `Nueva versión v${updateState.latestVersion} disponible`
+    : (updateState.checked ? `Actualizado (v${APP_VERSION})` : `v${APP_VERSION} (sin comprobar aún)`);
   const rows = [
     ['Fennec', `${APP_VERSION} ("${APP_CODENAME}")`, 'Versión de esta aplicación.'],
+    ['Actualizaciones', updateSummary, `Fuente: ${UPDATE_MANIFEST_URL}`],
     ['Fendev', FENDEV_VERSION, 'Versión de las páginas internas y sus herramientas.'],
     ['Chromium', chromium, 'Motor usado por el entorno de ChromeOS.'],
     ['Navegación integrada', controlledFrame ? 'Controlled Frame disponible' : 'Controlled Frame no disponible', 'Permite cargar sitios dentro de las pestañas de Fennec.'],
     ['Protección web', 'Anuncios y rastreadores conocidos', 'Bloqueo de solicitudes a dominios seleccionados; la disponibilidad depende de WebRequest en Controlled Frame.'],
     ['Configuración', 'Menú de Fennec', 'Buscador, zoom, ventanas emergentes, interfaz y privacidad.'],
     ['Chat', 'WebRTC directo', 'Admite códigos de invitación; esta IWA no puede anunciarse ni descubrir usuarios por Bluetooth.'],
-    ['Paquetes Fennec', '.fct y .fcx', 'Temas de color y extensiones declarativas con ocultación visual y resumen local.'],
+    ['Paquetes y extensiones', '.fcx, .fct y Catálogo Fennec', 'Extensiones declarativas con bloqueo, CSS propio, limpieza de rastreo, permisos por sitio y resumen local.'],
     ['Datos de sitios', 'persist:fennec-iwa', 'Partición persistente compartida por las pestañas de Fennec.'],
     ['Origen de esta IWA', location.origin, 'Identificador de origen del bundle instalado.'],
     ['Visor de archivos', 'Imágenes, SVG, PDF, vídeo, audio y texto', 'Los archivos se abren localmente y el código HTML se muestra como texto.'],
     ['Páginas Fendev', Object.values(INTERNAL_PAGE_URLS).join(' · '), 'Escribe una dirección interna en la barra de Fennec.'],
     ['User agent', userAgent, 'Identificación que entrega el entorno de Chromium.']
   ];
-  rows.forEach(([label, value, description]) => {
+  rows.forEach(([label, value, description], index) => {
     const row = document.createElement('div');
     row.className = 'about-row';
     const name = document.createElement('b');
@@ -3458,6 +3959,25 @@ function renderAboutPage() {
     const note = document.createElement('small');
     note.textContent = description;
     row.append(name, detail, note);
+    if (index === 1) {
+      const actions = document.createElement('div');
+      actions.className = 'update-actions-row';
+      const checkBtn = document.createElement('button');
+      checkBtn.type = 'button';
+      checkBtn.className = 'secondary-button';
+      checkBtn.textContent = updateState.checking ? 'Comprobando…' : 'Buscar actualizaciones';
+      checkBtn.addEventListener('click', () => checkForUpdates({ manual: true }));
+      actions.append(checkBtn);
+      if (updateState.updateAvailable) {
+        const dlBtn = document.createElement('button');
+        dlBtn.type = 'button';
+        dlBtn.className = 'primary-button';
+        dlBtn.textContent = `Descargar v${updateState.latestVersion}`;
+        dlBtn.addEventListener('click', downloadAvailableUpdate);
+        actions.append(dlBtn);
+      }
+      row.append(actions);
+    }
     root.append(row);
   });
 }
@@ -5898,13 +6418,18 @@ document.addEventListener('pointerdown', event => {
 });
 $('#extensionsMenu').addEventListener('click', event => {
   const manage = event.target.closest('#openCustomizeFromExtensions');
-  if (manage) {
+  const storeBtn = event.target.closest('#openExtensionStoreCatalog');
+  if (manage || storeBtn) {
     hideExtensionsMenu();
     $$('.addon-row input[data-addon]').forEach(input => {
       input.checked = Boolean(state.addons[input.dataset.addon]);
     });
+    renderExtensionCatalog();
     renderUserPackages();
     openChromeDialog('#customizeDialog');
+    if (storeBtn) {
+      requestAnimationFrame(() => $('#extensionStoreHeading')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
     return;
   }
   const addonButton = event.target.closest('[data-toolbar-addon]');
@@ -5915,7 +6440,7 @@ $('#extensionsMenu').addEventListener('click', event => {
   }
   const pkgButton = event.target.closest('[data-user-package-action]');
   if (!pkgButton) return;
-  const { userPackageAction: action, packageId } = pkgButton.dataset;
+  const { userPackageAction: action, packageId, siteHost } = pkgButton.dataset;
   if (action === 'toggle-extension') {
     const extension = state.userExtensions.find(item => item.id === packageId);
     if (!extension) return;
@@ -5923,7 +6448,20 @@ $('#extensionsMenu').addEventListener('click', event => {
     persistUserPackages();
     refreshActivePageExtensions();
     renderUserPackages();
+    renderExtensionCatalog();
     toast(extension.enabled ? `«${extension.name}» activada.` : `«${extension.name}» desactivada.`);
+  } else if (action === 'toggle-site-pause' && siteHost) {
+    const extension = state.userExtensions.find(item => item.id === packageId);
+    if (!extension) return;
+    const paused = Array.isArray(extension.pausedSites) ? [...extension.pausedSites] : [];
+    const idx = paused.indexOf(siteHost);
+    if (idx >= 0) paused.splice(idx, 1);
+    else paused.push(siteHost);
+    extension.pausedSites = paused;
+    persistUserPackages();
+    refreshActivePageExtensions();
+    renderUserPackages();
+    toast(idx >= 0 ? `«${extension.name}» permitida en ${siteHost}.` : `«${extension.name}» pausada en ${siteHost}.`);
   } else if (action === 'summarize') {
     hideExtensionsMenu();
     summarizeActivePage(packageId);
@@ -5933,6 +6471,12 @@ menu.addEventListener('click', event => {
   const action = event.target.closest('[data-menu-action]')?.dataset.menuAction;
   if (!action) return;
   hideMenu();
+  if (action === 'openUpdate') {
+    openChromeDialog('#settingsDialog');
+    try { applySettings(); } catch {}
+    renderUpdateStatusUI();
+    requestAnimationFrame(() => $('#updatesHeading')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
   if (action === 'newtab') makeTab();
   if (action === 'tabGroups') openTabGroupsDialog();
   if (action === 'audio') navigate(activeTab(), INTERNAL_PAGE_URLS.audio);
@@ -5954,6 +6498,7 @@ menu.addEventListener('click', event => {
     $$('.addon-row input[data-addon]').forEach(input => {
       input.checked = Boolean(state.addons[input.dataset.addon]);
     });
+    renderExtensionCatalog();
     renderUserPackages();
     openChromeDialog('#customizeDialog');
   }
@@ -5961,6 +6506,7 @@ menu.addEventListener('click', event => {
     openChromeDialog('#settingsDialog');
     try { applySettings(); }
     catch (error) { console.error('No se pudieron actualizar las preferencias visibles.', error); }
+    renderUpdateStatusUI();
   }
 });
 $('#assignTabGroup').addEventListener('click', () => {
@@ -6145,7 +6691,12 @@ $('#userPackageList').addEventListener('click', event => {
     persistUserPackages();
     refreshActivePageExtensions();
     renderUserPackages();
+    renderExtensionCatalog();
     toast(extension.enabled ? `«${extension.name}» activada.` : `«${extension.name}» desactivada.`);
+  } else if (action === 'edit-extension') {
+    editExtensionInBuilder(packageId);
+  } else if (action === 'export-extension') {
+    exportUserExtension(packageId);
   } else if (action === 'summarize') {
     summarizeActivePage(packageId);
   } else if (action === 'remove-package') {
@@ -6157,6 +6708,7 @@ $('#userPackageList').addEventListener('click', event => {
     if (isTheme && state.theme === `fct:${packageId}`) setTheme('firefox');
     if (isExtension) refreshActivePageExtensions();
     renderUserPackages();
+    renderExtensionCatalog();
     toast('Paquete eliminado.');
   }
 });
@@ -6483,6 +7035,7 @@ $('#iwaOrigin').textContent = `${location.origin}/*`;
 $('#companionExtensionId').value = state.settings.companionExtensionId || '';
 $('#chatDisplayName').value = state.chatName;
 if (state.settings.companionExtensionId) setCompanionStatus('ID guardado. Pulsa «Probar conexión» para comprobarla.');
+renderExtensionCatalog();
 renderUserPackages();
 renderChatPeers();
 renderShortcuts();
@@ -6549,6 +7102,34 @@ $('#nyanCatButton')?.addEventListener('click', event => {
     setTimeout(() => ctx.close().catch(() => {}), 750);
   } catch {}
 });
+$('#customizeSectionNav')?.addEventListener('click', event => {
+  const pill = event.target.closest('[data-scroll-target]');
+  if (!pill) return;
+  document.getElementById(pill.dataset.scrollTarget)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('#extensionCatalogGrid')?.addEventListener('click', event => {
+  const btn = event.target.closest('[data-catalog-install]');
+  if (!btn) return;
+  installCatalogExtension(btn.dataset.catalogInstall);
+});
+$('#extensionBuilderForm')?.addEventListener('submit', event => {
+  event.preventDefault();
+  saveExtensionFromBuilder();
+});
+$('#extBuilderResetBtn')?.addEventListener('click', () => {
+  resetExtensionBuilder();
+});
+$('#checkUpdatesBtn')?.addEventListener('click', () => checkForUpdates({ manual: true }));
+$('#downloadUpdateBtn')?.addEventListener('click', downloadAvailableUpdate);
+$('#bannerDownloadUpdateBtn')?.addEventListener('click', downloadAvailableUpdate);
+$('#copyUpdateManifestBtn')?.addEventListener('click', copyUpdateManifestUrl);
+$('#bannerCopyManifestBtn')?.addEventListener('click', copyUpdateManifestUrl);
+$('#bannerDismissUpdateBtn')?.addEventListener('click', () => {
+  if (updateState.latestVersion) {
+    try { sessionStorage.setItem('fennecDismissedUpdateVersion', updateState.latestVersion); } catch {}
+  }
+  $('#updateBanner').hidden = true;
+});
 try {
   window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
     if (state.theme === 'automatic') applyAutomaticTheme(activeTab());
@@ -6558,6 +7139,8 @@ initVaultUI();
 initFirstRunSetup();
 restoreSession();
 seedDefaultPackages();
+renderUpdateStatusUI();
+setTimeout(() => { checkForUpdates({ manual: false }); }, 2200);
 if (localStorage.getItem('fennecSetupCompleted') !== '1' && !hadSavedDataAtBoot) {
   openFirstRunSetup();
 } else if (localStorage.getItem('fennecSetupCompleted') !== '1') {

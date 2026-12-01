@@ -33,11 +33,31 @@ jobs:
           ./build.sh
           ./node_modules/.bin/wbn-sign info fennec-chromeos.swbn
 
+      - name: Sync & verify update_manifest.json
+        run: |
+          VERSION="$(jq -r '.version' app/.well-known/manifest.webmanifest)"
+          TAG="v${VERSION}"
+          SRC="https://github.com/${{ github.repository }}/releases/download/${TAG}/fennec-chromeos.swbn"
+          node -e '
+            const fs = require("fs");
+            const version = process.argv[1];
+            const src = process.argv[2];
+            let manifest = { versions: [] };
+            if (fs.existsSync("update_manifest.json")) {
+              manifest = JSON.parse(fs.readFileSync("update_manifest.json", "utf8"));
+            }
+            const rest = (manifest.versions || []).filter(item => item && item.version !== version);
+            manifest.versions = [{ version, src }, ...rest].slice(0, 12);
+            fs.writeFileSync("update_manifest.json", JSON.stringify(manifest, null, 2) + "\n");
+          ' "${VERSION}" "${SRC}"
+
       - name: Upload signed web bundle
         uses: actions/upload-artifact@v4
         with:
           name: fennec-chromeos-swbn
-          path: fennec-chromeos.swbn
+          path: |
+            fennec-chromeos.swbn
+            update_manifest.json
 
       - name: Publish or update GitHub Release
         env:
@@ -46,9 +66,9 @@ jobs:
           VERSION="$(jq -r '.version' app/.well-known/manifest.webmanifest)"
           TAG="v${VERSION}"
           if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" fennec-chromeos.swbn --clobber
+            gh release upload "${TAG}" fennec-chromeos.swbn update_manifest.json --clobber
           else
-            gh release create "${TAG}" fennec-chromeos.swbn \
+            gh release create "${TAG}" fennec-chromeos.swbn update_manifest.json \
               --target "${GITHUB_SHA}" \
               --title "Fennec ${TAG} (Mountain)" \
               --generate-notes

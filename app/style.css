@@ -758,3 +758,75 @@ dialog[open]{animation:dialog-spring-in .22s cubic-bezier(.16,1,.3,1) both}
 .setup-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
 .setup-nav-actions{display:flex;gap:8px;align-items:center}
 @media(max-width:560px){.setup-stepper{grid-template-columns:1fr}.setup-lang-grid{grid-template-columns:1fr}}
+
+/* Enhanced icon styling, home logo, theme swatches & active indicator */
+.home-brand-logo{width:46px;height:46px;flex:none;border-radius:13px;box-shadow:0 8px 22px color-mix(in srgb,var(--accent),transparent 72%);transition:transform .25s cubic-bezier(.2,.8,.25,1)}
+.home-brand-card:hover .home-brand-logo{transform:scale(1.06) rotate(-2deg)}
+.toolbar>button svg,.icon-button svg,.browser-menu button svg,.site-lock svg,.bookmark svg{stroke-width:1.85}
+body[data-theme=firefox] .chrome{background:linear-gradient(180deg,#2a213b 0%,var(--surface) 100%)}
+body[data-theme=firefox] .address-wrap{border-color:color-mix(in srgb,var(--line),transparent 20%);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+body[data-theme=firefox] .address-wrap:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent),transparent 78%)}
+body[data-theme=light] .chrome{background:linear-gradient(180deg,#f5f2fa 0%,var(--surface) 100%)}
+body[data-theme=light] .address-wrap{border-color:color-mix(in srgb,var(--line),transparent 18%)}
+.theme-card{overflow:hidden;border-radius:13px;background:color-mix(in srgb,var(--selected),var(--surface) 22%)}
+.theme-card.selected{background:color-mix(in srgb,var(--accent-soft),var(--selected) 52%);border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 8px 22px color-mix(in srgb,var(--accent),transparent 82%)}
+.theme-card.selected::after{content:"✓";position:absolute;top:11px;right:11px;width:19px;height:19px;display:grid;place-items:center;border-radius:50%;background:var(--accent);color:#1f1122;font-size:11px;font-weight:900;box-shadow:0 2px 6px rgba(0,0,0,.35);z-index:2}
+.swatch{position:relative;overflow:hidden;height:42px;border-radius:9px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.08)}
+.swatch::before{content:"";position:absolute;inset:0 0 54% 0;background:linear-gradient(180deg,rgba(255,255,255,.18),transparent);pointer-events:none}
+.swatch-firefox{background:radial-gradient(circle at 76% 28%,rgba(255,176,0,.92) 0 16%,transparent 48%),linear-gradient(130deg,#1a1030 0%,#2d1b4e 52%,#ff7139 100%)!important}
+.swatch-light{background:radial-gradient(circle at 75% 32%,rgba(150,85,215,.35) 0 22%,transparent 52%),linear-gradient(130deg,#ffffff 0%,#f0ebf8 58%,#9655d7 100%)!important;border:1px solid #d5cbe4}
+
+/* Update notification indicator, banner & settings update card */
+.menu-toolbar-button{position:relative}
+.menu-update-dot{position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#35e0a1;border:2px solid var(--selected);box-shadow:0 0 8px rgba(53,224,161,.8);pointer-events:none}
+.menu-update-dot[hidden]{display:none!important}
+.menu-update-item{background:color-mix(in srgb,var(--accent-soft),transparent 20%)!important;border:1px solid color-mix(in srgb,var(--accent),transparent 45%)!important;margin-bottom:5px;font-weight:700}
+.menu-update-item[hidden]{display:none!important}
+.update-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:9px 16px;background:linear-gradient(90deg,color-mix(in srgb,var(--accent-soft),var(--surface) 38%),var(--surface));border-bottom:1px solid color-mix(in srgb,var(--accent),var(--line) 45%);font-size:11px;z-index:4;position:relative}
+.update-banner[hidden]{display:none!important}
+.update-banner-info{display:flex;align-items:center;gap:10px;min-width:0}
+.update-banner-badge{padding:3px 7px;border-radius:999px;background:var(--accent);color:#1f1122;font-size:9px;font-weight:800;letter-spacing:.7px;flex:none}
+.update-banner-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.update-banner-actions .primary-button,.update-banner-actions .secondary-button{padding:6px 10px;font-size:10px}
+.update-banner-actions .close{width:26px;height:26px}
+.update-card{display:grid;gap:10px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--selected)}
+.update-card-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.update-card-row div{display:grid;gap:3px;min-width:0;flex:1}
+.update-card-row b{font-size:12px}
+.update-card-row small{font-size:10px;color:var(--muted);line-height:1.45}
+.update-actions-row{display:flex;gap:8px;flex-wrap:wrap}
+.update-actions-row button[hidden]{display:none!important}
+.update-card .panel-footnote{margin-top:2px;word-break:break-all}
+
+/* Firefox / Chrome style Extension Store, Popup Scope Controls & Builder */
+.customize-section-nav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.customize-nav-pill{padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--selected);color:var(--muted);font-size:10px;font-weight:600;transition:border-color .16s,color .16s,background .16s}
+.customize-nav-pill:hover{border-color:var(--accent);color:var(--text);background:var(--accent-soft)}
+.extensions-menu-head-actions{display:flex;align-items:center;gap:4px}
+.toolbar-extension-scope-btn{font-size:9px!important;padding:4px 7px!important}
+.toolbar-extension-scope-btn.paused{border-color:#ff7b7b!important;color:#ff9e9e!important}
+.extension-catalog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0 8px}
+@media(max-width:560px){.extension-catalog-grid{grid-template-columns:1fr}}
+.extension-catalog-card{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--selected);transition:border-color .18s,transform .18s}
+.extension-catalog-card:hover{border-color:color-mix(in srgb,var(--accent),var(--line) 35%);transform:translateY(-1px)}
+.extension-catalog-top{display:flex;align-items:flex-start;gap:10px}
+.extension-catalog-icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--accent-soft);color:var(--accent);font-size:16px;font-weight:800}
+.extension-catalog-meta{display:grid;gap:2px;min-width:0;flex:1}
+.extension-catalog-meta b{font-size:11px;line-height:1.3}
+.extension-catalog-meta small{font-size:9.5px;color:var(--muted);line-height:1.4}
+.extension-catalog-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:4px}
+.extension-catalog-tag{font-size:9px;color:var(--muted);background:var(--surface-2);padding:3px 7px;border-radius:999px}
+.extension-catalog-install{padding:6px 10px;border-radius:8px;font-size:10px;font-weight:700;background:var(--accent);color:#1f1122}
+.extension-catalog-install.installed{background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
+.extension-builder-form{display:grid;gap:10px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--selected)}
+.extension-builder-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+@media(max-width:560px){.extension-builder-row{grid-template-columns:1fr}}
+.extension-builder-form label{display:grid;gap:5px;font-size:10px;color:var(--muted)}
+.extension-builder-form input[type=text],.extension-builder-form input:not([type]),.extension-builder-form textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:11px;resize:vertical}
+.extension-builder-form textarea{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10.5px}
+.extension-builder-flags{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+@media(max-width:520px){.extension-builder-flags{grid-template-columns:1fr}}
+.extension-builder-flags label{display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--text);cursor:pointer;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.extension-builder-flags input{accent-color:var(--accent);margin:0}
+.extension-builder-actions{display:flex;gap:8px;flex-wrap:wrap}
+

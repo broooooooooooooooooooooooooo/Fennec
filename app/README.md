@@ -159,3 +159,8 @@ Versión 1.1.73 (Code Name: Mountain):
 
 Versión 1.1.74 (Code Name: Mountain):
 - Nuevo spritesheet pixel-art auténtico de 6 frames para Nyan Cat (`app/nyan-cat.png`, 36×23 px por frame, escalado `pixelated` nítido en la barra superior, escena de inicio y miniatura del selector de temas) con contorno negro completo de 1px, orejas puntiagudas, ojos con brillo, mejillas rosadas, boca `w`, Pop-Tart con chispitas, patas trotando y cola ondulando fiel al original.
+
+Versión 1.1.75 (Code Name: Mountain):
+- Soporte real para actualizaciones IWA mediante `update_manifest.json`: archivo `update_manifest.json` sincronizado en el repositorio y en cada GitHub Release, `update_manifest_url` corregido en `.well-known/manifest.webmanifest` y detector automático en segundo plano (con aviso superior, punto en el menú, panel en Configuración y fila interactiva en `fendev://about`) para descargar `.swbn` o copiar la URL del manifiesto.
+- Rediseño visual de iconos y temas: nuevo emblema `app/icon.svg` y `app/icon.png` (512×512), icono de inicio integrado, iconografía SVG refinada en barra/menú y tarjetas de temas con bisel cristalino e indicador activo `✓`.
+- Sistema de extensiones mejorado al estilo Firefox/Chrome: nueva Tienda de Extensiones integrada en 1 clic (`uClean Ad & Banner Blocker`, `Dark Reader Pro`, `Resumen IA & Lectura Local`, `Clean URL & Anti-Rastreo`, `Volver Arriba & Enfoque`, `Lectura Clara`), permisos por sitio directamente desde el botón puzzle (`Pausar aquí` / `Permitir aquí`), creador/editor visual `.fcx`, exportación a `.fcx`, compatibilidad para importar temas `manifest.json` de Chrome/Firefox y nuevas capacidades (`stripTrackingParams`, `floatingTopButton`).
