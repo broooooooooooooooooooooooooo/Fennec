@@ -26,7 +26,13 @@ elif [ ! -f "${KEY_FILE}" ]; then
   exit 1
 fi
 
-BUNDLE_ID="$("${ROOT_DIR}/node_modules/.bin/wbn-dump-id" -k "${KEY_FILE}" | tr -d '[:space:]')"
+BUNDLE_ID="$(node -e '
+  import("node:fs").then(async ({ readFileSync }) => {
+    const { WebBundleId, parsePemKey } = await import("wbn-sign");
+    const key = parsePemKey(readFileSync(process.argv[1]));
+    process.stdout.write(new WebBundleId(key).serialize());
+  });
+' "${KEY_FILE}")"
 
 HEADERS_FILE="${TMP_DIR}/headers.json"
 cat > "${HEADERS_FILE}" <<'JSON'
