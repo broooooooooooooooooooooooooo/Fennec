@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.70';
+const APP_VERSION = '1.1.71';
 const APP_CODENAME = 'Mountain';
 const FENDEV_VERSION = '1.2.1';
 const EASTER_EGG_URL = 'fendev://easter-egg';
@@ -2172,6 +2172,91 @@ function renderThemeGrid() {
   });
 }
 
+const AERO_THEME_IDS = new Set(['frutiger-aero', 'frutiger-aero-dark']);
+let aeroBubbleAudioCtx = null;
+
+function playAeroBubblePopSound() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!aeroBubbleAudioCtx) aeroBubbleAudioCtx = new AudioCtx();
+    if (aeroBubbleAudioCtx.state === 'suspended') aeroBubbleAudioCtx.resume().catch(() => {});
+    const now = aeroBubbleAudioCtx.currentTime;
+    const osc = aeroBubbleAudioCtx.createOscillator();
+    const gain = aeroBubbleAudioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520 + Math.random() * 220, now);
+    osc.frequency.exponentialRampToValueAtTime(160, now + 0.085);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(gain);
+    gain.connect(aeroBubbleAudioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.095);
+  } catch {}
+}
+
+function spawnAeroBubble(container, startRandomProgress = false) {
+  if (!container || !AERO_THEME_IDS.has(document.body.dataset.theme)) return;
+  const bubble = document.createElement('button');
+  bubble.type = 'button';
+  bubble.className = 'aero-bubble';
+  bubble.tabIndex = -1;
+  bubble.setAttribute('aria-hidden', 'true');
+  const size = Math.round(28 + Math.random() * 48);
+  const left = 2 + Math.random() * 94;
+  const duration = 10 + Math.random() * 9;
+  const sway = Math.round((Math.random() - 0.5) * 70);
+  bubble.style.width = `${size}px`;
+  bubble.style.height = `${size}px`;
+  bubble.style.left = `${left}%`;
+  bubble.style.setProperty('--aero-dur', `${duration.toFixed(1)}s`);
+  bubble.style.setProperty('--aero-sway', `${sway}px`);
+  if (startRandomProgress) {
+    bubble.style.animationDelay = `${-(Math.random() * duration).toFixed(2)}s`;
+  }
+  bubble.addEventListener('pointerdown', event => {
+    event.stopPropagation();
+    if (bubble.classList.contains('popping')) return;
+    const rect = bubble.getBoundingClientRect();
+    const parentRect = container.getBoundingClientRect();
+    const cx = rect.left - parentRect.left + rect.width / 2;
+    const cy = rect.top - parentRect.top + rect.height / 2;
+    bubble.classList.add('popping');
+    playAeroBubblePopSound();
+    for (let i = 0; i < 6; i += 1) {
+      const droplet = document.createElement('span');
+      droplet.className = 'aero-droplet';
+      const angle = (Math.PI * 2 * i) / 6 + (Math.random() - 0.5) * 0.45;
+      const dist = 18 + Math.random() * 24;
+      droplet.style.left = `${cx - 3.5}px`;
+      droplet.style.top = `${cy - 3.5}px`;
+      droplet.style.setProperty('--dx', `${Math.round(Math.cos(angle) * dist)}px`);
+      droplet.style.setProperty('--dy', `${Math.round(Math.sin(angle) * dist)}px`);
+      container.append(droplet);
+      setTimeout(() => droplet.remove(), 500);
+    }
+    setTimeout(() => {
+      bubble.remove();
+      if (AERO_THEME_IDS.has(document.body.dataset.theme)) {
+        spawnAeroBubble(container, false);
+      }
+    }, 240);
+  });
+  container.append(bubble);
+}
+
+function syncAeroInteractiveBubbles(activeTheme) {
+  const container = $('#aeroInteractiveBubbles');
+  if (!container) return;
+  container.replaceChildren();
+  if (!AERO_THEME_IDS.has(activeTheme)) return;
+  const count = 16;
+  for (let i = 0; i < count; i += 1) {
+    spawnAeroBubble(container, true);
+  }
+}
+
 function setTheme(theme) {
   const previousTheme = state.theme;
   const previousPageColor = getComputedStyle(document.body).getPropertyValue('--page').trim();
@@ -2257,6 +2342,7 @@ function setTheme(theme) {
       if (surfaceHex) updateMetaThemeColor(surfaceHex);
     });
   }
+  syncAeroInteractiveBubbles(document.body.dataset.theme);
   renderThemeGrid();
   state.tabs.forEach(tab => {
     if (tab.url && !internalPageKey(tab.url)) applyAddons(tab.frame);

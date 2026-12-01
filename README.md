@@ -143,3 +143,7 @@ Versión 1.1.70 (Code Name: Mountain):
 - Nuevos temas animados de alta calidad: Frutiger Aero (Aero Glass, cielo, pradera y burbujas flotantes), Cyberpunk (rejilla synthwave y escaneo neón), Sakura (pétalos cayendo en paralaje) y Magma (obsidiana y brasas ascendentes).
 - Limpieza de temas planos redundantes (Medianoche, Océano, Bosque, Rosa, Grafito y Atardecer) con migración automática a Firefox si estaban seleccionados.
 - Publicación automática de GitHub Release en cada actualización de `main`.
+
+Versión 1.1.71 (Code Name: Mountain):
+- Mejora de Frutiger Aero con burbujas interactivas explotables al tocar/hacer clic (con animación de estallido, gotas de agua y sonido sintetizado suave).
+- Nuevo tema variante Frutiger Aero Oscuro (`frutiger-aero-dark`) con cristal ahumado nocturno y la misma paleta verde-azul esmeralda/aguamarina.
