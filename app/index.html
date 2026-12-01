@@ -503,6 +503,181 @@
         </dialog>
       </div>
     </section>
+    <section id="fendevHubPage" class="internal-page internal-scroll" data-internal-page="home" hidden>
+      <div class="internal-document fendev-hub-document">
+        <p class="eyebrow">FENDEV SUITE · HERRAMIENTAS INTERNAS</p>
+        <h1>Páginas internas <code>fendev://</code></h1>
+        <p class="subtitle">Accede rápidamente a las utilidades integradas, entorno de extensiones reales y diagnóstico de Fennec.</p>
+        <div id="fendevHubGrid" class="fendev-hub-grid"></div>
+      </div>
+    </section>
+    <section id="calcPage" class="internal-page internal-scroll" data-internal-page="calc" hidden>
+      <div class="internal-document calc-document">
+        <div class="fendev-page-topbar">
+          <div>
+            <p class="eyebrow">FENDEV · CALCULADORA CIENTÍFICA Y PROGRAMADOR</p>
+            <h1>Calculadora de Fennec</h1>
+          </div>
+          <div class="calc-topbar-controls">
+            <button id="calcAngleToggle" class="secondary-button calc-angle-btn" type="button">DEG</button>
+            <button id="calcCopyResultBtn" class="secondary-button" type="button">Copiar resultado</button>
+          </div>
+        </div>
+        <div class="calc-workspace">
+          <div class="calc-main-panel">
+            <div class="calc-display-card">
+              <div id="calcHistoryLine" class="calc-history-line" aria-live="polite">Listo · Escribe o usa el teclado</div>
+              <input id="calcExprInput" class="calc-expr-input" type="text" autocomplete="off" spellcheck="false" placeholder="0 · Ej: sqrt(144) + sin(30) * 10" aria-label="Expresión matemática">
+              <div id="calcLiveOutput" class="calc-live-output" role="status" aria-live="polite">0</div>
+            </div>
+            <div class="calc-keypad" id="calcKeypad">
+              <button type="button" data-calc-action="clear" class="calc-key calc-key-danger">AC</button>
+              <button type="button" data-calc-action="backspace" class="calc-key calc-key-fn">⌫</button>
+              <button type="button" data-calc-insert="(" class="calc-key calc-key-fn">(</button>
+              <button type="button" data-calc-insert=")" class="calc-key calc-key-fn">)</button>
+              <button type="button" data-calc-insert="%" class="calc-key calc-key-fn">%</button>
+
+              <button type="button" data-calc-insert="sin(" class="calc-key calc-key-sci">sin</button>
+              <button type="button" data-calc-insert="cos(" class="calc-key calc-key-sci">cos</button>
+              <button type="button" data-calc-insert="tan(" class="calc-key calc-key-sci">tan</button>
+              <button type="button" data-calc-insert="sqrt(" class="calc-key calc-key-sci">√</button>
+              <button type="button" data-calc-insert="^" class="calc-key calc-key-op">xʸ</button>
+
+              <button type="button" data-calc-insert="log(" class="calc-key calc-key-sci">log</button>
+              <button type="button" data-calc-insert="ln(" class="calc-key calc-key-sci">ln</button>
+              <button type="button" data-calc-insert="abs(" class="calc-key calc-key-sci">|x|</button>
+              <button type="button" data-calc-insert="pi" class="calc-key calc-key-sci">π</button>
+              <button type="button" data-calc-insert="/" class="calc-key calc-key-op">÷</button>
+
+              <button type="button" data-calc-insert="7" class="calc-key">7</button>
+              <button type="button" data-calc-insert="8" class="calc-key">8</button>
+              <button type="button" data-calc-insert="9" class="calc-key">9</button>
+              <button type="button" data-calc-insert="e" class="calc-key calc-key-sci">e</button>
+              <button type="button" data-calc-insert="*" class="calc-key calc-key-op">×</button>
+
+              <button type="button" data-calc-insert="4" class="calc-key">4</button>
+              <button type="button" data-calc-insert="5" class="calc-key">5</button>
+              <button type="button" data-calc-insert="6" class="calc-key">6</button>
+              <button type="button" data-calc-insert="!" class="calc-key calc-key-sci">n!</button>
+              <button type="button" data-calc-insert="-" class="calc-key calc-key-op">−</button>
+
+              <button type="button" data-calc-insert="1" class="calc-key">1</button>
+              <button type="button" data-calc-insert="2" class="calc-key">2</button>
+              <button type="button" data-calc-insert="3" class="calc-key">3</button>
+              <button type="button" data-calc-action="ans" class="calc-key calc-key-sci">ANS</button>
+              <button type="button" data-calc-insert="+" class="calc-key calc-key-op">+</button>
+
+              <button type="button" data-calc-insert="0" class="calc-key calc-key-wide">0</button>
+              <button type="button" data-calc-insert="." class="calc-key">.</button>
+              <button type="button" data-calc-insert="^2" class="calc-key calc-key-sci">x²</button>
+              <button type="button" data-calc-action="equals" class="calc-key calc-key-equals">=</button>
+            </div>
+          </div>
+          <aside class="calc-side-panel">
+            <section class="calc-card">
+              <div class="calc-card-head"><h2>Bases (Programador)</h2><small>Enteros</small></div>
+              <div class="calc-bases-grid">
+                <div><span>HEX</span><code id="calcBaseHex">—</code></div>
+                <div><span>DEC</span><code id="calcBaseDec">—</code></div>
+                <div><span>OCT</span><code id="calcBaseOct">—</code></div>
+                <div><span>BIN</span><code id="calcBaseBin">—</code></div>
+              </div>
+            </section>
+            <section class="calc-card">
+              <div class="calc-card-head"><h2>Conversor rápido</h2><select id="calcConvCategory" aria-label="Categoría de conversión"><option value="temp">Temperatura</option><option value="length">Longitud</option><option value="data">Datos</option><option value="speed">Velocidad</option></select></div>
+              <div class="calc-conv-row">
+                <input id="calcConvValue" type="number" step="any" value="1" aria-label="Valor a convertir">
+                <select id="calcConvFrom" aria-label="Unidad origen"></select>
+                <span>→</span>
+                <select id="calcConvTo" aria-label="Unidad destino"></select>
+              </div>
+              <div id="calcConvOutput" class="calc-conv-output">—</div>
+            </section>
+            <section class="calc-card calc-history-card">
+              <div class="calc-card-head"><h2>Historial</h2><button id="calcClearHistoryBtn" class="text-button" type="button">Limpiar</button></div>
+              <div id="calcHistoryList" class="calc-history-list"><p class="chat-empty">Aún no hay cálculos guardados.</p></div>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </section>
+    <section id="extensionPage" class="internal-page internal-scroll" data-internal-page="extension" hidden>
+      <div class="internal-document ext-studio-document">
+        <div class="fendev-page-topbar">
+          <div>
+            <p class="eyebrow">FENDEV · WEBEXTENSION STUDIO (MANIFEST V3 / CONTENT SCRIPTS)</p>
+            <h1>Estudio de Extensiones Reales</h1>
+            <p class="subtitle">Crea, importa y depura extensiones como en Firefox o Chrome: inyectan JavaScript real, DOM interactivo, CSS y almacenamiento <code>chrome.storage.local</code> directamente dentro de las páginas web.</p>
+          </div>
+          <div class="ext-studio-top-actions">
+            <label class="secondary-button ext-import-label" for="extStudioImportFiles">Importar carpeta / manifest.json + .js/.css</label>
+            <input id="extStudioImportFiles" class="viewer-input" type="file" multiple accept=".json,.fcx,.js,.css,application/json,text/javascript,text/css">
+            <button id="extStudioNewBtn" class="primary-button" type="button">+ Nueva extensión</button>
+          </div>
+        </div>
+        <div class="ext-templates-bar">
+          <span>Plantillas reales (inyectan DOM/JS en sitios web):</span>
+          <button type="button" class="secondary-button" data-ext-template="pip-video">🎬 Barra PiP y Velocidad en Vídeos</button>
+          <button type="button" class="secondary-button" data-ext-template="sticky-notes">📝 Notas Flotantes por Web</button>
+          <button type="button" class="secondary-button" data-ext-template="reading-progress">📊 Barra de Progreso + Palabras</button>
+          <button type="button" class="secondary-button" data-ext-template="dom-inspector">🔍 Inspector de Selectores DOM</button>
+        </div>
+        <div class="ext-studio-layout">
+          <aside class="ext-studio-sidebar">
+            <div class="ext-sidebar-head"><h2>Extensiones instaladas</h2><span id="extStudioCount" class="extensions-badge">0</span></div>
+            <div id="extStudioList" class="ext-studio-list"></div>
+          </aside>
+          <form id="extStudioForm" class="ext-studio-editor">
+            <input type="hidden" id="extStudioEditingId" value="">
+            <div class="ext-meta-grid">
+              <label>Nombre de la extensión<input id="extStudioName" maxlength="60" required placeholder="Ej. Notas Flotantes Pro"></label>
+              <label>ID único<input id="extStudioId" maxlength="48" placeholder="se-genera-automatico"></label>
+              <label>Versión<input id="extStudioVersion" maxlength="16" value="1.0.0" placeholder="1.0.0"></label>
+              <label>Icono (emoji)<input id="extStudioIcon" maxlength="4" value="🧩" placeholder="🧩"></label>
+            </div>
+            <div class="ext-meta-grid ext-meta-wide">
+              <label>Patrones de URL / Dominios (<code>matches</code>)<input id="extStudioMatches" maxlength="400" placeholder="*://*/* · o ej: https://*.youtube.com/*, github.com"></label>
+              <label>Momento de inyección (<code>run_at</code>)
+                <select id="extStudioRunAt">
+                  <option value="document_idle">document_idle (recomendado)</option>
+                  <option value="document_end">document_end (DOM listo)</option>
+                  <option value="document_start">document_start (antes de renderizar)</option>
+                </select>
+              </label>
+            </div>
+            <label class="ext-desc-label">Descripción<input id="extStudioDesc" maxlength="180" placeholder="Qué inserta o modifica dentro de las páginas web"></label>
+            <div class="ext-code-tabs" role="tablist" aria-label="Archivos de la extensión">
+              <button type="button" class="ext-code-tab active" data-ext-code-tab="js" aria-selected="true">content.js (DOM / JS real)</button>
+              <button type="button" class="ext-code-tab" data-ext-code-tab="css" aria-selected="false">styles.css (CSS inyectado)</button>
+              <button type="button" class="ext-code-tab" data-ext-code-tab="manifest" aria-selected="false">manifest.json (MV3)</button>
+            </div>
+            <div id="extCodePaneJs" class="ext-code-pane">
+              <textarea id="extStudioJs" class="ext-code-area" spellcheck="false" rows="13" placeholder="// Código JavaScript real ejecutado DENTRO de cada página web compatible&#10;// Tienes disponibles: document, window, chrome.storage.local, browser.runtime y fennec (createEl, mountWidget, observe, onCleanup, toast)"></textarea>
+            </div>
+            <div id="extCodePaneCss" class="ext-code-pane" hidden>
+              <textarea id="extStudioCss" class="ext-code-area" spellcheck="false" rows="13" placeholder="/* CSS real inyectado en las páginas web */"></textarea>
+            </div>
+            <div id="extCodePaneManifest" class="ext-code-pane" hidden>
+              <pre id="extStudioManifestPreview" class="ext-manifest-preview"></pre>
+            </div>
+            <div class="ext-api-cheatsheet">
+              <b>APIs dentro de la página web:</b> <code>fennec.mountWidget({ id, position, title, onRender })</code> · <code>fennec.createEl(tag, props, ...children)</code> · <code>fennec.observe(selector, cb)</code> · <code>fennec.onCleanup(fn)</code> · <code>fennec.toast(msg)</code> · <code>chrome.storage.local.get/set</code> · <code>browser.runtime.getManifest()</code>
+            </div>
+            <div class="ext-editor-actions">
+              <button id="extStudioSaveBtn" class="primary-button" type="submit">Guardar e inyectar en pestañas</button>
+              <button id="extStudioRunActiveBtn" class="secondary-button" type="button">Probar en última pestaña web</button>
+              <button id="extStudioExportMv3Btn" class="secondary-button" type="button">Exportar manifest.json (MV3)</button>
+              <button id="extStudioExportFcxBtn" class="secondary-button" type="button">Exportar .fcx</button>
+              <button id="extStudioDeleteBtn" class="danger-button" type="button" hidden>Eliminar</button>
+            </div>
+            <div class="ext-console-card">
+              <div class="ext-console-head"><b>Consola de inyección y ejecución en páginas</b><button id="extStudioClearLogBtn" class="text-button" type="button">Limpiar consola</button></div>
+              <pre id="extStudioConsole" class="ext-studio-console">Listo. Abre una página web en otra pestaña y pulsa «Guardar e inyectar en pestañas» para ver cambios reales en vivo.</pre>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
   </main>
   <section class="blocked-page" id="blockedPage" hidden>
     <div class="blocked-card">
@@ -581,36 +756,20 @@
     <p class="dialog-copy package-copy">Instala extensiones listas para usar al estilo Firefox/Chrome. Funcionan al instante sin recargar y admiten permisos por sitio.</p>
     <div id="extensionCatalogGrid" class="extension-catalog-grid"></div>
 
-    <h3 id="userPackagesHeading">Extensiones y paquetes instalados (.fcx / .fct)</h3>
-    <p class="dialog-copy package-copy">Importa o arrastra archivos <code>.fcx</code> (extensiones), <code>.fct</code> (temas) o temas <code>manifest.json</code> de Chrome/Firefox.</p>
-    <label class="package-picker" for="fennecPackageFiles">Importar .fcx, .fct o theme manifest.json</label>
-    <input id="fennecPackageFiles" class="viewer-input" type="file" multiple accept=".fct,.fcx,.json,application/json,text/plain">
+    <h3 id="userPackagesHeading">Extensiones y paquetes instalados (.fcx / .fct / MV3)</h3>
+    <p class="dialog-copy package-copy">Importa archivos <code>.fcx</code>, <code>.fct</code> o un paquete completo de Chrome/Firefox (<code>manifest.json</code> + <code>.js</code>/<code>.css</code>).</p>
+    <label class="package-picker" for="fennecPackageFiles">Importar .fcx, .fct o manifest.json + scripts</label>
+    <input id="fennecPackageFiles" class="viewer-input" type="file" multiple accept=".fct,.fcx,.json,.js,.css,application/json,text/javascript,text/css,text/plain">
     <div id="userPackageList" class="user-package-list"></div>
     <p id="emptyUserPackages" class="empty-user-packages">Todavía no has instalado extensiones ni paquetes.</p>
 
-    <h3 id="extensionBuilderHeading">Crear o editar extensión (.fcx)</h3>
-    <p class="dialog-copy package-copy">Crea tu propia extensión declarativa con reglas CSS, bloqueo de elementos o limpieza de enlaces y expórtala como archivo <code>.fcx</code>.</p>
-    <form id="extensionBuilderForm" class="extension-builder-form">
-      <input type="hidden" id="extBuilderEditingId" value="">
-      <div class="extension-builder-row">
-        <label>Nombre<input id="extBuilderName" maxlength="60" required placeholder="Ej. Limpiador YouTube"></label>
-        <label>Dominios (opcional)<input id="extBuilderSites" maxlength="240" placeholder="Todos o ej: youtube.com, *.wiki.org"></label>
-      </div>
-      <label>Descripción<input id="extBuilderDesc" maxlength="160" placeholder="Qué hace esta extensión"></label>
-      <label>Ocultar selectores CSS (uno por línea o separados por coma)<textarea id="extBuilderHide" rows="2" placeholder=".ad-banner, #cookie-popup, [data-promoted]"></textarea></label>
-      <label>CSS personalizado en las páginas<textarea id="extBuilderCss" rows="3" placeholder="body { font-size: 17px !important; }"></textarea></label>
-      <div class="extension-builder-flags">
-        <label><input type="checkbox" id="extBuilderDarkMode"> Modo oscuro inteligente</label>
-        <label><input type="checkbox" id="extBuilderReader"> Modo lectura</label>
-        <label><input type="checkbox" id="extBuilderSummarize"> Resumidor IA local</label>
-        <label><input type="checkbox" id="extBuilderStripTracking"> Limpiar parámetros de rastreo (utm/fbclid)</label>
-        <label><input type="checkbox" id="extBuilderTopButton"> Botón flotante «Subir arriba»</label>
-      </div>
+    <h3 id="extensionBuilderHeading">Estudio de extensiones avanzadas (<code>fendev://extension</code>)</h3>
+    <div class="extension-studio-launcher">
+      <p class="dialog-copy package-copy">Crea extensiones reales estilo Firefox o Chrome que inyectan JavaScript (<code>content.js</code>), elementos DOM interactivos, CSS y almacenamiento persistente <code>chrome.storage.local</code> directamente dentro de las páginas web.</p>
       <div class="extension-builder-actions">
-        <button id="extBuilderSubmitBtn" class="primary-button" type="submit">Guardar y activar</button>
-        <button id="extBuilderResetBtn" class="secondary-button" type="button">Limpiar</button>
+        <button id="openExtensionStudioBtn" class="primary-button" type="button">Abrir fendev://extension</button>
       </div>
-    </form>
+    </div>
 
     <h3>Extensión compañera de Chrome</h3>
     <p class="dialog-copy extension-copy">Además del motor nativo de extensiones <code>.fcx</code> de Fennec, puedes vincular una extensión externa de Chrome instalada en ChromeOS mediante su ID para mensajería IWA.</p>

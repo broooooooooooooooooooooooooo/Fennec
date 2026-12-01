@@ -1,10 +1,10 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.79';
+const APP_VERSION = '1.1.80';
 const APP_CODENAME = 'Mountain';
 const BUILD_UPDATE_CHANNEL = 'mountain';
-const FENDEV_VERSION = '1.2.1';
+const FENDEV_VERSION = '1.3.0';
 const UPDATE_CHANNELS = Object.freeze({
   mountain: Object.freeze({
     id: 'mountain',
@@ -29,6 +29,14 @@ const UPDATE_MANIFEST_URL = UPDATE_CHANNELS.mountain.manifestUrl;
 const UPDATE_MANIFEST_FALLBACK_URL = UPDATE_CHANNELS.mountain.fallbackUrl;
 const EASTER_EGG_URL = 'fendev://easter-egg';
 const INTERNAL_PAGE_URLS = Object.freeze({
+  home: 'fendev://home',
+  hub: 'fendev://home',
+  calc: 'fendev://calc',
+  calculator: 'fendev://calc',
+  calculadora: 'fendev://calc',
+  extension: 'fendev://extension',
+  extensions: 'fendev://extension',
+  extensiones: 'fendev://extension',
   'easter-egg': EASTER_EGG_URL,
   chat: 'fendev://chat',
   about: 'fendev://about',
@@ -39,11 +47,22 @@ const INTERNAL_PAGE_URLS = Object.freeze({
   'carpeta-cifrada': 'fendev://vault'
 });
 const INTERNAL_PAGE_TITLES = Object.freeze({
+  home: 'Fendev Hub', hub: 'Fendev Hub',
+  calc: 'Calculadora', calculator: 'Calculadora', calculadora: 'Calculadora',
+  extension: 'Estudio de Extensiones', extensions: 'Estudio de Extensiones', extensiones: 'Estudio de Extensiones',
   'easter-egg': 'Easter egg', chat: 'Chat de Fennec', about: 'Acerca de Fennec',
   readme: 'README.md', viewer: 'Visor de archivos', audio: 'Reproductor de audio',
   vault: 'Carpeta cifrada', 'carpeta-cifrada': 'Carpeta cifrada'
 });
 const INTERNAL_PAGE_PALETTES = Object.freeze({
+  home: { topBar: '#1a1f36', canvas: '#121628', accent: '#7c8aff' },
+  hub: { topBar: '#1a1f36', canvas: '#121628', accent: '#7c8aff' },
+  calc: { topBar: '#13262f', canvas: '#0d1b22', accent: '#35e0a1' },
+  calculator: { topBar: '#13262f', canvas: '#0d1b22', accent: '#35e0a1' },
+  calculadora: { topBar: '#13262f', canvas: '#0d1b22', accent: '#35e0a1' },
+  extension: { topBar: '#221738', canvas: '#160e26', accent: '#ff7b54' },
+  extensions: { topBar: '#221738', canvas: '#160e26', accent: '#ff7b54' },
+  extensiones: { topBar: '#221738', canvas: '#160e26', accent: '#ff7b54' },
   'easter-egg': { topBar: '#26182c', canvas: '#1c1222', accent: '#e45e68' },
   chat: { topBar: '#142936', canvas: '#0f1f29', accent: '#39d0c3' },
   about: { topBar: '#1b2038', canvas: '#131729', accent: '#7c8aff' },
@@ -663,7 +682,9 @@ function activeTab() {
 }
 
 function internalPageKey(value) {
-  const match = String(value || '').trim().match(/^fendev:\/\/([^/?#]+)\/?$/i);
+  const trimmed = String(value || '').trim();
+  if (/^fendev:\/\/\/?$/i.test(trimmed)) return 'home';
+  const match = trimmed.match(/^fendev:\/\/([^/?#]+)\/?$/i);
   const key = match?.[1]?.toLowerCase();
   return key && Object.hasOwn(INTERNAL_PAGE_URLS, key) ? key : '';
 }
@@ -1709,7 +1730,9 @@ function openPopupDialog(sourceFrame, controller, targetUrl) {
 function activate(id) {
   state.activeId = id;
   const current = activeTab();
-  const internalKey = internalPageKey(current?.url);
+  const rawInternalKey = internalPageKey(current?.url);
+  const canonicalUrl = rawInternalKey ? INTERNAL_PAGE_URLS[rawInternalKey] : '';
+  const internalKey = canonicalUrl ? internalPageKey(canonicalUrl) : '';
   $$('.browser-frame').forEach(frame => frame.classList.toggle('active', frame.dataset.id === id));
   frames.classList.toggle('visible', Boolean(current?.url && !internalKey));
   startPage.hidden = Boolean(current?.url);
@@ -1732,6 +1755,9 @@ function activate(id) {
   renderUserPackages();
   renderToolbarExtensions();
   monitorActivePageMetadata();
+  if (internalKey === 'home') renderFendevHubPage();
+  if (internalKey === 'calc') renderCalcPage();
+  if (internalKey === 'extension') renderExtensionStudio();
   if (internalKey === 'about') renderAboutPage();
   if (internalKey === 'readme') loadReadme();
   if (internalKey === 'vault' || internalKey === 'carpeta-cifrada') renderVaultPage();
@@ -2213,17 +2239,197 @@ function applyAddons(frame) {
   runFrameScript(frame, script);
 }
 
-function applyUserExtensions(frame) {
+function buildGuestExtensionRunnerScript(extension) {
+  const manifestSnapshot = {
+    manifest_version: 3,
+    name: extension.name,
+    version: extension.version || '1.0.0',
+    description: extension.description || '',
+    id: extension.id,
+    content_scripts: [{
+      matches: extension.sites?.length ? extension.sites : ['*://*/*'],
+      run_at: extension.runAt || 'document_idle'
+    }]
+  };
+  return `(() => {
+    const extId = ${JSON.stringify(extension.id)};
+    const extName = ${JSON.stringify(extension.name)};
+    const manifestData = ${JSON.stringify(manifestSnapshot)};
+    const userCode = ${JSON.stringify(extension.features?.script || '')};
+    window.__fennecExtCleanups = window.__fennecExtCleanups || {};
+    if (Array.isArray(window.__fennecExtCleanups[extId])) {
+      window.__fennecExtCleanups[extId].forEach(fn => { try { fn(); } catch {} });
+    }
+    const cleanups = [];
+    window.__fennecExtCleanups[extId] = cleanups;
+    const onCleanup = fn => { if (typeof fn === 'function') cleanups.push(fn); };
+
+    const createEl = (tag, props = null, ...children) => {
+      const el = document.createElement(tag);
+      if (props && typeof props === 'object') {
+        Object.entries(props).forEach(([k, v]) => {
+          if (k === 'style' && v && typeof v === 'object') Object.assign(el.style, v);
+          else if (k === 'className') el.className = String(v);
+          else if (k === 'text') el.textContent = String(v);
+          else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
+          else if (v !== undefined && v !== null && k !== 'innerHTML') el.setAttribute(k, String(v));
+        });
+      }
+      children.flat(Infinity).forEach(child => {
+        if (child === null || child === undefined || child === false) return;
+        el.append(typeof child === 'string' || typeof child === 'number' ? document.createTextNode(String(child)) : child);
+      });
+      return el;
+    };
+
+    const addStyle = cssText => {
+      const style = document.createElement('style');
+      style.dataset.fennecExtStyle = extId;
+      style.textContent = String(cssText || '');
+      (document.head || document.documentElement)?.append(style);
+      onCleanup(() => style.remove());
+      return style;
+    };
+
+    const toast = message => {
+      const host = document.body || document.documentElement;
+      if (!host) return;
+      const pill = createEl('div', {
+        style: {
+          position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)',
+          zIndex: '2147483647', padding: '9px 15px', borderRadius: '999px',
+          background: 'rgba(18,14,28,.94)', color: '#fff', border: '1px solid rgba(255,113,57,.55)',
+          font: '600 12px/1.2 system-ui, sans-serif', boxShadow: '0 10px 30px rgba(0,0,0,.45)'
+        },
+        text: extName + ': ' + String(message || '')
+      });
+      host.append(pill);
+      setTimeout(() => pill.remove(), 2600);
+    };
+
+    const mountWidget = ({ id = extId + '-widget', position = 'bottom-right', title = extName, onRender } = {}) => {
+      const host = document.body || document.documentElement;
+      if (!host) return null;
+      document.getElementById(id)?.remove();
+      const posStyles = position === 'top-left' ? { top: '16px', left: '16px' }
+        : position === 'top-right' ? { top: '16px', right: '16px' }
+        : position === 'bottom-left' ? { bottom: '16px', left: '16px' }
+        : { bottom: '16px', right: '16px' };
+      const bodyWrap = createEl('div', { style: { display: 'grid', gap: '8px' } });
+      const card = createEl('aside', {
+        id,
+        style: Object.assign({
+          position: 'fixed', zIndex: '2147483645', minWidth: '210px', maxWidth: '300px',
+          padding: '10px 12px', borderRadius: '14px',
+          background: 'rgba(19, 15, 31, 0.94)', color: '#f7f3ff',
+          border: '1px solid rgba(255, 113, 57, 0.45)',
+          boxShadow: '0 14px 36px rgba(0,0,0,.42)',
+          fontFamily: 'system-ui, -apple-system, sans-serif', fontSize: '12px',
+          backdropFilter: 'blur(12px)'
+        }, posStyles)
+      },
+        createEl('div', {
+          style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '8px', paddingBottom: '6px', borderBottom: '1px solid rgba(255,255,255,.12)' }
+        },
+          createEl('strong', { style: { fontSize: '11.5px', color: '#ff9b70' }, text: title }),
+          createEl('button', {
+            type: 'button',
+            text: '✕',
+            style: { border: '0', background: 'transparent', color: '#b8afc9', cursor: 'pointer', fontSize: '12px', padding: '0 2px' },
+            onClick: () => card.remove()
+          })
+        ),
+        bodyWrap
+      );
+      host.append(card);
+      onCleanup(() => card.remove());
+      if (typeof onRender === 'function') {
+        try { onRender(bodyWrap, card); } catch (err) { toast('Widget error: ' + err.message); }
+      }
+      return { card, body: bodyWrap };
+    };
+
+    const observe = (selector, callback) => {
+      const seen = new WeakSet();
+      const scan = () => {
+        try {
+          document.querySelectorAll(selector).forEach(el => {
+            if (seen.has(el)) return;
+            seen.add(el);
+            try { callback(el); } catch {}
+          });
+        } catch {}
+      };
+      scan();
+      if (document.documentElement) {
+        const obs = new MutationObserver(() => scan());
+        obs.observe(document.documentElement, { childList: true, subtree: true });
+        onCleanup(() => obs.disconnect());
+      }
+    };
+
+    const storageKey = '__fennec_ext_store_' + extId;
+    const readStore = () => {
+      try { return JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch { return {}; }
+    };
+    const writeStore = obj => {
+      try { localStorage.setItem(storageKey, JSON.stringify(obj)); } catch {}
+    };
+    const storageLocal = {
+      get(keys, cb) {
+        const current = readStore();
+        let out = {};
+        if (!keys) out = { ...current };
+        else if (typeof keys === 'string') out = keys in current ? { [keys]: current[keys] } : {};
+        else if (Array.isArray(keys)) keys.forEach(k => { if (k in current) out[k] = current[k]; });
+        else if (typeof keys === 'object') Object.entries(keys).forEach(([k, def]) => { out[k] = k in current ? current[k] : def; });
+        if (typeof cb === 'function') cb(out);
+        return Promise.resolve(out);
+      },
+      set(items, cb) {
+        const current = readStore();
+        Object.assign(current, items || {});
+        writeStore(current);
+        if (typeof cb === 'function') cb();
+        return Promise.resolve();
+      },
+      remove(keys, cb) {
+        const current = readStore();
+        (Array.isArray(keys) ? keys : [keys]).forEach(k => delete current[k]);
+        writeStore(current);
+        if (typeof cb === 'function') cb();
+        return Promise.resolve();
+      }
+    };
+
+    const fennec = { extId, extName, version: manifestData.version, createEl, mountWidget, addStyle, observe, onCleanup, toast };
+    const chrome = { runtime: { id: extId, getManifest: () => ({ ...manifestData }) }, storage: { local: storageLocal } };
+    const browser = chrome;
+
+    try {
+      const runner = new Function('fennec', 'chrome', 'browser', userCode);
+      const out = runner(fennec, chrome, browser);
+      if (out && typeof out.then === 'function') out.catch(() => {});
+      return { ok: true, id: extId, name: extName };
+    } catch (err) {
+      return { ok: false, id: extId, name: extName, error: String(err?.message || err) };
+    }
+  })()`;
+}
+
+function applyUserExtensions(frame, { onScriptResult } = {}) {
   if (!frame) return;
   const tab = state.tabs.find(item => item.frame === frame);
   let host = '';
-  try { host = tab?.url ? new URL(tab.url).hostname.toLowerCase() : ''; } catch {}
-  const activeMatching = state.userExtensions.filter(extension => extension.enabled && extensionMatchesHost(extension, host));
+  const pageUrl = tab?.url || '';
+  try { host = pageUrl ? new URL(pageUrl).hostname.toLowerCase() : ''; } catch {}
+  const activeMatching = state.userExtensions.filter(extension => extension.enabled && extensionMatchesHost(extension, host, pageUrl));
   const hideSelectors = [...new Set(activeMatching.flatMap(extension => extension.features?.hideSelectors || []))];
   const removeSelectors = [...new Set(activeMatching.flatMap(extension => extension.features?.removeSelectors || []))];
   const autoClickSelectors = [...new Set(activeMatching.flatMap(extension => extension.features?.autoClick || []))];
   const customCssList = activeMatching.map(extension => extension.features?.css || '').filter(Boolean);
   const wantTopBtn = activeMatching.some(extension => extension.features?.floatingTopButton);
+  const activeScriptIds = activeMatching.filter(ext => ext.features?.script).map(ext => ext.id);
 
   const combinedCss = [
     hideSelectors.length ? `${hideSelectors.join(', ')} { display: none !important; }` : '',
@@ -2234,12 +2440,22 @@ function applyUserExtensions(frame) {
     try { frame.insertCSS({ code: combinedCss }).catch(() => {}); } catch {}
   }
 
-  const code = `(() => {
+  const cleanupAndDeclarativeCode = `(() => {
     const hideSelectors = ${JSON.stringify(hideSelectors)};
     const removeSelectors = ${JSON.stringify(removeSelectors)};
     const autoClickSelectors = ${JSON.stringify(autoClickSelectors)};
     const cssText = ${JSON.stringify(combinedCss)};
     const wantTopBtn = ${JSON.stringify(wantTopBtn)};
+    const activeScriptIds = new Set(${JSON.stringify(activeScriptIds)});
+
+    if (window.__fennecExtCleanups) {
+      Object.entries(window.__fennecExtCleanups).forEach(([id, fns]) => {
+        if (!activeScriptIds.has(id) && Array.isArray(fns)) {
+          fns.forEach(fn => { try { fn(); } catch {} });
+          delete window.__fennecExtCleanups[id];
+        }
+      });
+    }
 
     window.__fennecFcxObserver?.disconnect();
     delete window.__fennecFcxObserver;
@@ -2325,11 +2541,19 @@ function applyUserExtensions(frame) {
     return count;
   })()`;
 
-  runFrameScript(frame, code).then(count => {
+  runFrameScript(frame, cleanupAndDeclarativeCode).then(count => {
     if (tab) {
       tab.fcxHiddenCount = Number(count) || 0;
       if (tab.id === state.activeId) renderToolbarExtensions();
     }
+  });
+
+  // Execute real WebExtension content scripts inside the target page
+  activeMatching.filter(ext => ext.features?.script).forEach(ext => {
+    const runnerCode = buildGuestExtensionRunnerScript(ext);
+    runFrameScript(frame, runnerCode).then(result => {
+      if (typeof onScriptResult === 'function') onScriptResult(ext, result, tab);
+    });
   });
 }
 
@@ -2556,29 +2780,60 @@ function validatePackageId(id) {
   return typeof id === 'string' && /^[a-z0-9][a-z0-9._-]{1,63}$/i.test(id);
 }
 
-function hostMatchesPatternList(patterns, host) {
+function matchSingleSitePattern(pattern, host, fullUrl = '') {
+  const pat = String(pattern || '').trim().toLowerCase();
   const normalizedHost = String(host || '').toLowerCase();
-  if (!normalizedHost || !Array.isArray(patterns) || !patterns.length) return false;
-  return patterns.some(site => {
-    const normalizedSite = String(site || '').toLowerCase();
-    if (!normalizedSite) return false;
-    if (normalizedSite.startsWith('*.')) {
-      const base = normalizedSite.slice(2);
-      return normalizedHost === base || normalizedHost.endsWith(`.${base}`);
+  if (!pat) return false;
+  if (pat === '<all_urls>' || pat === '*://*/*' || pat === '*') return true;
+  if (/^(?:https?|\*):\/\//.test(pat)) {
+    const schemeEnd = pat.indexOf('://');
+    const schemePat = pat.slice(0, schemeEnd);
+    const rest = pat.slice(schemeEnd + 3);
+    const slashIdx = rest.indexOf('/');
+    const hostPat = slashIdx === -1 ? rest : rest.slice(0, slashIdx);
+    const pathPat = slashIdx === -1 ? '/*' : rest.slice(slashIdx);
+    let urlScheme = 'https';
+    let urlPath = '/';
+    try {
+      const parsed = new URL(fullUrl || `https://${normalizedHost}/`);
+      urlScheme = parsed.protocol.replace(':', '').toLowerCase();
+      urlPath = parsed.pathname + parsed.search;
+    } catch {}
+    if (schemePat !== '*' && schemePat !== urlScheme) return false;
+    if (hostPat !== '*') {
+      if (hostPat.startsWith('*.')) {
+        const base = hostPat.slice(2);
+        if (normalizedHost !== base && !normalizedHost.endsWith(`.${base}`)) return false;
+      } else if (normalizedHost !== hostPat) {
+        return false;
+      }
     }
-    return normalizedHost === normalizedSite || normalizedHost.endsWith(`.${normalizedSite}`);
-  });
+    if (!pathPat || pathPat === '/*') return true;
+    const escaped = pathPat.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+    return new RegExp(`^${escaped}$`, 'i').test(urlPath);
+  }
+  if (!normalizedHost) return false;
+  if (pat.startsWith('*.')) {
+    const base = pat.slice(2);
+    return normalizedHost === base || normalizedHost.endsWith(`.${base}`);
+  }
+  return normalizedHost === pat || normalizedHost.endsWith(`.${pat}`);
 }
 
-function extensionMatchesRule(extension, host) {
+function hostMatchesPatternList(patterns, host, fullUrl = '') {
+  if (!Array.isArray(patterns) || !patterns.length) return false;
+  return patterns.some(site => matchSingleSitePattern(site, host, fullUrl));
+}
+
+function extensionMatchesRule(extension, host, fullUrl = '') {
   const sites = extension?.sites || [];
   if (!sites.length) return true;
-  return hostMatchesPatternList(sites, host);
+  return hostMatchesPatternList(sites, host, fullUrl);
 }
 
-function extensionMatchesHost(extension, host) {
-  if (!extensionMatchesRule(extension, host)) return false;
-  if (host && hostMatchesPatternList(extension?.pausedSites || [], host)) return false;
+function extensionMatchesHost(extension, host, fullUrl = '') {
+  if (!extensionMatchesRule(extension, host, fullUrl)) return false;
+  if (host && hostMatchesPatternList(extension?.pausedSites || [], host, fullUrl)) return false;
   return true;
 }
 
@@ -2669,9 +2924,44 @@ function parseFennecThemePackage(data) {
   };
 }
 
-function parseFennecExtensionPackage(data) {
+function convertChromeManifestToExtensionData(manifestObj, fileMap = new Map()) {
+  if (!manifestObj || typeof manifestObj !== 'object' || !Array.isArray(manifestObj.content_scripts)) return null;
+  const firstCs = manifestObj.content_scripts.find(cs => cs && (Array.isArray(cs.js) || Array.isArray(cs.css)));
+  const matches = [...new Set(manifestObj.content_scripts.flatMap(cs => Array.isArray(cs?.matches) ? cs.matches : []))];
+  const runAt = ['document_start', 'document_end', 'document_idle'].includes(firstCs?.run_at) ? firstCs.run_at : 'document_idle';
+  const jsParts = [];
+  const cssParts = [];
+  manifestObj.content_scripts.forEach(cs => {
+    (cs?.js || []).forEach(relPath => {
+      const baseName = String(relPath || '').split('/').pop().toLowerCase();
+      const matched = fileMap.get(String(relPath).toLowerCase()) || fileMap.get(baseName);
+      if (matched) jsParts.push(`// ${relPath}\n${matched}`);
+    });
+    (cs?.css || []).forEach(relPath => {
+      const baseName = String(relPath || '').split('/').pop().toLowerCase();
+      const matched = fileMap.get(String(relPath).toLowerCase()) || fileMap.get(baseName);
+      if (matched) cssParts.push(`/* ${relPath} */\n${matched}`);
+    });
+  });
+  return {
+    format: 'fennec-extension',
+    version: 3,
+    name: String(manifestObj.name || 'Extensión WebExtension').slice(0, 60),
+    description: String(manifestObj.description || 'Extensión importada desde manifest.json').slice(0, 180),
+    extVersion: String(manifestObj.version || '1.0.0').slice(0, 20),
+    runAt,
+    sites: matches,
+    script: jsParts.join('\n\n'),
+    css: cssParts.join('\n\n')
+  };
+}
+
+function parseFennecExtensionPackage(data, fileMap = null) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('El archivo debe contener un objeto JSON.');
-  const supported = data.format === 'fennec-extension' && (data.version === undefined || data.version === 1 || data.version === 2);
+  if (data.manifest_version && Array.isArray(data.content_scripts)) {
+    data = convertChromeManifestToExtensionData(data, fileMap || new Map()) || data;
+  }
+  const supported = data.format === 'fennec-extension' && (data.version === undefined || data.version === 1 || data.version === 2 || data.version === 3);
   if (data.format && !supported) throw new Error('Formato de extensión no compatible.');
   if (typeof data.name !== 'string' || !data.name.trim() || data.name.length > 60) throw new Error('La extensión necesita un nombre de hasta 60 caracteres.');
   const generatedId = data.name.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
@@ -2693,35 +2983,46 @@ function parseFennecExtensionPackage(data) {
   const removeSelectors = normalizeSelectorList(data.remove ?? data.removeSelectors ?? data.features?.removeSelectors, 'remove');
   const autoClick = normalizeSelectorList(data.autoClick ?? data.click ?? data.features?.autoClick, 'autoClick');
   const rawCss = data.css ?? data.style ?? data.styles ?? data.features?.css ?? '';
-  if (typeof rawCss !== 'string' || rawCss.length > 16000 || /[<>]/.test(rawCss)) {
-    throw new Error('La propiedad css supera el límite o contiene caracteres no permitidos.');
+  if (typeof rawCss !== 'string' || rawCss.length > 32000) {
+    throw new Error('La propiedad css supera el límite permitido.');
   }
   const css = rawCss.trim();
+  const rawScript = data.script ?? data.js ?? data.features?.script ?? '';
+  if (typeof rawScript !== 'string' || rawScript.length > 65000) {
+    throw new Error('El script JavaScript supera el límite de 65 KB.');
+  }
+  const script = rawScript.trim();
   const summarize = data.summarize === true || data.features?.summarize === true;
   const darkMode = data.darkMode === true || data.night === true || data.features?.darkMode === true;
   const reader = data.reader === true || data.features?.reader === true;
   const stripTrackingParams = data.stripTrackingParams === true || data.features?.stripTrackingParams === true;
   const floatingTopButton = data.floatingTopButton === true || data.features?.floatingTopButton === true;
 
-  if (!hideSelectors.length && !removeSelectors.length && !autoClick.length && !css && !summarize && !darkMode && !reader && !stripTrackingParams && !floatingTopButton) {
-    throw new Error('Añade al menos una función: hide, remove, css, summarize, darkMode, reader, stripTrackingParams, floatingTopButton o autoClick.');
+  if (!script && !hideSelectors.length && !removeSelectors.length && !autoClick.length && !css && !summarize && !darkMode && !reader && !stripTrackingParams && !floatingTopButton) {
+    throw new Error('Añade JavaScript (content.js), CSS o alguna función para la extensión.');
   }
   const normalizeDomainList = (list, label) => {
     const arr = Array.isArray(list) ? list : [];
-    if (arr.length > 40) throw new Error(`${label} debe tener como máximo 40 dominios.`);
+    if (arr.length > 40) throw new Error(`${label} debe tener como máximo 40 patrones.`);
     return arr.map(site => {
       const clean = String(site || '').trim().toLowerCase();
-      if (!/^(\*\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i.test(clean)) {
-        throw new Error('Cada dominio debe ser como ejemplo.com o *.ejemplo.com.');
+      const validSimple = /^(\*\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i.test(clean);
+      const validPattern = clean === '<all_urls>' || clean === '*' || /^(?:https?|\*):\/\/[^\s]+$/i.test(clean);
+      if (!validSimple && !validPattern) {
+        throw new Error('Usa dominios (ej: youtube.com) o patrones URL (ej: *://*/*, https://*.github.com/*).');
       }
       return clean;
     });
   };
-  const sites = normalizeDomainList(data.sites ?? [], 'sites');
+  const sites = normalizeDomainList(data.sites ?? data.matches ?? [], 'sites');
   const pausedSites = normalizeDomainList(data.pausedSites ?? [], 'pausedSites');
+  const runAt = ['document_start', 'document_end', 'document_idle'].includes(data.runAt) ? data.runAt : 'document_idle';
+  const extVersion = typeof data.extVersion === 'string' && data.extVersion.trim() ? data.extVersion.trim().slice(0, 20) : '1.0.0';
   return {
     id,
     name: data.name.trim(),
+    version: extVersion,
+    runAt,
     description: String(data.description || '').slice(0, 180),
     icon: typeof data.icon === 'string' && data.icon.trim() ? data.icon.trim().slice(0, 4) : '🧩',
     sites,
@@ -2731,6 +3032,7 @@ function parseFennecExtensionPackage(data) {
       ...(removeSelectors.length ? { removeSelectors } : {}),
       ...(autoClick.length ? { autoClick } : {}),
       ...(css ? { css } : {}),
+      ...(script ? { script } : {}),
       summarize,
       ...(darkMode ? { darkMode: true } : {}),
       ...(reader ? { reader: true } : {}),
@@ -2747,7 +3049,8 @@ function detectPackageKind(fileName, data) {
   if (lower.endsWith('.fcx') || lower.endsWith('.fcx.json') || lower.endsWith('.fcx.txt')) return 'fcx';
   if (data?.theme?.colors && typeof data.theme.colors === 'object') return 'fct';
   if (data?.format === 'fennec-theme' || (data?.colors && typeof data.colors === 'object')) return 'fct';
-  if (data?.format === 'fennec-extension' || data?.hide || data?.selectors || data?.summarize || data?.css || data?.remove || data?.darkMode || data?.reader || data?.stripTrackingParams || data?.floatingTopButton || data?.features) return 'fcx';
+  if (data?.manifest_version && Array.isArray(data?.content_scripts)) return 'fcx';
+  if (data?.format === 'fennec-extension' || data?.script || data?.js || data?.hide || data?.selectors || data?.summarize || data?.css || data?.remove || data?.darkMode || data?.reader || data?.stripTrackingParams || data?.floatingTopButton || data?.features) return 'fcx';
   if (data?.accent && data?.page) return 'fct';
   return '';
 }
@@ -2810,13 +3113,13 @@ function persistUserPackages() {
   localStorage.setItem('userExtensions', JSON.stringify(state.userExtensions));
 }
 
-function refreshActivePageExtensions() {
+function refreshActivePageExtensions(onScriptResult = null) {
   addonConfigurationVersion += 1;
   syncInternalAddonsState();
   state.tabs.forEach(tab => {
     if (tab.url && !internalPageKey(tab.url)) {
       applyAddons(tab.frame);
-      applyUserExtensions(tab.frame);
+      applyUserExtensions(tab.frame, { onScriptResult });
       tab.addonsVersion = addonConfigurationVersion;
     }
   });
@@ -2824,7 +3127,7 @@ function refreshActivePageExtensions() {
   renderToolbarExtensions();
 }
 
-function importSinglePackageObject(data, fileName = '', { autoApplyTheme = true } = {}) {
+function importSinglePackageObject(data, fileName = '', { autoApplyTheme = true, fileMap = null } = {}) {
   const kind = detectPackageKind(fileName, data);
   if (kind === 'fct') {
     const theme = parseFennecThemePackage(data);
@@ -2835,24 +3138,49 @@ function importSinglePackageObject(data, fileName = '', { autoApplyTheme = true 
     return { kind: 'fct', item: theme };
   }
   if (kind === 'fcx') {
-    const addon = parseFennecExtensionPackage(data);
+    const addon = parseFennecExtensionPackage(data, fileMap);
     if (state.userThemes.some(item => item.id === addon.id)) throw new Error('Ese id ya pertenece a un tema .fct.');
     state.userExtensions = [...state.userExtensions.filter(item => item.id !== addon.id), addon];
     refreshActivePageExtensions();
     return { kind: 'fcx', item: addon };
   }
-  throw new Error('El archivo debe ser un paquete .fct, .fcx o manifest.json de tema válido.');
+  throw new Error('El archivo debe ser .fct, .fcx o manifest.json de Chrome/Firefox.');
 }
 
 async function importFennecPackages(files) {
+  const fileArray = [...files];
   let imported = 0;
   let lastImportedName = '';
   const failures = [];
-  for (const file of files) {
+  const rawTextMap = new Map();
+  for (const f of fileArray) {
+    if (/\.(js|css)$/i.test(f.name) && f.size <= 256 * 1024) {
+      try { rawTextMap.set(f.name.toLowerCase(), await f.text()); } catch {}
+    }
+  }
+  const hasManifest = fileArray.some(f => f.name.toLowerCase().endsWith('manifest.json') || f.name.toLowerCase().endsWith('.fcx') || f.name.toLowerCase().endsWith('.fct'));
+  for (const file of fileArray) {
+    const lower = file.name.toLowerCase();
+    if (hasManifest && /\.(js|css)$/i.test(lower)) continue;
     try {
       if (file.size > 256 * 1024) throw new Error('El archivo supera el límite de 256 KB.');
-      const data = JSON.parse(await file.text());
-      const result = importSinglePackageObject(data, file.name, { autoApplyTheme: true });
+      const text = await file.text();
+      if (!hasManifest && lower.endsWith('.js')) {
+        const cleanName = file.name.replace(/\.js$/i, '').slice(0, 60) || 'Script WebExtension';
+        const result = importSinglePackageObject({
+          format: 'fennec-extension',
+          version: 3,
+          name: cleanName,
+          description: `Content script importado (${file.name})`,
+          sites: ['*://*/*'],
+          script: text
+        }, file.name);
+        lastImportedName = result.item.name;
+        imported += 1;
+        continue;
+      }
+      const data = JSON.parse(text);
+      const result = importSinglePackageObject(data, file.name, { autoApplyTheme: true, fileMap: rawTextMap });
       lastImportedName = result.item.name;
       imported += 1;
     } catch (error) {
@@ -2862,9 +3190,11 @@ async function importFennecPackages(files) {
   persistUserPackages();
   renderExtensionCatalog();
   renderUserPackages();
+  renderExtensionStudio?.();
   renderThemeGrid();
   renderToolbarExtensions();
   if ($('#fennecPackageFiles')) $('#fennecPackageFiles').value = '';
+  if ($('#extStudioImportFiles')) $('#extStudioImportFiles').value = '';
   if (failures.length) toast(failures[0]);
   else if (imported === 1) toast(`Paquete «${lastImportedName}» importado y activado.`);
   else if (imported > 1) toast(`${imported} paquetes importados y activados.`);
@@ -2903,6 +3233,7 @@ function installCatalogExtension(catalogId) {
     refreshActivePageExtensions();
     renderExtensionCatalog();
     renderUserPackages();
+    renderExtensionStudio?.();
     toast(existing.enabled ? `«${existing.name}» activada.` : `«${existing.name}» desactivada.`);
     return;
   }
@@ -2912,6 +3243,7 @@ function installCatalogExtension(catalogId) {
   refreshActivePageExtensions();
   renderExtensionCatalog();
   renderUserPackages();
+  renderExtensionStudio?.();
   toast(`Extensión «${addon.name}» instalada y activada.`);
 }
 
@@ -2954,78 +3286,23 @@ function renderExtensionCatalog() {
   });
 }
 
-function resetExtensionBuilder() {
-  const form = $('#extensionBuilderForm');
-  if (!form) return;
-  form.reset();
-  if ($('#extBuilderEditingId')) $('#extBuilderEditingId').value = '';
-  if ($('#extBuilderSubmitBtn')) $('#extBuilderSubmitBtn').textContent = 'Guardar y activar';
+let pendingStudioEditId = '';
+function openExtensionInStudio(packageId = '') {
+  pendingStudioEditId = packageId || '';
+  $('#customizeDialog')?.close?.();
+  const existingStudioTab = state.tabs.find(tab => internalPageKey(tab.url) === 'extension');
+  const tab = existingStudioTab || (activeTab()?.url ? makeTab() : activeTab());
+  if (tab) {
+    if (tab.url !== INTERNAL_PAGE_URLS.extension) navigate(tab, INTERNAL_PAGE_URLS.extension);
+    else {
+      activate(tab.id);
+      renderExtensionStudio?.();
+    }
+  }
 }
 
 function editExtensionInBuilder(packageId) {
-  const ext = state.userExtensions.find(item => item.id === packageId);
-  if (!ext || !$('#extensionBuilderForm')) return;
-  $('#extBuilderEditingId').value = ext.id;
-  $('#extBuilderName').value = ext.name || '';
-  $('#extBuilderDesc').value = ext.description || '';
-  $('#extBuilderSites').value = (ext.sites || []).join(', ');
-  $('#extBuilderHide').value = (ext.features?.hideSelectors || []).join(', ');
-  $('#extBuilderCss').value = ext.features?.css || '';
-  $('#extBuilderDarkMode').checked = Boolean(ext.features?.darkMode);
-  $('#extBuilderReader').checked = Boolean(ext.features?.reader);
-  $('#extBuilderSummarize').checked = Boolean(ext.features?.summarize);
-  $('#extBuilderStripTracking').checked = Boolean(ext.features?.stripTrackingParams);
-  $('#extBuilderTopButton').checked = Boolean(ext.features?.floatingTopButton);
-  $('#extBuilderSubmitBtn').textContent = 'Actualizar extensión';
-  $('#extensionBuilderHeading')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-function saveExtensionFromBuilder() {
-  try {
-    const editingId = $('#extBuilderEditingId')?.value.trim();
-    const name = $('#extBuilderName')?.value.trim() || '';
-    const description = $('#extBuilderDesc')?.value.trim() || '';
-    const sites = ($('#extBuilderSites')?.value || '')
-      .split(/[\s,]+/)
-      .map(s => s.trim())
-      .filter(Boolean);
-    const hide = ($('#extBuilderHide')?.value || '')
-      .split(/\r?\n|,/)
-      .map(s => s.trim())
-      .filter(Boolean);
-    const css = ($('#extBuilderCss')?.value || '').trim();
-    const payload = {
-      format: 'fennec-extension',
-      version: 2,
-      ...(editingId ? { id: editingId } : {}),
-      name,
-      description,
-      sites,
-      hide,
-      css,
-      darkMode: Boolean($('#extBuilderDarkMode')?.checked),
-      reader: Boolean($('#extBuilderReader')?.checked),
-      summarize: Boolean($('#extBuilderSummarize')?.checked),
-      stripTrackingParams: Boolean($('#extBuilderStripTracking')?.checked),
-      floatingTopButton: Boolean($('#extBuilderTopButton')?.checked)
-    };
-    const prev = editingId ? state.userExtensions.find(item => item.id === editingId) : null;
-    if (prev?.pausedSites?.length) payload.pausedSites = prev.pausedSites;
-    if (prev?.icon) payload.icon = prev.icon;
-    const addon = parseFennecExtensionPackage(payload);
-    if (!editingId && state.userThemes.some(item => item.id === addon.id)) {
-      throw new Error('Ese nombre coincide con el id de un tema instalado.');
-    }
-    state.userExtensions = [...state.userExtensions.filter(item => item.id !== addon.id), addon];
-    persistUserPackages();
-    refreshActivePageExtensions();
-    renderExtensionCatalog();
-    renderUserPackages();
-    resetExtensionBuilder();
-    toast(editingId ? `Extensión «${addon.name}» actualizada.` : `Extensión «${addon.name}» creada y activada.`);
-  } catch (error) {
-    toast(error.message || 'Revisa los campos de la extensión.');
-  }
+  openExtensionInStudio(packageId);
 }
 
 function exportUserExtension(packageId) {
@@ -3033,9 +3310,11 @@ function exportUserExtension(packageId) {
   if (!ext) return;
   const exported = {
     format: 'fennec-extension',
-    version: 2,
+    version: ext.features?.script ? 3 : 2,
     id: ext.id,
     name: ext.name,
+    extVersion: ext.version || '1.0.0',
+    runAt: ext.runAt || 'document_idle',
     description: ext.description || '',
     icon: ext.icon || '🧩',
     ...(ext.sites?.length ? { sites: ext.sites } : {}),
@@ -3043,6 +3322,7 @@ function exportUserExtension(packageId) {
     ...(ext.features?.removeSelectors?.length ? { remove: ext.features.removeSelectors } : {}),
     ...(ext.features?.autoClick?.length ? { autoClick: ext.features.autoClick } : {}),
     ...(ext.features?.css ? { css: ext.features.css } : {}),
+    ...(ext.features?.script ? { script: ext.features.script } : {}),
     ...(ext.features?.summarize ? { summarize: true } : {}),
     ...(ext.features?.darkMode ? { darkMode: true } : {}),
     ...(ext.features?.reader ? { reader: true } : {}),
@@ -3597,6 +3877,9 @@ let omniboxItemsCache = [];
 let searchItemsCache = [];
 
 const OMNIBOX_COMMANDS = Object.freeze([
+  { id: 'fendev-home', label: 'Fendev Hub (fendev://)', detail: 'fendev://home · Todas las herramientas internas', url: INTERNAL_PAGE_URLS.home, keywords: 'fendev hub home tools herramientas' },
+  { id: 'calc', label: 'Calculadora Científica y Programador', detail: 'fendev://calc · Trigonometría, bases HEX/BIN y conversor', url: INTERNAL_PAGE_URLS.calc, keywords: 'calc calculadora cientifica matematicas hex bin conversor' },
+  { id: 'extension-studio', label: 'Estudio de Extensiones Reales (MV3)', detail: 'fendev://extension · Crear/importar scripts JS y widgets DOM', url: INTERNAL_PAGE_URLS.extension, keywords: 'extension extensiones studio js manifest chrome firefox script' },
   { id: 'about', label: 'Acerca de Fennec', detail: 'fendev://about · Versión, canal e IWA', url: INTERNAL_PAGE_URLS.about, keywords: 'about acerca version iwa mountain beta' },
   { id: 'vault', label: 'Carpeta cifrada', detail: 'fendev://vault · Bóveda local protegida', url: INTERNAL_PAGE_URLS.vault, keywords: 'vault boveda cifrada privada archivos' },
   { id: 'chat', label: 'Chat de Fennec', detail: 'fendev://chat · WebRTC directo', url: INTERNAL_PAGE_URLS.chat, keywords: 'chat webrtc mensajes' },
@@ -3605,8 +3888,7 @@ const OMNIBOX_COMMANDS = Object.freeze([
   { id: 'readme', label: 'Guía y notas de versión (README)', detail: 'fendev://readme · Historial de cambios', url: INTERNAL_PAGE_URLS.readme, keywords: 'readme guia ayuda cambios' },
   { id: 'easter-egg', label: 'Minijuego del Zorro (Easter Egg)', detail: 'fendev://easter-egg · Sorpresa secreta', url: INTERNAL_PAGE_URLS['easter-egg'], keywords: 'easter egg juego zorro fennec' },
   { id: 'settings', label: 'Abrir Configuración', detail: 'Idioma, buscador, rama de actualizaciones y privacidad', action: 'settings', keywords: 'ajustes configuracion settings idioma rama canal' },
-  { id: 'customize', label: 'Temas y Personalización', detail: 'Frutiger Aero, Nyan Cat, GTA VI, Mountain y colores', action: 'customize', keywords: 'temas themes apariencia colores cursor aero nyan gta' },
-  { id: 'extensions', label: 'Tienda de Extensiones (.fcx/.fct)', detail: 'Bloqueadores, modo oscuro, lector y paquetes', action: 'customize', keywords: 'extensiones addons complementos tienda uclean' },
+  { id: 'customize', label: 'Temas y Tienda de Extensiones', detail: 'Frutiger Aero, Nyan Cat, GTA VI, Mountain y tienda 1-clic', action: 'customize', keywords: 'temas themes apariencia colores cursor aero nyan gta tienda' },
   { id: 'bookmarks', label: 'Ver Marcadores', detail: 'Páginas guardadas en Fennec', action: 'bookmarks', keywords: 'marcadores bookmarks estrellas favoritos' },
   { id: 'history', label: 'Ver Historial', detail: 'Páginas visitadas recientemente', action: 'history', keywords: 'historial history recientes' },
   { id: 'updates', label: 'Buscar actualizaciones', detail: 'Comprobar update_manifest.json (Mountain / Beta)', action: 'check-updates', keywords: 'actualizar actualizacion update manifest beta mountain' },
@@ -7946,13 +8228,780 @@ $('#extensionCatalogGrid')?.addEventListener('click', event => {
   if (!btn) return;
   installCatalogExtension(btn.dataset.catalogInstall);
 });
-$('#extensionBuilderForm')?.addEventListener('submit', event => {
-  event.preventDefault();
-  saveExtensionFromBuilder();
+$('#openExtensionStudioBtn')?.addEventListener('click', () => {
+  openExtensionInStudio('');
 });
-$('#extBuilderResetBtn')?.addEventListener('click', () => {
-  resetExtensionBuilder();
+
+function renderFendevHubPage() {
+  const grid = $('#fendevHubGrid');
+  if (!grid) return;
+  grid.replaceChildren();
+  const cards = [
+    { icon: '∑', title: 'Calculadora Científica', url: 'fendev://calc', desc: 'Expresiones científicas, trigonometría, bases HEX/DEC/BIN, conversor e historial.' },
+    { icon: '🧩', title: 'Estudio de Extensiones', url: 'fendev://extension', desc: 'Crea e importa extensiones reales estilo Firefox/Chrome con JS, DOM y Manifest V3.' },
+    { icon: '🔒', title: 'Carpeta Cifrada', url: 'fendev://vault', desc: 'Bóveda local AES-GCM de 256 bits para guardar notas secretas y archivos.' },
+    { icon: '💬', title: 'Chat de Fennec', url: 'fendev://chat', desc: 'Mensajería directa P2P mediante invitaciones WebRTC sin servidores centrales.' },
+    { icon: '🎵', title: 'Reproductor de Audio', url: 'fendev://audio', desc: 'Escucha archivos .mp3, .ogg y .wav locales con Web Audio sin salir de Fennec.' },
+    { icon: '📄', title: 'Visor de Archivos', url: 'fendev://viewer', desc: 'Abre imágenes, SVG, PDF, vídeo y texto localmente sin subir archivos.' },
+    { icon: '📖', title: 'README y Novedades', url: 'fendev://readme', desc: 'Historial completo de versiones y guía técnica de Fennec.' },
+    { icon: 'ℹ', title: 'Acerca de Fennec', url: 'fendev://about', desc: 'Versión instalada, rama Mountain/Beta, Chromium y origen IWA.' },
+    { icon: '🦊', title: 'El Rincón Secreto', url: 'fendev://easter-egg', desc: 'Minijuego interactivo de la ballesta de lápices de Fennec.' }
+  ];
+  cards.forEach(item => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'fendev-hub-card';
+    const top = document.createElement('div');
+    top.className = 'fendev-hub-card-top';
+    const icon = document.createElement('span');
+    icon.className = 'fendev-hub-icon';
+    icon.textContent = item.icon;
+    const urlTag = document.createElement('span');
+    urlTag.className = 'fendev-hub-url';
+    urlTag.textContent = item.url;
+    top.append(icon, urlTag);
+    const title = document.createElement('b');
+    title.textContent = item.title;
+    const desc = document.createElement('small');
+    desc.textContent = item.desc;
+    card.append(top, title, desc);
+    card.addEventListener('click', () => navigate(activeTab(), item.url));
+    grid.append(card);
+  });
+}
+
+/* fendev://calc Scientific & Programmer Calculator */
+const calcState = {
+  angleMode: 'DEG',
+  lastAns: 0,
+  history: Array.isArray(readSaved('fennecCalcHistory', [])) ? readSaved('fennecCalcHistory', []) : []
+};
+
+function evaluateSciCalc(rawInput, { angleMode = 'DEG', ans = 0 } = {}) {
+  let raw = String(rawInput || '').trim();
+  if (!raw) return null;
+  raw = raw
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/−/g, '-')
+    .replace(/π/g, 'pi')
+    .replace(/,/g, '.')
+    .replace(/(\d+(?:\.\d+)?)\s*%/g, '($1/100)');
+  const tokens = [];
+  let i = 0;
+  while (i < raw.length) {
+    const ch = raw[i];
+    if (/\s/.test(ch)) { i += 1; continue; }
+    if (/[0-9.]/.test(ch)) {
+      let num = '';
+      while (i < raw.length && /[0-9.]/.test(raw[i])) { num += raw[i]; i += 1; }
+      const val = Number(num);
+      if (!Number.isFinite(val)) throw new Error('Número inválido');
+      tokens.push({ type: 'num', value: val });
+      continue;
+    }
+    if (/[a-z]/i.test(ch)) {
+      let word = '';
+      while (i < raw.length && /[a-z]/i.test(raw[i])) { word += raw[i]; i += 1; }
+      const lower = word.toLowerCase();
+      if (lower === 'pi') tokens.push({ type: 'num', value: Math.PI });
+      else if (lower === 'e') tokens.push({ type: 'num', value: Math.E });
+      else if (lower === 'ans') tokens.push({ type: 'num', value: Number(ans) || 0 });
+      else if (['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'sqrt', 'log', 'ln', 'abs', 'round', 'floor', 'ceil'].includes(lower)) {
+        tokens.push({ type: 'fn', value: lower });
+      } else {
+        throw new Error(`Símbolo desconocido: ${word}`);
+      }
+      continue;
+    }
+    if ('+-*/^%!()'.includes(ch)) {
+      tokens.push({ type: 'op', value: ch });
+      i += 1;
+      continue;
+    }
+    throw new Error(`Carácter no admitido: ${ch}`);
+  }
+  if (!tokens.length) return null;
+  let pos = 0;
+  const peek = () => tokens[pos];
+  const next = () => tokens[pos++];
+  const trigFactor = angleMode === 'DEG' ? Math.PI / 180 : 1;
+  const factorial = n => {
+    if (!Number.isInteger(n) || n < 0 || n > 170) throw new Error('Factorial fuera de rango');
+    let r = 1;
+    for (let k = 2; k <= n; k += 1) r *= k;
+    return r;
+  };
+  const parseExpr = () => {
+    let left = parseTerm();
+    while (peek()?.type === 'op' && (peek().value === '+' || peek().value === '-')) {
+      const op = next().value;
+      const right = parseTerm();
+      left = op === '+' ? left + right : left - right;
+    }
+    return left;
+  };
+  const parseTerm = () => {
+    let left = parsePower();
+    while (peek()?.type === 'op' && (peek().value === '*' || peek().value === '/' || peek().value === '%')) {
+      const op = next().value;
+      const right = parsePower();
+      if ((op === '/' || op === '%') && right === 0) throw new Error('División entre cero');
+      if (op === '*') left *= right;
+      else if (op === '/') left /= right;
+      else left %= right;
+    }
+    return left;
+  };
+  const parsePower = () => {
+    const base = parsePostfix();
+    if (peek()?.type === 'op' && peek().value === '^') {
+      next();
+      return Math.pow(base, parsePower());
+    }
+    return base;
+  };
+  const parsePostfix = () => {
+    let val = parseUnary();
+    while (peek()?.type === 'op' && peek().value === '!') {
+      next();
+      val = factorial(val);
+    }
+    return val;
+  };
+  const parseUnary = () => {
+    if (peek()?.type === 'op' && (peek().value === '+' || peek().value === '-')) {
+      const op = next().value;
+      const val = parseUnary();
+      return op === '-' ? -val : val;
+    }
+    return parsePrimary();
+  };
+  const parsePrimary = () => {
+    const tok = next();
+    if (!tok) throw new Error('Expresión incompleta');
+    if (tok.type === 'num') return tok.value;
+    if (tok.type === 'fn') {
+      const open = next();
+      if (open?.type !== 'op' || open.value !== '(') throw new Error(`Falta "(" en ${tok.value}`);
+      const arg = parseExpr();
+      const close = next();
+      if (close?.type !== 'op' || close.value !== ')') throw new Error('Falta ")"');
+      switch (tok.value) {
+        case 'sin': return Math.sin(arg * trigFactor);
+        case 'cos': return Math.cos(arg * trigFactor);
+        case 'tan': return Math.tan(arg * trigFactor);
+        case 'asin': return angleMode === 'DEG' ? Math.asin(arg) * (180 / Math.PI) : Math.asin(arg);
+        case 'acos': return angleMode === 'DEG' ? Math.acos(arg) * (180 / Math.PI) : Math.acos(arg);
+        case 'atan': return angleMode === 'DEG' ? Math.atan(arg) * (180 / Math.PI) : Math.atan(arg);
+        case 'sqrt': if (arg < 0) throw new Error('Raíz negativa'); return Math.sqrt(arg);
+        case 'log': if (arg <= 0) throw new Error('Logaritmo no válido'); return Math.log10(arg);
+        case 'ln': if (arg <= 0) throw new Error('Logaritmo no válido'); return Math.log(arg);
+        case 'abs': return Math.abs(arg);
+        case 'round': return Math.round(arg);
+        case 'floor': return Math.floor(arg);
+        case 'ceil': return Math.ceil(arg);
+        default: throw new Error('Función desconocida');
+      }
+    }
+    if (tok.type === 'op' && tok.value === '(') {
+      const val = parseExpr();
+      const close = next();
+      if (close?.type !== 'op' || close.value !== ')') throw new Error('Falta ")"');
+      return val;
+    }
+    throw new Error('Sintaxis no válida');
+  };
+  const result = parseExpr();
+  if (pos !== tokens.length || !Number.isFinite(result)) throw new Error('Expresión inválida');
+  return Math.round((result + Number.EPSILON) * 1e10) / 1e10;
+}
+
+const CALC_CONV_UNITS = Object.freeze({
+  temp: [
+    { id: 'c', label: '°C' },
+    { id: 'f', label: '°F' },
+    { id: 'k', label: 'K' }
+  ],
+  length: [
+    { id: 'm', label: 'm', factor: 1 },
+    { id: 'km', label: 'km', factor: 1000 },
+    { id: 'cm', label: 'cm', factor: 0.01 },
+    { id: 'mm', label: 'mm', factor: 0.001 },
+    { id: 'mi', label: 'mi', factor: 1609.344 },
+    { id: 'ft', label: 'ft', factor: 0.3048 },
+    { id: 'in', label: 'in', factor: 0.0254 }
+  ],
+  data: [
+    { id: 'b', label: 'B', factor: 1 },
+    { id: 'kb', label: 'KB', factor: 1024 },
+    { id: 'mb', label: 'MB', factor: 1024 ** 2 },
+    { id: 'gb', label: 'GB', factor: 1024 ** 3 },
+    { id: 'tb', label: 'TB', factor: 1024 ** 4 }
+  ],
+  speed: [
+    { id: 'kmh', label: 'km/h', factor: 1 / 3.6 },
+    { id: 'ms', label: 'm/s', factor: 1 },
+    { id: 'mph', label: 'mph', factor: 0.44704 },
+    { id: 'kn', label: 'nudos', factor: 0.514444 }
+  ]
 });
+
+function updateCalcBases(num) {
+  const validInt = typeof num === 'number' && Number.isInteger(num) && Math.abs(num) <= 0x7fffffff;
+  $('#calcBaseHex').textContent = validInt ? `0x${(num >>> 0).toString(16).toUpperCase()}` : '—';
+  $('#calcBaseDec').textContent = typeof num === 'number' && Number.isFinite(num) ? String(num) : '—';
+  $('#calcBaseOct').textContent = validInt ? `0o${(num >>> 0).toString(8)}` : '—';
+  $('#calcBaseBin').textContent = validInt ? `0b${(num >>> 0).toString(2)}` : '—';
+}
+
+function updateCalcConverterUnits() {
+  const cat = $('#calcConvCategory')?.value || 'temp';
+  const list = CALC_CONV_UNITS[cat] || CALC_CONV_UNITS.temp;
+  const from = $('#calcConvFrom');
+  const to = $('#calcConvTo');
+  if (!from || !to) return;
+  from.replaceChildren();
+  to.replaceChildren();
+  list.forEach((u, idx) => {
+    const o1 = document.createElement('option');
+    o1.value = u.id;
+    o1.textContent = u.label;
+    const o2 = o1.cloneNode(true);
+    from.append(o1);
+    to.append(o2);
+    if (idx === 0) from.value = u.id;
+    if (idx === 1) to.value = u.id;
+  });
+  computeCalcConversion();
+}
+
+function computeCalcConversion() {
+  const cat = $('#calcConvCategory')?.value || 'temp';
+  const val = parseFloat($('#calcConvValue')?.value || '0');
+  const fromId = $('#calcConvFrom')?.value;
+  const toId = $('#calcConvTo')?.value;
+  const outEl = $('#calcConvOutput');
+  if (!outEl) return;
+  if (!Number.isFinite(val)) { outEl.textContent = '—'; return; }
+  let res = val;
+  if (cat === 'temp') {
+    const celsius = fromId === 'c' ? val : (fromId === 'f' ? (val - 32) * (5 / 9) : val - 273.15);
+    res = toId === 'c' ? celsius : (toId === 'f' ? celsius * (9 / 5) + 32 : celsius + 273.15);
+  } else {
+    const list = CALC_CONV_UNITS[cat] || [];
+    const uFrom = list.find(u => u.id === fromId);
+    const uTo = list.find(u => u.id === toId);
+    if (uFrom && uTo) res = (val * uFrom.factor) / uTo.factor;
+  }
+  const rounded = Math.round((res + Number.EPSILON) * 1e6) / 1e6;
+  const unitLabel = (CALC_CONV_UNITS[cat] || []).find(u => u.id === toId)?.label || '';
+  outEl.textContent = `${rounded} ${unitLabel}`;
+}
+
+function renderCalcHistory() {
+  const list = $('#calcHistoryList');
+  if (!list) return;
+  list.replaceChildren();
+  if (!calcState.history.length) {
+    const empty = document.createElement('p');
+    empty.className = 'chat-empty';
+    empty.textContent = 'Aún no hay cálculos guardados.';
+    list.append(empty);
+    return;
+  }
+  calcState.history.forEach(entry => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'calc-history-item';
+    const small = document.createElement('small');
+    small.textContent = `${entry.expr} (${entry.mode || 'DEG'})`;
+    const b = document.createElement('b');
+    b.textContent = `= ${entry.result}`;
+    btn.append(small, b);
+    btn.addEventListener('click', () => {
+      const input = $('#calcExprInput');
+      if (input) {
+        input.value = entry.expr;
+        renderCalcLivePreview();
+        input.focus();
+      }
+    });
+    list.append(btn);
+  });
+}
+
+function renderCalcLivePreview() {
+  const expr = $('#calcExprInput')?.value || '';
+  const live = $('#calcLiveOutput');
+  if (!live) return;
+  if (!expr.trim()) {
+    live.textContent = '0';
+    updateCalcBases(0);
+    return;
+  }
+  try {
+    const value = evaluateSciCalc(expr, { angleMode: calcState.angleMode, ans: calcState.lastAns });
+    if (value === null) {
+      live.textContent = '0';
+      updateCalcBases(0);
+    } else {
+      live.textContent = String(value);
+      updateCalcBases(value);
+    }
+  } catch {
+    live.textContent = '…';
+    updateCalcBases(null);
+  }
+}
+
+function renderCalcPage() {
+  if ($('#calcAngleToggle')) $('#calcAngleToggle').textContent = calcState.angleMode;
+  renderCalcLivePreview();
+  renderCalcHistory();
+}
+
+function initCalcPage() {
+  const input = $('#calcExprInput');
+  if (!input) return;
+  updateCalcConverterUnits();
+  const commitCalculation = () => {
+    const expr = input.value.trim();
+    if (!expr) return;
+    try {
+      const result = evaluateSciCalc(expr, { angleMode: calcState.angleMode, ans: calcState.lastAns });
+      if (result === null) return;
+      calcState.lastAns = result;
+      $('#calcHistoryLine').textContent = `${expr} =`;
+      $('#calcLiveOutput').textContent = String(result);
+      updateCalcBases(result);
+      calcState.history = [{ expr, result: String(result), mode: calcState.angleMode }, ...calcState.history.filter(h => h.expr !== expr)].slice(0, 25);
+      localStorage.setItem('fennecCalcHistory', JSON.stringify(calcState.history));
+      renderCalcHistory();
+      input.value = String(result);
+    } catch (error) {
+      $('#calcHistoryLine').textContent = error.message || 'Error en expresión';
+      $('#calcLiveOutput').textContent = 'Error';
+    }
+  };
+  input.addEventListener('input', renderCalcLivePreview);
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      commitCalculation();
+    } else if (event.key === 'Escape') {
+      input.value = '';
+      $('#calcHistoryLine').textContent = 'Listo · Escribe o usa el teclado';
+      renderCalcLivePreview();
+    }
+  });
+  $('#calcKeypad')?.addEventListener('click', event => {
+    const btn = event.target.closest('button');
+    if (!btn) return;
+    const insert = btn.dataset.calcInsert;
+    const action = btn.dataset.calcAction;
+    if (insert !== undefined) {
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? input.value.length;
+      input.value = input.value.slice(0, start) + insert + input.value.slice(end);
+      const pos = start + insert.length;
+      input.setSelectionRange(pos, pos);
+      input.focus();
+      renderCalcLivePreview();
+    } else if (action === 'clear') {
+      input.value = '';
+      $('#calcHistoryLine').textContent = 'Listo · Escribe o usa el teclado';
+      input.focus();
+      renderCalcLivePreview();
+    } else if (action === 'backspace') {
+      input.value = input.value.slice(0, -1);
+      input.focus();
+      renderCalcLivePreview();
+    } else if (action === 'ans') {
+      input.value += String(calcState.lastAns ?? 0);
+      input.focus();
+      renderCalcLivePreview();
+    } else if (action === 'equals') {
+      commitCalculation();
+    }
+  });
+  $('#calcAngleToggle')?.addEventListener('click', () => {
+    calcState.angleMode = calcState.angleMode === 'DEG' ? 'RAD' : 'DEG';
+    $('#calcAngleToggle').textContent = calcState.angleMode;
+    renderCalcLivePreview();
+  });
+  $('#calcCopyResultBtn')?.addEventListener('click', () => {
+    const text = $('#calcLiveOutput')?.textContent || '0';
+    navigator.clipboard?.writeText(text).catch(() => {});
+    toast(`Resultado copiado: ${text}`);
+  });
+  $('#calcClearHistoryBtn')?.addEventListener('click', () => {
+    calcState.history = [];
+    localStorage.setItem('fennecCalcHistory', '[]');
+    renderCalcHistory();
+  });
+  $('#calcConvCategory')?.addEventListener('change', updateCalcConverterUnits);
+  $('#calcConvValue')?.addEventListener('input', computeCalcConversion);
+  $('#calcConvFrom')?.addEventListener('change', computeCalcConversion);
+  $('#calcConvTo')?.addEventListener('change', computeCalcConversion);
+}
+
+/* fendev://extension — Real Firefox/Chrome Content-Script & Manifest V3 IDE */
+const EXT_STUDIO_TEMPLATES = Object.freeze({
+  'pip-video': {
+    name: 'Barra PiP y Velocidad en Vídeos',
+    id: 'fennec-video-pip-bar',
+    icon: '🎬',
+    version: '1.0.0',
+    matches: '*://*/*',
+    runAt: 'document_idle',
+    description: 'Inserta una barra flotante real en páginas con vídeo HTML5 para Picture-in-Picture y velocidad (1x / 1.5x / 2x).',
+    js: `// Se ejecuta dentro de la página web con acceso completo al DOM\nconst updateBar = video => {\n  if (!video) return;\n  fennec.mountWidget({\n    id: 'fennec-video-ctrl',\n    position: 'bottom-left',\n    title: '🎬 Control de Vídeo',\n    onRender: body => {\n      const row = fennec.createEl('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },\n        fennec.createEl('button', { type: 'button', className: 'fv-btn', text: 'PiP', onClick: () => video.requestPictureInPicture?.().catch(() => {}) }),\n        fennec.createEl('button', { type: 'button', className: 'fv-btn', text: '1x', onClick: () => { video.playbackRate = 1; fennec.toast('Velocidad 1x'); } }),\n        fennec.createEl('button', { type: 'button', className: 'fv-btn', text: '1.5x', onClick: () => { video.playbackRate = 1.5; fennec.toast('Velocidad 1.5x'); } }),\n        fennec.createEl('button', { type: 'button', className: 'fv-btn', text: '2x', onClick: () => { video.playbackRate = 2; fennec.toast('Velocidad 2x'); } }),\n        fennec.createEl('button', { type: 'button', className: 'fv-btn', text: video.loop ? 'Bucle ✓' : 'Bucle', onClick: () => { video.loop = !video.loop; fennec.toast(video.loop ? 'Bucle activado' : 'Bucle desactivado'); } })\n      );\n      body.append(row);\n    }\n  });\n};\nfennec.observe('video', video => updateBar(video));`,
+    css: `.fv-btn {\n  padding: 5px 9px;\n  border-radius: 8px;\n  border: 1px solid rgba(255,113,57,.5);\n  background: rgba(255,113,57,.18);\n  color: #fff;\n  font: 700 11px/1 system-ui, sans-serif;\n  cursor: pointer;\n}\n.fv-btn:hover { background: #ff7139; color: #19101f; }`
+  },
+  'sticky-notes': {
+    name: 'Notas Flotantes por Web',
+    id: 'fennec-site-notes',
+    icon: '📝',
+    version: '1.0.0',
+    matches: '*://*/*',
+    runAt: 'document_idle',
+    description: 'Inserta un bloc de notas real en cada sitio web guardado con chrome.storage.local.',
+    js: `const hostKey = 'note:' + location.hostname;\nchrome.storage.local.get(hostKey).then(saved => {\n  fennec.mountWidget({\n    id: 'fennec-sticky-notes',\n    position: 'bottom-right',\n    title: '📝 Notas · ' + location.hostname,\n    onRender: body => {\n      const area = fennec.createEl('textarea', {\n        rows: '4',\n        placeholder: 'Escribe notas privadas para ' + location.hostname + '…',\n        style: { width: '100%', minHeight: '86px', padding: '8px', borderRadius: '8px', border: '1px solid rgba(255,255,255,.18)', background: 'rgba(10,8,18,.8)', color: '#fff', fontSize: '12px', resize: 'vertical', boxSizing: 'border-box' }\n      });\n      area.value = saved[hostKey] || '';\n      const status = fennec.createEl('small', { style: { color: '#9ee8c4', fontSize: '10px' }, text: area.value ? 'Nota cargada desde chrome.storage.local' : 'Guardado automático por dominio' });\n      area.addEventListener('input', () => {\n        chrome.storage.local.set({ [hostKey]: area.value });\n        status.textContent = 'Guardado ✓';\n      });\n      body.append(area, status);\n    }\n  });\n});`,
+    css: ``
+  },
+  'reading-progress': {
+    name: 'Barra de Progreso + Palabras',
+    id: 'fennec-reading-hud',
+    icon: '📊',
+    version: '1.0.0',
+    matches: '*://*/*',
+    runAt: 'document_idle',
+    description: 'Inserta una barra superior de progreso de scroll y un indicador real con el conteo de palabras del sitio.',
+    js: `const bar = fennec.createEl('div', { className: 'fennec-read-bar' });\nconst words = ((document.body?.innerText || '').trim().match(/\\S+/g) || []).length;\nconst mins = Math.max(1, Math.round(words / 220));\nconst pill = fennec.createEl('div', {\n  className: 'fennec-read-pill',\n  text: words.toLocaleString() + ' palabras · ~' + mins + ' min · 0%'\n});\n(document.body || document.documentElement)?.append(bar, pill);\nconst update = () => {\n  const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);\n  const pct = Math.min(100, Math.round((window.scrollY / max) * 100));\n  bar.style.width = pct + '%';\n  pill.textContent = words.toLocaleString() + ' palabras · ~' + mins + ' min · ' + pct + '%';\n};\nwindow.addEventListener('scroll', update, { passive: true });\nupdate();\nfennec.onCleanup(() => {\n  window.removeEventListener('scroll', update);\n  bar.remove();\n  pill.remove();\n});`,
+    css: `.fennec-read-bar {\n  position: fixed; top: 0; left: 0; height: 4px; width: 0%; z-index: 2147483646;\n  background: linear-gradient(90deg, #ff7139, #bd93fa, #35e0a1);\n  pointer-events: none;\n}\n.fennec-read-pill {\n  position: fixed; left: 16px; bottom: 16px; z-index: 2147483645;\n  padding: 6px 11px; border-radius: 999px;\n  background: rgba(18,14,28,.9); color: #f7f3ff;\n  border: 1px solid rgba(189,147,250,.45);\n  font: 600 11px/1.2 system-ui, sans-serif;\n}`
+  },
+  'dom-inspector': {
+    name: 'Inspector de Selectores DOM',
+    id: 'fennec-dom-inspector',
+    icon: '🔍',
+    version: '1.0.0',
+    matches: '*://*/*',
+    runAt: 'document_idle',
+    description: 'Inserta un botón dentro de la página para inspeccionar elementos reales y copiar su selector CSS.',
+    js: `let picking = false;\nlet hovered = null;\nconst getSelector = el => {\n  if (!el || el.nodeType !== 1) return '';\n  if (el.id) return '#' + el.id;\n  const tag = el.tagName.toLowerCase();\n  const cls = [...el.classList].filter(c => !c.startsWith('fennec')).slice(0, 2).join('.');\n  return cls ? tag + '.' + cls : tag;\n};\nconst onMove = e => {\n  if (!picking) return;\n  if (hovered) hovered.style.outline = '';\n  hovered = e.target;\n  if (hovered && !hovered.closest('#fennec-inspector-card')) hovered.style.outline = '2px solid #00ffb3';\n};\nconst onClick = e => {\n  if (!picking || e.target.closest('#fennec-inspector-card')) return;\n  e.preventDefault(); e.stopPropagation();\n  const sel = getSelector(e.target);\n  navigator.clipboard?.writeText(sel).catch(() => {});\n  picking = false;\n  if (hovered) hovered.style.outline = '';\n  fennec.toast('Selector copiado: ' + sel);\n};\ndocument.addEventListener('mousemove', onMove, true);\ndocument.addEventListener('click', onClick, true);\nfennec.onCleanup(() => {\n  document.removeEventListener('mousemove', onMove, true);\n  document.removeEventListener('click', onClick, true);\n  if (hovered) hovered.style.outline = '';\n});\nfennec.mountWidget({\n  id: 'fennec-inspector-card',\n  position: 'top-right',\n  title: '🔍 Inspector DOM',\n  onRender: body => {\n    const btn = fennec.createEl('button', {\n      type: 'button', text: 'Elegir elemento de la página',\n      style: { padding: '7px 10px', borderRadius: '8px', border: '0', background: '#00ffb3', color: '#0b1814', fontWeight: '700', cursor: 'pointer' },\n      onClick: () => { picking = !picking; fennec.toast(picking ? 'Haz clic sobre cualquier elemento' : 'Pausado'); }\n    });\n    body.append(btn);\n  }\n});`,
+    css: ``
+  }
+});
+
+function appendExtStudioLog(line) {
+  const pre = $('#extStudioConsole');
+  if (!pre) return;
+  const stamp = new Date().toLocaleTimeString('es-ES');
+  pre.textContent = `[${stamp}] ${line}\n${pre.textContent}`.slice(0, 5000);
+}
+
+function buildManifestPreviewFromStudio() {
+  const name = $('#extStudioName')?.value.trim() || 'Mi Extensión Fennec';
+  const version = $('#extStudioVersion')?.value.trim() || '1.0.0';
+  const description = $('#extStudioDesc')?.value.trim() || '';
+  const runAt = $('#extStudioRunAt')?.value || 'document_idle';
+  const matches = ($('#extStudioMatches')?.value || '*://*/*').split(/[\s,]+/).map(s => s.trim()).filter(Boolean);
+  const hasJs = Boolean($('#extStudioJs')?.value.trim());
+  const hasCss = Boolean($('#extStudioCss')?.value.trim());
+  const manifest = {
+    manifest_version: 3,
+    name,
+    version,
+    description,
+    permissions: ['storage', 'scripting'],
+    content_scripts: [{
+      matches: matches.length ? matches : ['*://*/*'],
+      run_at: runAt,
+      ...(hasJs ? { js: ['content.js'] } : {}),
+      ...(hasCss ? { css: ['styles.css'] } : {})
+    }]
+  };
+  if ($('#extStudioManifestPreview')) {
+    $('#extStudioManifestPreview').textContent = JSON.stringify(manifest, null, 2);
+  }
+  return manifest;
+}
+
+function loadExtensionIntoStudioEditor(ext) {
+  if (!ext) {
+    $('#extStudioEditingId').value = '';
+    $('#extStudioName').value = '';
+    $('#extStudioId').value = '';
+    $('#extStudioVersion').value = '1.0.0';
+    $('#extStudioIcon').value = '🧩';
+    $('#extStudioMatches').value = '*://*/*';
+    $('#extStudioRunAt').value = 'document_idle';
+    $('#extStudioDesc').value = '';
+    $('#extStudioJs').value = '';
+    $('#extStudioCss').value = '';
+    if ($('#extStudioDeleteBtn')) $('#extStudioDeleteBtn').hidden = true;
+  } else {
+    $('#extStudioEditingId').value = ext.id;
+    $('#extStudioName').value = ext.name || '';
+    $('#extStudioId').value = ext.id || '';
+    $('#extStudioVersion').value = ext.version || '1.0.0';
+    $('#extStudioIcon').value = ext.icon || '🧩';
+    $('#extStudioMatches').value = (ext.sites || ['*://*/*']).join(', ');
+    $('#extStudioRunAt').value = ext.runAt || 'document_idle';
+    $('#extStudioDesc').value = ext.description || '';
+    $('#extStudioJs').value = ext.features?.script || '';
+    $('#extStudioCss').value = ext.features?.css || '';
+    if ($('#extStudioDeleteBtn')) $('#extStudioDeleteBtn').hidden = false;
+  }
+  buildManifestPreviewFromStudio();
+}
+
+function renderExtensionStudio() {
+  const list = $('#extStudioList');
+  if (!list) return;
+  if (pendingStudioEditId) {
+    const target = state.userExtensions.find(item => item.id === pendingStudioEditId);
+    pendingStudioEditId = '';
+    if (target) loadExtensionIntoStudioEditor(target);
+  }
+  const activeEditId = $('#extStudioEditingId')?.value.trim();
+  if ($('#extStudioCount')) $('#extStudioCount').textContent = String(state.userExtensions.length);
+  list.replaceChildren();
+  if (!state.userExtensions.length) {
+    const empty = document.createElement('p');
+    empty.className = 'chat-empty';
+    empty.textContent = 'No hay extensiones aún. Elige una plantilla arriba o crea una nueva.';
+    list.append(empty);
+  }
+  state.userExtensions.forEach(ext => {
+    const card = document.createElement('div');
+    card.className = `ext-studio-item${activeEditId === ext.id ? ' selected' : ''}`;
+    const head = document.createElement('div');
+    head.className = 'ext-studio-item-head';
+    const icon = document.createElement('span');
+    icon.textContent = ext.icon || '🧩';
+    const b = document.createElement('b');
+    b.textContent = ext.name;
+    head.append(icon, b);
+    const meta = document.createElement('small');
+    const matchText = ext.sites?.length ? ext.sites.join(', ') : '*://*/*';
+    meta.textContent = `${ext.features?.script ? 'JS+DOM' : 'CSS/Reglas'} · v${ext.version || '1.0.0'} · ${matchText}`;
+
+    const actions = document.createElement('div');
+    actions.className = 'ext-studio-item-actions';
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = ext.enabled ? 'is-on' : '';
+    toggleBtn.textContent = ext.enabled ? 'Activa ✓' : 'Inactiva';
+    toggleBtn.addEventListener('click', () => {
+      ext.enabled = !ext.enabled;
+      persistUserPackages();
+      refreshActivePageExtensions((ex, res, tab) => {
+        if (res?.ok) appendExtStudioLog(`Ejecutado «${ex.name}» en ${tab.url}`);
+        else if (res?.error) appendExtStudioLog(`ERROR en «${ex.name}» (${tab.url}): ${res.error}`);
+      });
+      renderExtensionStudio();
+      renderUserPackages();
+    });
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.textContent = 'Editar';
+    editBtn.addEventListener('click', () => {
+      loadExtensionIntoStudioEditor(ext);
+      renderExtensionStudio();
+    });
+    const expBtn = document.createElement('button');
+    expBtn.type = 'button';
+    expBtn.textContent = '.fcx';
+    expBtn.addEventListener('click', () => exportUserExtension(ext.id));
+    actions.append(toggleBtn, editBtn, expBtn);
+
+    card.append(head, meta, actions);
+    list.append(card);
+  });
+  buildManifestPreviewFromStudio();
+}
+
+function initExtensionStudio() {
+  const form = $('#extStudioForm');
+  if (!form) return;
+  $$('[data-ext-code-tab]').forEach(tabBtn => {
+    tabBtn.addEventListener('click', () => {
+      const target = tabBtn.dataset.extCodeTab;
+      $$('[data-ext-code-tab]').forEach(btn => {
+        const active = btn.dataset.extCodeTab === target;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+      $('#extCodePaneJs').hidden = target !== 'js';
+      $('#extCodePaneCss').hidden = target !== 'css';
+      $('#extCodePaneManifest').hidden = target !== 'manifest';
+      if (target === 'manifest') buildManifestPreviewFromStudio();
+    });
+  });
+
+  ['#extStudioName', '#extStudioId', '#extStudioVersion', '#extStudioMatches', '#extStudioRunAt', '#extStudioDesc', '#extStudioJs', '#extStudioCss'].forEach(sel => {
+    $(sel)?.addEventListener('input', buildManifestPreviewFromStudio);
+    $(sel)?.addEventListener('change', buildManifestPreviewFromStudio);
+  });
+
+  $$('[data-ext-template]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tpl = EXT_STUDIO_TEMPLATES[btn.dataset.extTemplate];
+      if (!tpl) return;
+      loadExtensionIntoStudioEditor({
+        id: '',
+        name: tpl.name,
+        version: tpl.version,
+        icon: tpl.icon,
+        runAt: tpl.runAt,
+        description: tpl.description,
+        sites: [tpl.matches],
+        features: { script: tpl.js, css: tpl.css }
+      });
+      appendExtStudioLog(`Plantilla «${tpl.name}» cargada. Pulsa «Guardar e inyectar en pestañas» para activarla en sitios abiertos.`);
+    });
+  });
+
+  $('#extStudioNewBtn')?.addEventListener('click', () => {
+    loadExtensionIntoStudioEditor(null);
+    renderExtensionStudio();
+  });
+
+  $('#extStudioImportFiles')?.addEventListener('change', event => {
+    if (event.target.files?.length) importFennecPackages(event.target.files);
+  });
+
+  const buildPayloadFromStudio = () => {
+    const editingId = $('#extStudioEditingId').value.trim();
+    const customId = $('#extStudioId').value.trim();
+    const matchesRaw = ($('#extStudioMatches').value || '').trim();
+    const sites = matchesRaw ? matchesRaw.split(/[\s,]+/).map(s => s.trim()).filter(Boolean) : ['*://*/*'];
+    const prev = editingId ? state.userExtensions.find(item => item.id === editingId) : null;
+    return {
+      format: 'fennec-extension',
+      version: 3,
+      ...(editingId || customId ? { id: editingId || customId } : {}),
+      name: $('#extStudioName').value.trim(),
+      extVersion: $('#extStudioVersion').value.trim() || '1.0.0',
+      icon: $('#extStudioIcon').value.trim() || '🧩',
+      runAt: $('#extStudioRunAt').value || 'document_idle',
+      description: $('#extStudioDesc').value.trim(),
+      sites,
+      script: $('#extStudioJs').value,
+      css: $('#extStudioCss').value,
+      ...(prev?.features?.hideSelectors?.length ? { hide: prev.features.hideSelectors } : {}),
+      ...(prev?.features?.removeSelectors?.length ? { remove: prev.features.removeSelectors } : {}),
+      ...(prev?.pausedSites?.length ? { pausedSites: prev.pausedSites } : {})
+    };
+  };
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    try {
+      const payload = buildPayloadFromStudio();
+      const addon = parseFennecExtensionPackage(payload);
+      if (state.userThemes.some(item => item.id === addon.id)) {
+        throw new Error('Ese ID ya pertenece a un tema instalado.');
+      }
+      state.userExtensions = [...state.userExtensions.filter(item => item.id !== addon.id), addon];
+      persistUserPackages();
+      loadExtensionIntoStudioEditor(addon);
+      renderExtensionStudio();
+      renderUserPackages();
+      renderExtensionCatalog();
+      let injectedCount = 0;
+      refreshActivePageExtensions((ex, res, tab) => {
+        if (ex.id !== addon.id) return;
+        if (res?.ok) {
+          injectedCount += 1;
+          appendExtStudioLog(`✓ Inyectado «${ex.name}» dentro de ${tab.url}`);
+        } else if (res?.error) {
+          appendExtStudioLog(`✕ Error JS en ${tab.url}: ${res.error}`);
+        }
+      });
+      const openWebTabs = state.tabs.filter(t => t.url && !internalPageKey(t.url)).length;
+      appendExtStudioLog(`Guardado «${addon.name}» v${addon.version}. Pestañas web abiertas analizadas: ${openWebTabs}.`);
+      toast(`Extensión «${addon.name}» guardada e inyectada.`);
+    } catch (error) {
+      appendExtStudioLog(`✕ Error de validación: ${error.message}`);
+      toast(error.message || 'Revisa los campos de la extensión.');
+    }
+  });
+
+  $('#extStudioRunActiveBtn')?.addEventListener('click', () => {
+    try {
+      const targetTab = [...state.tabs].reverse().find(t => t.url && !internalPageKey(t.url) && t.frame);
+      if (!targetTab) {
+        appendExtStudioLog('ℹ Abre primero cualquier página web real en otra pestaña para probar la inyección.');
+        return toast('Abre una web en otra pestaña primero.');
+      }
+      const addon = parseFennecExtensionPackage(buildPayloadFromStudio());
+      if (addon.features?.css && typeof targetTab.frame.insertCSS === 'function') {
+        targetTab.frame.insertCSS({ code: addon.features.css }).catch(() => {});
+      }
+      if (addon.features?.script) {
+        runFrameScript(targetTab.frame, buildGuestExtensionRunnerScript(addon)).then(res => {
+          if (res?.ok) {
+            appendExtStudioLog(`✓ Prueba ejecutada dentro de ${targetTab.url}`);
+            toast(`Ejecutado en ${targetTab.title || targetTab.url}`);
+          } else {
+            appendExtStudioLog(`✕ Error al ejecutar en ${targetTab.url}: ${res?.error || 'sin respuesta de Controlled Frame'}`);
+          }
+        });
+      }
+    } catch (error) {
+      appendExtStudioLog(`✕ Error: ${error.message}`);
+      toast(error.message);
+    }
+  });
+
+  $('#extStudioExportMv3Btn')?.addEventListener('click', () => {
+    const manifest = buildManifestPreviewFromStudio();
+    const id = ($('#extStudioId').value.trim() || 'fennec-extension').toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
+    const blob = new Blob([JSON.stringify(manifest, null, 2) + '\n'], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${id}-manifest.json`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Manifest V3 exportado.');
+  });
+
+  $('#extStudioExportFcxBtn')?.addEventListener('click', () => {
+    try {
+      const addon = parseFennecExtensionPackage(buildPayloadFromStudio());
+      const tmpExists = state.userExtensions.some(item => item.id === addon.id);
+      if (!tmpExists) state.userExtensions = [...state.userExtensions, addon];
+      exportUserExtension(addon.id);
+    } catch (error) {
+      toast(error.message || 'Guarda o completa la extensión antes de exportar.');
+    }
+  });
+
+  $('#extStudioDeleteBtn')?.addEventListener('click', () => {
+    const id = $('#extStudioEditingId').value.trim();
+    if (!id) return;
+    state.userExtensions = state.userExtensions.filter(item => item.id !== id);
+    persistUserPackages();
+    refreshActivePageExtensions();
+    loadExtensionIntoStudioEditor(null);
+    renderExtensionStudio();
+    renderUserPackages();
+    renderExtensionCatalog();
+    appendExtStudioLog(`Extensión «${id}» eliminada.`);
+    toast('Extensión eliminada.');
+  });
+
+  $('#extStudioClearLogBtn')?.addEventListener('click', () => {
+    if ($('#extStudioConsole')) $('#extStudioConsole').textContent = 'Consola limpiada.';
+  });
+}
+
 function setUpdateChannel(channelId) {
   const valid = ['mountain', 'beta'].includes(channelId) ? channelId : BUILD_UPDATE_CHANNEL;
   state.settings.updateChannel = valid;
@@ -7985,6 +9034,8 @@ try {
   });
 } catch {}
 initVaultUI();
+initCalcPage();
+initExtensionStudio();
 initFirstRunSetup();
 restoreSession();
 seedDefaultPackages();
@@ -7996,12 +9047,4 @@ if (localStorage.getItem('fennecSetupCompleted') !== '1' && !hadSavedDataAtBoot)
   localStorage.setItem('fennecSetupCompleted', '1');
 }
 window.addEventListener('pagehide', saveSession);
-ultPackages();
-renderUpdateStatusUI();
-setTimeout(() => { checkForUpdates({ manual: false }); }, 2200);
-if (localStorage.getItem('fennecSetupCompleted') !== '1' && !hadSavedDataAtBoot) {
-  openFirstRunSetup();
-} else if (localStorage.getItem('fennecSetupCompleted') !== '1') {
-  localStorage.setItem('fennecSetupCompleted', '1');
-}
-window.addEventListener('pagehide', saveSession);
+

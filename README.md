@@ -184,3 +184,9 @@ Versión 1.1.79 (Code Name: Mountain):
   - Cambio rápido a pestañas ya abiertas («Cambiar a pestaña»), coincidencia inteligente con marcadores, accesos rápidos e historial con resaltado, sugerencias en vivo del motor, detección directa de URLs/`localhost` y acciones internas (`> Ajustes`, `> Temas`, `fendev://...`).
   - Navegación completa con teclado (`↑`/`↓`, `Tab` para autocompletar, `Enter`, `Escape`) y soporte automático para pestañas abajo (`bottom-tabs`).
 
+Versión 1.1.80 (Code Name: Mountain):
+- Actualización mayor de la suite interna **`fendev://`** (`1.3.0`):
+  - Nuevo portal central **`fendev://`** (`fendev://home`) con directorio interactivo, acceso directo a todas las herramientas internas y lanzamiento instantáneo.
+  - Nueva calculadora científica y de programación **`fendev://calc`** con modo `DEG`/`RAD`, funciones trigonométricas, logaritmos, potencias, factoriales, constantes (`π`, `e`), memoria (`MC`/`MR`/`M+`/`M-`), historial clicable y conversión hexadecimal/binario/octal.
+  - Nuevo IDE y runtime de extensiones avanzadas **`fendev://extension`** estilo Firefox/Chrome WebExtensions: editor de código JS/CSS/Manifest, inyección real de widgets DOM, botones flotantes, estilos y observadores sobre sitios web reales dentro de Controlled Frame (`fennec.createEl`, `fennec.mountWidget`, `fennec.addStyle`, `fennec.observe`, `fennec.onCleanup`, `chrome.storage.local`, `browser.runtime.getManifest()`), importación de `manifest.json` MV3/JS/`.fcx`, exportación `.fcx`/`.js` y consola de pruebas en vivo.
+
