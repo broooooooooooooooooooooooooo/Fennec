@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.88';
+const APP_VERSION = '1.1.89';
 const APP_CODENAME = 'Mountain';
 const BUILD_UPDATE_CHANNEL = 'mountain';
 const FENDEV_VERSION = '1.3.0';
@@ -230,6 +230,81 @@ function readHomepageSettings() {
 
 const hadSavedDataAtBoot = localStorage.length > 0;
 
+const DEFAULT_TASKBAR_SETTINGS = Object.freeze({
+  style: 'theme',
+  density: 'normal',
+  layout: 'standard',
+  shape: 'pill',
+  customColors: false,
+  bgColor: '#1e1930',
+  textColor: '#f7f3ff',
+  accentColor: '#ff7139',
+  transparency: 92,
+  blur: 14,
+  showBackForward: true,
+  showReload: true,
+  showHome: true,
+  showLock: true,
+  showBookmark: true,
+  showExtensions: true,
+  showTabGroups: true,
+  showNewTab: true,
+  showPinnedLabels: false,
+  blockOrder: ['nav', 'address', 'pinned', 'extensions', 'menu'],
+  pinnedTools: [],
+  pinnedCustomLinks: []
+});
+
+function normalizeTaskbarSettings(raw, parentSettings = {}) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const validStyles = ['theme', 'glass', 'floating', 'solid', 'minimal'];
+  const validDensities = ['compact', 'normal', 'large'];
+  const validLayouts = ['standard', 'centered', 'compact-left'];
+  const validShapes = ['pill', 'rounded', 'square'];
+  const validHex = (val, fallback) => /^#[0-9a-f]{6}$/i.test(String(val || '')) ? String(val) : fallback;
+  const defaultOrder = ['nav', 'address', 'pinned', 'extensions', 'menu'];
+  const savedOrder = Array.isArray(src.blockOrder) ? src.blockOrder.filter(k => defaultOrder.includes(k)) : [];
+  const blockOrder = [...new Set([...savedOrder, ...defaultOrder])];
+  const validToolIds = ['bookmarks', 'history', 'vault', 'calc', 'viewer', 'audio', 'chat', 'theme', 'extension', 'tabGroups', 'settings'];
+  const pinnedTools = Array.isArray(src.pinnedTools)
+    ? [...new Set(src.pinnedTools.filter(id => validToolIds.includes(id)))]
+    : [];
+  const pinnedCustomLinks = Array.isArray(src.pinnedCustomLinks)
+    ? src.pinnedCustomLinks
+        .filter(item => item && typeof item === 'object' && typeof item.url === 'string' && /^(https?:\/\/|fendev:\/\/)/i.test(item.url.trim()))
+        .slice(0, 12)
+        .map((item, idx) => ({
+          id: String(item.id || `pin-${idx}`).slice(0, 40),
+          title: String(item.title || item.url).trim().slice(0, 24) || 'Acceso',
+          url: String(item.url).trim().slice(0, 400)
+        }))
+    : [];
+  return {
+    style: validStyles.includes(src.style) ? src.style : 'theme',
+    density: validDensities.includes(src.density) ? src.density : 'normal',
+    layout: validLayouts.includes(src.layout) ? src.layout : 'standard',
+    shape: validShapes.includes(src.shape) ? src.shape : 'pill',
+    customColors: Boolean(src.customColors),
+    bgColor: validHex(src.bgColor, '#1e1930'),
+    textColor: validHex(src.textColor, '#f7f3ff'),
+    accentColor: validHex(src.accentColor, '#ff7139'),
+    transparency: Math.max(45, Math.min(100, Number(src.transparency ?? 92) || 92)),
+    blur: Math.max(0, Math.min(28, Number(src.blur ?? 14) || 0)),
+    showBackForward: src.showBackForward !== false,
+    showReload: src.showReload !== false,
+    showHome: src.showHome !== false,
+    showLock: src.showLock !== undefined ? Boolean(src.showLock) : (parentSettings.showAddressLock !== false),
+    showBookmark: src.showBookmark !== undefined ? Boolean(src.showBookmark) : (parentSettings.showBookmarkButton !== false),
+    showExtensions: src.showExtensions !== false,
+    showTabGroups: src.showTabGroups !== false,
+    showNewTab: src.showNewTab !== false,
+    showPinnedLabels: Boolean(src.showPinnedLabels),
+    blockOrder,
+    pinnedTools,
+    pinnedCustomLinks
+  };
+}
+
 const defaultSettings = {
   language: 'es',
   searchEngine: 'duckduckgo', compact: false, reduceMotion: false,
@@ -240,7 +315,8 @@ const defaultSettings = {
   focusAddressOnNewTab: false, openPopupInCurrentTab: false,
   openUnsupportedInChrome: true, keyboardShortcuts: true, rememberSiteNames: true,
   blockAds: true, blockTrackers: true, cursorPreset: 'arrow', tabsPosition: 'top',
-  fontPreset: 'google-sans', updateChannel: BUILD_UPDATE_CHANNEL
+  fontPreset: 'google-sans', updateChannel: BUILD_UPDATE_CHANNEL,
+  taskbar: { ...DEFAULT_TASKBAR_SETTINGS, blockOrder: [...DEFAULT_TASKBAR_SETTINGS.blockOrder], pinnedTools: [], pinnedCustomLinks: [] }
 };
 
 const state = {
@@ -266,6 +342,7 @@ const state = {
   spaceAutoCursor: localStorage.getItem('spaceAutoCursor') === '1',
   previousCursorBeforeSpace: localStorage.getItem('previousCursorBeforeSpace') || 'arrow'
 };
+state.settings.taskbar = normalizeTaskbarSettings(state.settings.taskbar, state.settings);
 if (!['es', 'en', 'fr', 'pt'].includes(state.settings.language)) state.settings.language = 'es';
 if (!['default', 'arrow', 'nova', 'tennis-ball', 'fennec'].includes(state.settings.cursorPreset)) state.settings.cursorPreset = 'arrow';
 if (!Object.hasOwn(FONT_PRESETS, state.settings.fontPreset)) state.settings.fontPreset = 'google-sans';
@@ -2126,6 +2203,7 @@ function activate(id) {
   }
   renderUserPackages();
   renderToolbarExtensions();
+  if (typeof syncTaskbarPinnedActiveState === 'function') syncTaskbarPinnedActiveState();
   monitorActivePageMetadata();
   if (internalKey === 'home') renderFendevHubPage();
   if (internalKey === 'calc') renderCalcPage();
@@ -6350,6 +6428,7 @@ function applySettings() {
   $('.site-lock').hidden = !state.settings.showAddressLock;
   $('#historyMenuItem').hidden = !state.settings.rememberHistory;
   $('#favoritesSection').hidden = !state.settings.showFavorites || !state.shortcuts.some(item => item.favorite);
+  if (typeof applyTaskbarCustomization === 'function') applyTaskbarCustomization();
 }
 
 function persistSettings() {
@@ -6391,6 +6470,7 @@ function setTabsPosition(pos, notify = true) {
   document.body.dataset.tabsPosition = state.settings.tabsPosition;
   if ($('#tabsPosition')) $('#tabsPosition').value = state.settings.tabsPosition;
   if ($('#tabsPositionSettings')) $('#tabsPositionSettings').value = state.settings.tabsPosition;
+  if ($('#tbTabsPosition')) $('#tbTabsPosition').value = state.settings.tabsPosition;
   persistSettings();
   if (notify) {
     const labels = { top: 'arriba', bottom: 'abajo' };
@@ -7858,6 +7938,7 @@ function hydrateStateFromLocalStorage() {
   state.userExtensions = Array.isArray(readSaved('userExtensions', [])) ? readSaved('userExtensions', []) : [];
   state.chatName = localStorage.getItem('chatName') || 'Invitado';
   state.settings = { ...defaultSettings, ...readSaved('settings', {}) };
+  state.settings.taskbar = normalizeTaskbarSettings(state.settings.taskbar, state.settings);
   if (!['arrow', 'nova', 'tennis-ball', 'fennec', 'default'].includes(state.settings.cursorPreset)) {
     state.settings.cursorPreset = 'arrow';
   }
@@ -9130,6 +9211,9 @@ menu.addEventListener('click', event => {
     renderShortcutManager();
     openChromeDialog('#shortcutsDialog');
   }
+  if (action === 'taskbar') {
+    openTaskbarCustomizer();
+  }
   if (action === 'customize') {
     $$('.addon-row input[data-addon]').forEach(input => {
       input.checked = Boolean(state.addons[input.dataset.addon]);
@@ -9767,6 +9851,12 @@ $('#openExtensionStudioBtn')?.addEventListener('click', () => {
 });
 $('#openThemeStudioBtn')?.addEventListener('click', () => {
   openThemeInStudio('');
+});
+$('#openTaskbarCustomizerBtn')?.addEventListener('click', () => {
+  openTaskbarCustomizer();
+});
+$('#openTaskbarFromSettingsBtn')?.addEventListener('click', () => {
+  openTaskbarCustomizer();
 });
 
 function renderFendevHubPage() {
@@ -10585,7 +10675,7 @@ const THEME_STUDIO_TEMPLATES = Object.freeze({
       loading: 'pulse-fast',
       speed: 1.2,
       glowColor: '#00f5ff',
-      css: '.tab.active { border: 1px solid #00f5ff !important; box-shadow: 0 0 14px rgba(0,245,255,.32) !important; }'
+      css: '.tab.active { border: 1px solid #00f5ff !important; border-bottom: 0 !important; box-shadow: 0 -4px 14px rgba(0,245,255,.32) !important; }'
     },
     uiCss: '.address-wrap { border: 1px solid rgba(0,245,255,.45) !important; box-shadow: 0 0 14px rgba(255,0,168,.18); }\n.home-brand-card, .shortcut { border-color: rgba(0,245,255,.34) !important; }'
   },
@@ -10674,7 +10764,7 @@ const THEME_STUDIO_TEMPLATES = Object.freeze({
       speed: 1.3,
       glowColor: '#ff70c8'
     },
-    uiCss: '.toolbar { border-bottom: 2px solid #ff70c8 !important; }\n.tab.active { box-shadow: inset 0 -2px 0 #00f0ff !important; }'
+    uiCss: '.toolbar { border-bottom: 2px solid #ff70c8 !important; }\n.tab.active::after { background: #00f0ff !important; }'
   },
   'ice-glass': {
     name: 'Crystal Ice Glass',
@@ -11705,6 +11795,466 @@ function initThemeStudio() {
   });
 }
 
+/* ============================================================================
+   Theme-Independent Taskbar / Toolbar Customizer
+   ============================================================================ */
+const TASKBAR_PIN_TOOLS = [
+  { id: 'bookmarks', label: 'Marcadores', icon: '/icons/bookmark.svg', run: () => { renderBookmarks(); openChromeDialog('#bookmarksDialog'); } },
+  { id: 'history', label: 'Historial', icon: '/icons/clock.svg', run: () => { renderHistory(); openChromeDialog('#historyDialog'); } },
+  { id: 'vault', label: 'Carpeta cifrada', icon: '/icons/vault.svg', url: INTERNAL_PAGE_URLS.vault, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.vault) },
+  { id: 'calc', label: 'Calculadora', icon: '/icons/calc.svg', url: INTERNAL_PAGE_URLS.calc, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.calc) },
+  { id: 'viewer', label: 'Visor', icon: '/icons/viewer.svg', url: INTERNAL_PAGE_URLS.viewer, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.viewer) },
+  { id: 'audio', label: 'Audio', icon: '/icons/audio.svg', url: INTERNAL_PAGE_URLS.audio, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.audio) },
+  { id: 'chat', label: 'Chat', icon: '/icons/chat.svg', url: INTERNAL_PAGE_URLS.chat, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.chat) },
+  { id: 'theme', label: 'Temas .fct', icon: '/icons/theme.svg', url: INTERNAL_PAGE_URLS.theme, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.theme) },
+  { id: 'extension', label: 'Extensiones', icon: '/icons/extension.svg', url: INTERNAL_PAGE_URLS.extension, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.extension) },
+  { id: 'tabGroups', label: 'Grupos', icon: '/icons/tabs.svg', run: () => openTabGroupsDialog() },
+  { id: 'settings', label: 'Ajustes', icon: '/icons/command.svg', run: () => { openChromeDialog('#settingsDialog'); try { applySettings(); } catch {} renderUpdateStatusUI(); } }
+];
+
+const TASKBAR_CONTROL_TOGGLES = [
+  { key: 'showBackForward', label: 'Atrás y Adelante' },
+  { key: 'showReload', label: 'Botón Recargar' },
+  { key: 'showHome', label: 'Botón Inicio' },
+  { key: 'showLock', label: 'Escudo de seguridad (en Omnibox)' },
+  { key: 'showBookmark', label: 'Botón Marcador ★' },
+  { key: 'showTabGroups', label: 'Grupos de pestañas' },
+  { key: 'showNewTab', label: 'Botón Nueva pestaña (+)' },
+  { key: 'showExtensions', label: 'Botón Extensiones' }
+];
+
+const TASKBAR_BLOCK_LABELS = Object.freeze({
+  nav: 'Navegación (Atrás · Adelante · Recargar · Inicio)',
+  address: 'Barra Omnibox (Dirección y búsqueda)',
+  pinned: 'Accesos y herramientas fijadas',
+  extensions: 'Botón Extensiones',
+  menu: 'Menú principal de Fennec'
+});
+
+function getTaskbarConfig() {
+  state.settings.taskbar = normalizeTaskbarSettings(state.settings.taskbar, state.settings);
+  return state.settings.taskbar;
+}
+
+function syncTaskbarPinnedActiveState() {
+  const bar = $('#taskbarPinnedBar');
+  if (!bar) return;
+  const activeUrl = String(activeTab()?.url || '').toLowerCase();
+  const activeInternal = activeUrl ? internalPageKey(activeUrl) : '';
+  $$('.taskbar-pinned-btn', bar).forEach(btn => {
+    const targetUrl = String(btn.dataset.pinUrl || '').toLowerCase();
+    const targetKey = targetUrl ? internalPageKey(targetUrl) : '';
+    const isActive = Boolean(
+      (targetKey && activeInternal && targetKey === activeInternal) ||
+      (targetUrl && activeUrl && activeUrl === targetUrl)
+    );
+    btn.classList.toggle('is-active', isActive);
+  });
+}
+
+function renderTaskbarPinnedBar() {
+  const bar = $('#taskbarPinnedBar');
+  if (!bar) return;
+  const tb = getTaskbarConfig();
+  bar.replaceChildren();
+  const toolBtns = tb.pinnedTools.map(toolId => {
+    const def = TASKBAR_PIN_TOOLS.find(t => t.id === toolId);
+    if (!def) return null;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'taskbar-pinned-btn';
+    btn.title = def.label;
+    btn.setAttribute('aria-label', def.label);
+    btn.dataset.pinTool = def.id;
+    if (def.url) btn.dataset.pinUrl = def.url;
+    const img = document.createElement('img');
+    img.src = def.icon;
+    img.alt = '';
+    const label = document.createElement('span');
+    label.className = 'taskbar-pinned-label';
+    label.textContent = def.label;
+    btn.append(img, label);
+    btn.addEventListener('click', () => def.run());
+    return btn;
+  }).filter(Boolean);
+
+  const customBtns = tb.pinnedCustomLinks.map(link => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'taskbar-pinned-btn';
+    btn.title = `${link.title} (${link.url})`;
+    btn.setAttribute('aria-label', link.title);
+    btn.dataset.pinUrl = link.url;
+    const img = document.createElement('img');
+    img.src = '/icons/globe.svg';
+    img.alt = '';
+    const label = document.createElement('span');
+    label.className = 'taskbar-pinned-label';
+    label.textContent = link.title;
+    btn.append(img, label);
+    btn.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey) makeTab(link.url);
+      else navigate(activeTab(), link.url);
+    });
+    return btn;
+  });
+
+  const allBtns = [...toolBtns, ...customBtns];
+  bar.append(...allBtns);
+  bar.hidden = allBtns.length === 0;
+  syncTaskbarPinnedActiveState();
+}
+
+function applyTaskbarCustomization() {
+  const tb = getTaskbarConfig();
+  state.settings.showAddressLock = tb.showLock;
+  state.settings.showBookmarkButton = tb.showBookmark;
+
+  document.body.dataset.taskbarStyle = tb.style;
+  document.body.dataset.taskbarDensity = tb.density;
+  document.body.dataset.taskbarLayout = tb.layout;
+  document.body.dataset.taskbarShape = tb.shape;
+  document.body.dataset.taskbarCustomColors = tb.customColors ? 'true' : 'false';
+  document.body.dataset.taskbarPinnedLabels = tb.showPinnedLabels ? 'true' : 'false';
+
+  if (tb.customColors) {
+    document.body.style.setProperty('--tb-bg', tb.bgColor);
+    document.body.style.setProperty('--tb-fg', tb.textColor);
+    document.body.style.setProperty('--tb-accent', tb.accentColor);
+  } else {
+    document.body.style.removeProperty('--tb-bg');
+    document.body.style.removeProperty('--tb-fg');
+    document.body.style.removeProperty('--tb-accent');
+  }
+  document.body.style.setProperty('--tb-alpha', `${tb.transparency}%`);
+  document.body.style.setProperty('--tb-blur', `${tb.blur}px`);
+
+  const backBtn = $('#back');
+  const forwardBtn = $('#forward');
+  const reloadBtn = $('#reload');
+  const homeBtn = $('#home');
+  const lockEl = $('.site-lock');
+  const bookmarkBtn = $('#bookmark');
+  const extBtn = $('#extensionsButton');
+  const tabGroupsBtn = $('#tabGroupsButton');
+  const newTabBtn = $('#newTab');
+  const addressForm = $('#addressForm');
+  const pinnedBar = $('#taskbarPinnedBar');
+  const menuBtn = $('#menuButton');
+
+  if (backBtn) backBtn.hidden = !tb.showBackForward;
+  if (forwardBtn) forwardBtn.hidden = !tb.showBackForward;
+  if (reloadBtn) reloadBtn.hidden = !tb.showReload;
+  if (homeBtn) homeBtn.hidden = !tb.showHome;
+  if (lockEl) lockEl.hidden = !tb.showLock;
+  if (bookmarkBtn) bookmarkBtn.hidden = !tb.showBookmark;
+  if (extBtn) extBtn.hidden = !tb.showExtensions;
+  if (tabGroupsBtn) tabGroupsBtn.hidden = !tb.showTabGroups;
+  if (newTabBtn) newTabBtn.hidden = !tb.showNewTab;
+
+  const orderMap = {};
+  tb.blockOrder.forEach((key, idx) => { orderMap[key] = (idx + 1) * 10; });
+  if (backBtn) backBtn.style.order = String((orderMap.nav || 10) + 0);
+  if (forwardBtn) forwardBtn.style.order = String((orderMap.nav || 10) + 1);
+  if (reloadBtn) reloadBtn.style.order = String((orderMap.nav || 10) + 2);
+  if (homeBtn) homeBtn.style.order = String((orderMap.nav || 10) + 3);
+  if (addressForm) addressForm.style.order = String(orderMap.address || 20);
+  if (pinnedBar) pinnedBar.style.order = String(orderMap.pinned || 30);
+  if (extBtn) extBtn.style.order = String(orderMap.extensions || 40);
+  if (menuBtn) menuBtn.style.order = String(orderMap.menu || 50);
+
+  renderTaskbarPinnedBar();
+}
+
+function updateAndPersistTaskbar(mutator, { renderModal = false, message = '' } = {}) {
+  const tb = getTaskbarConfig();
+  mutator(tb);
+  state.settings.taskbar = normalizeTaskbarSettings(tb, state.settings);
+  persistSettings();
+  applyTaskbarCustomization();
+  if (renderModal) renderTaskbarDialogUI();
+  if (message) toast(message);
+}
+
+function renderTaskbarDialogUI() {
+  const tb = getTaskbarConfig();
+  if ($('#tbTabsPosition')) $('#tbTabsPosition').value = state.settings.tabsPosition;
+  if ($('#tbStyleSelect')) $('#tbStyleSelect').value = tb.style;
+  if ($('#tbDensitySelect')) $('#tbDensitySelect').value = tb.density;
+  if ($('#tbShapeSelect')) $('#tbShapeSelect').value = tb.shape;
+  if ($('#tbLayoutSelect')) $('#tbLayoutSelect').value = tb.layout;
+  if ($('#tbCustomColors')) $('#tbCustomColors').checked = tb.customColors;
+  if ($('#tbBgColor')) $('#tbBgColor').value = tb.bgColor;
+  if ($('#tbTextColor')) $('#tbTextColor').value = tb.textColor;
+  if ($('#tbAccentColor')) $('#tbAccentColor').value = tb.accentColor;
+  if ($('#tbAlpha')) $('#tbAlpha').value = String(tb.transparency);
+  if ($('#tbAlphaVal')) $('#tbAlphaVal').textContent = `${tb.transparency}%`;
+  if ($('#tbBlur')) $('#tbBlur').value = String(tb.blur);
+  if ($('#tbBlurVal')) $('#tbBlurVal').textContent = `${tb.blur}px`;
+  if ($('#tbShowPinnedLabels')) $('#tbShowPinnedLabels').checked = tb.showPinnedLabels;
+
+  const controlsList = $('#tbControlsList');
+  if (controlsList) {
+    controlsList.replaceChildren();
+    TASKBAR_CONTROL_TOGGLES.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'taskbar-control-row';
+      const label = document.createElement('label');
+      const span = document.createElement('span');
+      span.textContent = item.label;
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = Boolean(tb[item.key]);
+      checkbox.addEventListener('change', () => {
+        updateAndPersistTaskbar(cfg => { cfg[item.key] = checkbox.checked; });
+      });
+      label.append(span, checkbox);
+      row.append(label);
+      controlsList.append(row);
+    });
+  }
+
+  const orderList = $('#tbBlockOrderList');
+  if (orderList) {
+    orderList.replaceChildren();
+    tb.blockOrder.forEach((key, idx) => {
+      const row = document.createElement('div');
+      row.className = 'taskbar-order-row';
+      const title = document.createElement('span');
+      title.textContent = TASKBAR_BLOCK_LABELS[key] || key;
+      const actions = document.createElement('div');
+      actions.className = 'taskbar-order-actions';
+      const leftBtn = document.createElement('button');
+      leftBtn.type = 'button';
+      leftBtn.textContent = '◀';
+      leftBtn.title = 'Mover a la izquierda';
+      leftBtn.disabled = idx === 0;
+      leftBtn.addEventListener('click', () => {
+        updateAndPersistTaskbar(cfg => {
+          const next = [...cfg.blockOrder];
+          [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+          cfg.blockOrder = next;
+        }, { renderModal: true });
+      });
+      const rightBtn = document.createElement('button');
+      rightBtn.type = 'button';
+      rightBtn.textContent = '▶';
+      rightBtn.title = 'Mover a la derecha';
+      rightBtn.disabled = idx === tb.blockOrder.length - 1;
+      rightBtn.addEventListener('click', () => {
+        updateAndPersistTaskbar(cfg => {
+          const next = [...cfg.blockOrder];
+          [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+          cfg.blockOrder = next;
+        }, { renderModal: true });
+      });
+      actions.append(leftBtn, rightBtn);
+      row.append(title, actions);
+      orderList.append(row);
+    });
+  }
+
+  const toolsGrid = $('#tbPinnedToolsGrid');
+  if (toolsGrid) {
+    toolsGrid.replaceChildren();
+    TASKBAR_PIN_TOOLS.forEach(tool => {
+      const isPinned = tb.pinnedTools.includes(tool.id);
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = `taskbar-pin-chip${isPinned ? ' pinned' : ''}`;
+      chip.setAttribute('aria-pressed', String(isPinned));
+      const img = document.createElement('img');
+      img.src = tool.icon;
+      img.alt = '';
+      const text = document.createElement('span');
+      text.textContent = isPinned ? `✓ ${tool.label}` : tool.label;
+      chip.append(img, text);
+      chip.addEventListener('click', () => {
+        updateAndPersistTaskbar(cfg => {
+          const list = [...cfg.pinnedTools];
+          const existing = list.indexOf(tool.id);
+          if (existing >= 0) list.splice(existing, 1);
+          else list.push(tool.id);
+          cfg.pinnedTools = list;
+        }, { renderModal: true });
+      });
+      toolsGrid.append(chip);
+    });
+  }
+
+  const customList = $('#tbCustomPinsList');
+  if (customList) {
+    customList.replaceChildren();
+    tb.pinnedCustomLinks.forEach((link, idx) => {
+      const row = document.createElement('div');
+      row.className = 'taskbar-custom-pin-row';
+      const info = document.createElement('div');
+      info.className = 'taskbar-custom-pin-info';
+      const b = document.createElement('b');
+      b.textContent = link.title;
+      const small = document.createElement('small');
+      small.textContent = link.url;
+      info.append(b, small);
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.textContent = 'Quitar';
+      del.addEventListener('click', () => {
+        updateAndPersistTaskbar(cfg => {
+          cfg.pinnedCustomLinks = cfg.pinnedCustomLinks.filter((_, i) => i !== idx);
+        }, { renderModal: true, message: `Acceso «${link.title}» quitado de la barra.` });
+      });
+      row.append(info, del);
+      customList.append(row);
+    });
+  }
+}
+
+function openTaskbarCustomizer() {
+  hideToolbarContextMenu();
+  $$('dialog[open]').forEach(d => d.close());
+  renderTaskbarDialogUI();
+  openChromeDialog('#taskbarDialog');
+}
+
+function hideToolbarContextMenu() {
+  const ctx = $('#toolbarContextMenu');
+  if (ctx) ctx.hidden = true;
+}
+
+function openToolbarContextMenu(x, y) {
+  const ctx = $('#toolbarContextMenu');
+  if (!ctx) return;
+  const tb = getTaskbarConfig();
+  $$('[data-ctx-check]', ctx).forEach(el => {
+    el.textContent = tb[el.dataset.ctxCheck] ? '✓' : '';
+  });
+  ctx.hidden = false;
+  const rect = ctx.getBoundingClientRect();
+  const maxX = Math.max(8, window.innerWidth - rect.width - 8);
+  const maxY = Math.max(8, window.innerHeight - rect.height - 8);
+  ctx.style.left = `${Math.max(8, Math.min(x, maxX))}px`;
+  ctx.style.top = `${Math.max(8, Math.min(y, maxY))}px`;
+}
+
+function initTaskbarCustomizer() {
+  applyTaskbarCustomization();
+
+  $('#tbTabsPosition')?.addEventListener('change', event => setTabsPosition(event.target.value));
+  $('#tbStyleSelect')?.addEventListener('change', event => {
+    updateAndPersistTaskbar(cfg => { cfg.style = event.target.value; });
+  });
+  $('#tbDensitySelect')?.addEventListener('change', event => {
+    updateAndPersistTaskbar(cfg => { cfg.density = event.target.value; });
+  });
+  $('#tbShapeSelect')?.addEventListener('change', event => {
+    updateAndPersistTaskbar(cfg => { cfg.shape = event.target.value; });
+  });
+  $('#tbLayoutSelect')?.addEventListener('change', event => {
+    updateAndPersistTaskbar(cfg => { cfg.layout = event.target.value; });
+  });
+  $('#tbCustomColors')?.addEventListener('change', event => {
+    updateAndPersistTaskbar(cfg => { cfg.customColors = event.target.checked; });
+  });
+  $('#tbBgColor')?.addEventListener('input', event => {
+    updateAndPersistTaskbar(cfg => { cfg.bgColor = event.target.value; cfg.customColors = true; });
+    if ($('#tbCustomColors')) $('#tbCustomColors').checked = true;
+  });
+  $('#tbTextColor')?.addEventListener('input', event => {
+    updateAndPersistTaskbar(cfg => { cfg.textColor = event.target.value; cfg.customColors = true; });
+    if ($('#tbCustomColors')) $('#tbCustomColors').checked = true;
+  });
+  $('#tbAccentColor')?.addEventListener('input', event => {
+    updateAndPersistTaskbar(cfg => { cfg.accentColor = event.target.value; cfg.customColors = true; });
+    if ($('#tbCustomColors')) $('#tbCustomColors').checked = true;
+  });
+  $('#tbAlpha')?.addEventListener('input', event => {
+    const val = Number(event.target.value);
+    if ($('#tbAlphaVal')) $('#tbAlphaVal').textContent = `${val}%`;
+    updateAndPersistTaskbar(cfg => { cfg.transparency = val; cfg.customColors = true; });
+    if ($('#tbCustomColors')) $('#tbCustomColors').checked = true;
+  });
+  $('#tbBlur')?.addEventListener('input', event => {
+    const val = Number(event.target.value);
+    if ($('#tbBlurVal')) $('#tbBlurVal').textContent = `${val}px`;
+    updateAndPersistTaskbar(cfg => { cfg.blur = val; });
+  });
+  $('#tbShowPinnedLabels')?.addEventListener('change', event => {
+    updateAndPersistTaskbar(cfg => { cfg.showPinnedLabels = event.target.checked; });
+  });
+  $('#tbAddCustomPinForm')?.addEventListener('submit', event => {
+    event.preventDefault();
+    const titleInput = $('#tbCustomPinName');
+    const urlInput = $('#tbCustomPinUrl');
+    const title = String(titleInput?.value || '').trim().slice(0, 24);
+    const normalizedUrl = safeUrl(String(urlInput?.value || '').trim());
+    if (!title || !normalizedUrl) {
+      toast('Introduce un nombre y una dirección URL válida.');
+      return;
+    }
+    updateAndPersistTaskbar(cfg => {
+      cfg.pinnedCustomLinks = [
+        ...cfg.pinnedCustomLinks,
+        { id: `pin-${Date.now()}`, title, url: normalizedUrl }
+      ].slice(0, 12);
+    }, { renderModal: true, message: `«${title}» fijado en la barra de tareas.` });
+    if (titleInput) titleInput.value = '';
+    if (urlInput) urlInput.value = '';
+  });
+  $('#tbResetBtn')?.addEventListener('click', () => {
+    updateAndPersistTaskbar(() => {}, { renderModal: false });
+    state.settings.taskbar = {
+      ...DEFAULT_TASKBAR_SETTINGS,
+      blockOrder: [...DEFAULT_TASKBAR_SETTINGS.blockOrder],
+      pinnedTools: [],
+      pinnedCustomLinks: []
+    };
+    persistSettings();
+    applyTaskbarCustomization();
+    renderTaskbarDialogUI();
+    toast('Barra de tareas restaurada a los valores predeterminados.');
+  });
+
+  $('#mainToolbar')?.addEventListener('contextmenu', event => {
+    if (event.target === $('#address') || event.target.closest('#omniboxDropdown')) return;
+    event.preventDefault();
+    openToolbarContextMenu(event.clientX, event.clientY);
+  });
+  $('#toolbarContextMenu')?.addEventListener('click', event => {
+    const btn = event.target.closest('[data-toolbar-ctx]');
+    if (!btn) return;
+    const action = btn.dataset.toolbarCtx;
+    hideToolbarContextMenu();
+    if (action === 'openTaskbar') return openTaskbarCustomizer();
+    if (action === 'posTop') return setTabsPosition('top');
+    if (action === 'posBottom') return setTabsPosition('bottom');
+    if (action === 'resetTaskbar') {
+      state.settings.taskbar = {
+        ...DEFAULT_TASKBAR_SETTINGS,
+        blockOrder: [...DEFAULT_TASKBAR_SETTINGS.blockOrder],
+        pinnedTools: [],
+        pinnedCustomLinks: []
+      };
+      persistSettings();
+      applyTaskbarCustomization();
+      toast('Barra de tareas restaurada.');
+      return;
+    }
+    const toggleMap = {
+      toggleBackForward: 'showBackForward',
+      toggleReload: 'showReload',
+      toggleHome: 'showHome',
+      toggleBookmark: 'showBookmark',
+      toggleExtensions: 'showExtensions'
+    };
+    const key = toggleMap[action];
+    if (key) updateAndPersistTaskbar(cfg => { cfg[key] = !cfg[key]; });
+  });
+  document.addEventListener('pointerdown', event => {
+    const ctx = $('#toolbarContextMenu');
+    if (ctx && !ctx.hidden && !ctx.contains(event.target)) hideToolbarContextMenu();
+  });
+}
+
 function setUpdateChannel(channelId) {
   const valid = ['mountain', 'beta'].includes(channelId) ? channelId : BUILD_UPDATE_CHANNEL;
   state.settings.updateChannel = valid;
@@ -11740,6 +12290,7 @@ initVaultUI();
 initCalcPage();
 initExtensionStudio();
 initThemeStudio();
+initTaskbarCustomizer();
 initFirstRunSetup();
 restoreSession();
 seedDefaultPackages();

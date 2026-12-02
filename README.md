@@ -240,3 +240,12 @@ Versión 1.1.88 (Code Name: Mountain):
   - **Galería animada de fondos** con 6 tarjetas que se animan en tiempo real con tus colores + zona *drag & drop* con miniatura para imágenes/SVG.
   - **Selector visual de animaciones de iconos** (tarjetas animadas de reposo y *hover*), **cuadrícula visual de los 12 slots de iconos** y **galería visual de los 29 iconos `.svg` animados** de Fennec con aplicación en 1 clic.
 
+Versión 1.1.89 (Code Name: Mountain):
+- **Barra de tareas personalizable (sin requisito de temas)**:
+  - Nuevo editor dedicado (`Personalizar barra de tareas` accesible desde Menú, *Extensiones y temas*, *Configuración* o haciendo **clic derecho sobre la barra de tareas**), compatible con todos los temas integrados y `.fct`.
+  - Visibilidad individual de botones (*Atrás/Adelante*, *Recargar*, *Inicio*, *Escudo*, *Marcador ★*, *Grupos de pestañas*, *Nueva pestaña +*, *Extensiones*), reordenación de bloques (`◀`/`▶`) y disposición (*Estándar*, *Omnibox centrado*, *Compacta*).
+  - Estilo visual (*Del tema*, *Cristal Glass*, *Flotante Dock*, *Sólido*, *Minimalista*), densidad (*Compacta*, *Normal*, *Grande*), forma (*Cápsula*, *Suave*, *Recta*) y colores/opacidad/desenfoque propios opcionales.
+  - Accesos y utilidades fijadas en la barra (*Marcadores*, *Historial*, *Carpeta cifrada*, *Calculadora*, *Visor*, *Audio*, *Chat*, *Temas*, *Extensiones*, *Grupos*, *Ajustes*) + URLs personalizadas del usuario.
+- **Nuevo estilo unificado de pestañas en todos los temas**:
+  - Pestaña activa conectada sin costuras a la barra inferior/superior con bordes superiores redondeados, línea luminosa de acento superior y cápsulas limpias sin doble recuadro para pestañas inactivas en los 15 temas integrados y paquetes `.fct`.
+

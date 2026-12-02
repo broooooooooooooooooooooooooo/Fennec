@@ -1365,3 +1365,170 @@ body[data-reduce-motion=true] .fct-custom-icon-img{animation:none!important;tran
 .theme-advanced-details summary{cursor:pointer;font-size:11px;font-weight:700;color:var(--muted);user-select:none}
 .theme-advanced-details summary:hover{color:var(--text)}
 .theme-advanced-body{display:grid;gap:10px;margin-top:10px}
+
+/* ============================================================================
+   Modern Connected Folder Tab Style Across All Themes (Top & Bottom)
+   ============================================================================ */
+body{--chrome-h:44px;--toolbar-h:58px;--tb-extra:0px;display:flex!important;flex-direction:column!important}
+.chrome{order:1;flex:none;height:var(--chrome-h)!important;padding:5px 10px 0 10px!important;gap:6px!important;align-items:flex-end!important;border-bottom:0!important;overflow-x:clip!important;overflow-y:visible!important}
+.toolbar{order:2;flex:none;height:var(--toolbar-h)!important;min-height:44px;border-top:1px solid color-mix(in srgb,var(--line),transparent 34%);transition:height .18s ease,padding .18s ease,margin .18s ease,border-radius .18s ease,background .2s ease}
+.stage{order:3;flex:1 1 auto!important;min-height:0!important;height:auto!important}
+
+body[data-tabs-position=bottom] .stage{order:1!important;height:auto!important}
+body[data-tabs-position=bottom] .toolbar{order:2!important;border-top:1px solid color-mix(in srgb,var(--line),transparent 34%)!important;border-bottom:1px solid color-mix(in srgb,var(--line),transparent 34%)!important}
+body[data-tabs-position=bottom] .chrome{order:3!important;padding:0 10px 5px 10px!important;align-items:flex-start!important;border-top:0!important;border-bottom:0!important}
+body[data-tabs-position=bottom] .browser-menu{top:auto!important;bottom:calc(var(--chrome-h) + var(--toolbar-h) + var(--tb-extra) + 6px)!important}
+body:not([data-tabs-position=bottom]) .browser-menu{top:calc(var(--chrome-h) + var(--toolbar-h) + var(--tb-extra) + 6px)!important}
+
+.tab-strip{position:relative;z-index:2;display:flex;align-items:flex-end;gap:3px;height:100%;padding:0 2px;overflow-x:hidden;overflow-y:visible}
+body[data-tabs-position=bottom] .tab-strip{align-items:flex-start}
+.chrome .tab-groups-button,.chrome .new-tab{align-self:flex-end;margin-bottom:5px;border-radius:10px;width:30px;height:30px}
+body[data-tabs-position=bottom] .chrome .tab-groups-button,body[data-tabs-position=bottom] .chrome .new-tab{align-self:flex-start;margin-bottom:0;margin-top:5px}
+.chrome .tab-group-heading{align-self:flex-end;margin-bottom:6px;height:26px;border-radius:9px}
+body[data-tabs-position=bottom] .chrome .tab-group-heading{align-self:flex-start;margin-bottom:0;margin-top:6px}
+
+.tab{position:relative;height:31px;margin-bottom:4px;min-width:94px;max-width:224px;flex:1;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:10px;border:1px solid transparent!important;background:transparent!important;color:var(--muted);font-size:12px;font-weight:500;box-shadow:none!important}
+body[data-tabs-position=bottom] .tab{margin-bottom:0;margin-top:4px}
+.tab:not(.active):hover{background:color-mix(in srgb,var(--text) 9%,transparent)!important;border-color:color-mix(in srgb,var(--line),transparent 62%)!important;color:var(--text)!important;transform:none!important}
+.tab::before{content:none!important}
+.tab:not(.active) + .tab:not(.active)::before{content:""!important;position:absolute;left:-2px;top:50%;transform:translateY(-50%);width:1px;height:14px;border-radius:1px;background:color-mix(in srgb,var(--line),transparent 38%);pointer-events:none;transition:opacity .14s ease}
+.tab:hover + .tab::before,.tab.active + .tab::before{opacity:0!important}
+
+.tab.active{height:39px!important;margin-bottom:-1px!important;padding-bottom:1px;border-radius:13px 13px 0 0!important;border:1px solid color-mix(in srgb,var(--line),transparent 26%)!important;border-bottom:0!important;background:var(--selected)!important;color:var(--text)!important;font-weight:600;z-index:4!important;box-shadow:0 -4px 14px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.12)!important}
+body[data-tabs-position=bottom] .tab.active{margin-bottom:0!important;margin-top:-1px!important;padding-bottom:0;padding-top:1px;border-radius:0 0 13px 13px!important;border:1px solid color-mix(in srgb,var(--line),transparent 26%)!important;border-top:0!important;box-shadow:0 4px 14px rgba(0,0,0,.18),inset 0 -1px 0 rgba(255,255,255,.1)!important}
+
+.tab.active::after{content:"";position:absolute;left:16px;right:16px;top:0;height:2.5px;border-radius:0 0 99px 99px;background:var(--tab-accent-line,var(--accent));box-shadow:0 1px 10px color-mix(in srgb,var(--accent),transparent 30%);pointer-events:none}
+body[data-tabs-position=bottom] .tab.active::after{top:auto;bottom:0;border-radius:99px 99px 0 0}
+.tab.drop-before{box-shadow:inset 3px 0 var(--accent)!important}
+.tab.drop-after{box-shadow:inset -3px 0 var(--accent)!important}
+
+/* Per-theme connected tab palette tuning (preserving unified modern blade silhouette) */
+body[data-theme=firefox] .tab.active{--tab-accent-line:linear-gradient(90deg,#ffb000,#ff7139)}
+body[data-theme=light] .tab.active{--tab-accent-line:#9655d7;background:#ffffff!important;box-shadow:0 -3px 12px rgba(41,34,53,.09),inset 0 1px 0 #fff!important}
+body[data-theme=automatic] .tab.active{--tab-accent-line:var(--accent);background:var(--selected)!important;border-color:color-mix(in srgb,var(--accent),var(--line) 66%)!important}
+body[data-theme=frutiger-aero] .tab:not(.active){background:rgba(255,255,255,.32)!important;color:#0e3d59!important;backdrop-filter:blur(8px)}
+body[data-theme=frutiger-aero] .tab:not(.active):hover{background:rgba(255,255,255,.68)!important;color:#052033!important}
+body[data-theme=frutiger-aero] .tab.active{--tab-accent-line:linear-gradient(90deg,#0099e6,#2be6a8);background:linear-gradient(180deg,#ffffff 0%,#eefaff 55%,#f4fcff 100%)!important;color:#052033!important;border-color:rgba(90,192,238,.65)!important;box-shadow:0 -4px 14px rgba(0,136,214,.2),inset 0 1px 0 #fff!important}
+body[data-theme=frutiger-aero-dark] .tab:not(.active){background:rgba(12,52,68,.42)!important;color:#93d0dc!important;backdrop-filter:blur(8px)}
+body[data-theme=frutiger-aero-dark] .tab:not(.active):hover{background:rgba(20,78,98,.72)!important;color:#e6fcff!important}
+body[data-theme=frutiger-aero-dark] .tab.active{--tab-accent-line:linear-gradient(90deg,#16e0b8,#00c4ff);background:linear-gradient(180deg,#124c60 0%,#092834 100%)!important;color:#f0ffff!important;border-color:rgba(84,244,218,.48)!important;box-shadow:0 -4px 16px rgba(22,224,184,.22),inset 0 1px 0 rgba(188,255,244,.32)!important}
+body[data-theme=space] .tab:not(.active){background:rgba(14,20,44,.4)!important;color:#9aa8d6!important}
+body[data-theme=space] .tab:not(.active):hover{background:rgba(25,34,72,.78)!important;color:#edf2ff!important}
+body[data-theme=space] .tab.active{--tab-accent-line:linear-gradient(90deg,#b57cff,#79d7ff);background:linear-gradient(180deg,#182048 0%,#0b0f24 100%)!important;border-color:rgba(181,124,255,.46)!important;color:#fff!important;box-shadow:0 -4px 16px rgba(157,78,221,.28),inset 0 1px 0 rgba(255,255,255,.16)!important}
+body[data-theme=aurora] .tab:not(.active){background:rgba(5,20,32,.36)!important;color:#8bb8c8!important}
+body[data-theme=aurora] .tab:not(.active):hover{background:rgba(10,36,56,.74)!important;color:#edfffa!important}
+body[data-theme=aurora] .tab.active{--tab-accent-line:linear-gradient(90deg,#00ffb3,#08d9d6,#a18cd1);background:linear-gradient(180deg,rgba(12,38,58,.96) 0%,rgba(7,25,39,.98) 100%)!important;border-color:rgba(0,255,179,.56)!important;color:#edfffa!important;box-shadow:0 -4px 16px rgba(0,255,179,.28),inset 0 1px 0 rgba(255,255,255,.22)!important}
+body[data-theme=cyberpunk] .tab:not(.active){background:rgba(18,11,36,.44)!important;color:#a8b2d8!important}
+body[data-theme=cyberpunk] .tab:not(.active):hover{background:rgba(34,18,66,.82)!important;color:#fff!important}
+body[data-theme=cyberpunk] .tab.active{--tab-accent-line:linear-gradient(90deg,#00f5ff,#ff0099);background:linear-gradient(180deg,#1c103a 0%,#0e0920 100%)!important;border-color:rgba(0,245,255,.7)!important;color:#fff!important;box-shadow:0 -4px 18px rgba(0,245,255,.28),inset 0 1px 0 rgba(255,0,153,.45)!important}
+body[data-theme=sakura] .tab:not(.active){background:rgba(255,255,255,.38)!important;color:#825368!important}
+body[data-theme=sakura] .tab:not(.active):hover{background:rgba(255,255,255,.78)!important;color:#361626!important}
+body[data-theme=sakura] .tab.active{--tab-accent-line:linear-gradient(90deg,#ff80ab,#e5487b);background:#fff9fb!important;border-color:rgba(229,72,123,.4)!important;color:#361626!important;box-shadow:0 -3px 12px rgba(229,72,123,.14)!important}
+body[data-theme=magma] .tab:not(.active){background:rgba(32,14,10,.45)!important;color:#cfa89b!important}
+body[data-theme=magma] .tab:not(.active):hover{background:rgba(52,22,16,.82)!important;color:#fff5ef!important}
+body[data-theme=magma] .tab.active{--tab-accent-line:linear-gradient(90deg,#ff5e1a,#ffd166);background:linear-gradient(180deg,#2d140f 0%,#180b09 100%)!important;border-color:rgba(255,112,42,.56)!important;color:#fff7f0!important;box-shadow:0 -4px 16px rgba(255,94,26,.28),inset 0 1px 0 rgba(255,196,120,.24)!important}
+body[data-theme=rainbow] .tab:not(.active){background:rgba(28,16,44,.42)!important;color:#e0d0ee!important}
+body[data-theme=rainbow] .tab:not(.active):hover{background:rgba(48,24,74,.78)!important;color:#fff!important}
+body[data-theme=rainbow] .tab.active{--tab-accent-line:linear-gradient(90deg,#ff2a70,#ff7b00,#ffd000,#00e676,#00d4ff,#b042ff);background:linear-gradient(180deg,#2a1940 0%,#1c1328 100%)!important;border-color:rgba(255,255,255,.26)!important;color:#fff!important}
+body[data-theme=nyan-cat] .tab:not(.active){background:rgba(10,44,88,.48)!important;color:#cde8ff!important}
+body[data-theme=nyan-cat] .tab:not(.active):hover{background:rgba(21,74,140,.84)!important;color:#fff!important}
+body[data-theme=nyan-cat] .tab.active{--tab-accent-line:linear-gradient(90deg,#ff77b7,#ffd166,#66e0ff);background:linear-gradient(180deg,#1d64b8 0%,#11488a 100%)!important;border-color:rgba(255,153,204,.78)!important;color:#fff!important;box-shadow:0 -4px 16px rgba(255,119,183,.32),inset 0 1px 0 rgba(255,255,255,.35)!important}
+body[data-theme=gta-vi] .tab:not(.active){background:rgba(24,8,48,.46)!important;color:#eab7e4!important;backdrop-filter:blur(8px)}
+body[data-theme=gta-vi] .tab:not(.active):hover{background:rgba(52,18,88,.82)!important;color:#fff!important}
+body[data-theme=gta-vi] .tab.active{--tab-accent-line:linear-gradient(90deg,#ff4fd8,#ff8c52,#00f0ff);background:linear-gradient(180deg,#30115a 0%,#180930 100%)!important;border-color:rgba(255,79,216,.78)!important;color:#fff!important;box-shadow:0 -4px 18px rgba(255,79,216,.34),inset 0 1px 0 rgba(255,210,125,.42)!important}
+body[data-theme=mountain] .tab:not(.active){background:rgba(15,34,58,.44)!important;color:#a9c8e6!important;backdrop-filter:blur(8px)}
+body[data-theme=mountain] .tab:not(.active):hover{background:rgba(24,52,86,.82)!important;color:#fff!important}
+body[data-theme=mountain] .tab.active{--tab-accent-line:linear-gradient(90deg,#ff8c52,#7cd4ff);background:linear-gradient(180deg,#183559 0%,#0c1c31 100%)!important;border-color:rgba(255,140,82,.68)!important;color:#fff!important;box-shadow:0 -4px 16px rgba(255,140,82,.22),inset 0 1px 0 rgba(210,242,255,.28)!important}
+body[data-fct-custom=true] .tab.active{border-radius:min(14px,var(--fct-radius,13px)) min(14px,var(--fct-radius,13px)) 0 0!important}
+body[data-fct-custom=true][data-tabs-position=bottom] .tab.active{border-radius:0 0 min(14px,var(--fct-radius,13px)) min(14px,var(--fct-radius,13px))!important}
+
+/* Live theme preview mockup tabs match new connected style */
+.theme-preview-chrome{padding:7px 12px 9px!important;gap:0!important}
+.theme-preview-topbar-row{border-bottom:1px solid color-mix(in srgb,var(--line),transparent 28%);padding-bottom:0!important;margin-bottom:8px}
+.theme-preview-tab{padding:6px 12px!important;border-radius:9px!important;margin-bottom:3px;border:1px solid transparent}
+.theme-preview-tab.active{border-radius:11px 11px 0 0!important;margin-bottom:-1px;padding-bottom:8px!important;border:1px solid color-mix(in srgb,var(--line),transparent 25%);border-bottom:0;box-shadow:inset 0 2px 0 var(--accent)!important}
+
+/* ============================================================================
+   Customizable Taskbar / Navigation Toolbar (Works Independently of Themes)
+   ============================================================================ */
+body[data-taskbar-density=compact]{--toolbar-h:46px}
+body[data-taskbar-density=large]{--toolbar-h:66px}
+body[data-taskbar-density=compact] .toolbar>button{width:30px;height:30px}
+body[data-taskbar-density=compact] .address-wrap{height:32px}
+body[data-taskbar-density=large] .toolbar>button{width:38px;height:38px}
+body[data-taskbar-density=large] .address-wrap{height:44px;font-size:13.5px}
+
+body[data-taskbar-shape=rounded] .address-wrap{border-radius:11px!important}
+body[data-taskbar-shape=rounded] .toolbar>button,
+body[data-taskbar-shape=rounded] .taskbar-pinned-btn{border-radius:10px!important}
+body[data-taskbar-shape=square] .address-wrap{border-radius:5px!important}
+body[data-taskbar-shape=square] .toolbar>button,
+body[data-taskbar-shape=square] .taskbar-pinned-btn{border-radius:6px!important}
+
+body[data-taskbar-layout=centered] .toolbar{justify-content:center}
+body[data-taskbar-layout=centered] .address-wrap{max-width:680px}
+body[data-taskbar-layout=compact-left] .address-wrap{margin-left:auto!important;max-width:620px}
+
+body[data-taskbar-style=glass] .toolbar{background:color-mix(in srgb,var(--tb-bg,var(--selected)) var(--tb-alpha,76%),transparent)!important;backdrop-filter:blur(var(--tb-blur,16px)) saturate(1.4)!important;border-color:color-mix(in srgb,var(--tb-accent,var(--accent)),var(--line) 60%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 24px rgba(0,0,0,.22)!important}
+body[data-taskbar-style=floating]{--tb-extra:12px}
+body[data-taskbar-style=floating] .toolbar{margin:6px 12px!important;width:calc(100% - 24px);border-radius:18px!important;border:1px solid color-mix(in srgb,var(--tb-accent,var(--line)),transparent 35%)!important;background:color-mix(in srgb,var(--tb-bg,var(--selected)) var(--tb-alpha,90%),transparent)!important;backdrop-filter:blur(var(--tb-blur,16px)) saturate(1.3)!important;box-shadow:0 10px 30px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.14)!important}
+body[data-taskbar-style=floating] .tab.active{margin-bottom:0!important;border-bottom:1px solid color-mix(in srgb,var(--line),transparent 26%)!important;border-radius:11px!important;height:34px!important;margin-top:2px}
+body[data-taskbar-style=floating][data-tabs-position=bottom] .tab.active{margin-top:0!important;border-top:1px solid color-mix(in srgb,var(--line),transparent 26%)!important;border-radius:11px!important}
+body[data-taskbar-style=solid] .toolbar{background:color-mix(in srgb,var(--tb-bg,var(--selected)) var(--tb-alpha,100%),transparent)!important;box-shadow:none!important}
+body[data-taskbar-style=minimal] .toolbar{background:var(--page)!important;box-shadow:none!important;padding:0 10px}
+body[data-taskbar-style=minimal] .address-wrap{background:transparent!important;border-color:color-mix(in srgb,var(--line),transparent 25%)!important}
+
+body[data-taskbar-custom-colors=true] .toolbar{background:color-mix(in srgb,var(--tb-bg,#1e1930) var(--tb-alpha,92%),transparent)!important;color:var(--tb-fg,#f7f3ff)!important;border-color:color-mix(in srgb,var(--tb-accent,#ff7139),transparent 45%)!important;backdrop-filter:blur(var(--tb-blur,14px))!important}
+body[data-taskbar-custom-colors=true] .toolbar>button,
+body[data-taskbar-custom-colors=true] .toolbar .site-lock,
+body[data-taskbar-custom-colors=true] .toolbar .bookmark,
+body[data-taskbar-custom-colors=true] .taskbar-pinned-btn{color:var(--tb-fg,#f7f3ff)!important}
+body[data-taskbar-custom-colors=true] .toolbar>button:hover,
+body[data-taskbar-custom-colors=true] .taskbar-pinned-btn:hover,
+body[data-taskbar-custom-colors=true] .toolbar .bookmark.saved{color:var(--tb-accent,#ff7139)!important}
+body[data-taskbar-custom-colors=true] .toolbar .address-wrap{background:color-mix(in srgb,var(--tb-bg,#1e1930),#000 22%)!important;border-color:color-mix(in srgb,var(--tb-accent,#ff7139),transparent 58%)!important;color:var(--tb-fg,#f7f3ff)!important}
+body[data-taskbar-custom-colors=true] .toolbar .address-wrap:focus-within{border-color:var(--tb-accent,#ff7139)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--tb-accent,#ff7139),transparent 72%)!important}
+body[data-taskbar-custom-colors=true] .toolbar .extensions-badge{background:var(--tb-accent,#ff7139)!important;color:#140e1a!important}
+
+/* Taskbar Pinned Strip */
+.taskbar-pinned-bar{display:flex;align-items:center;gap:4px;flex:none;max-width:34vw;overflow-x:auto;scrollbar-width:none;padding:0 2px}
+.taskbar-pinned-bar::-webkit-scrollbar{display:none}
+.taskbar-pinned-bar[hidden]{display:none!important}
+.taskbar-pinned-btn{height:32px!important;width:auto!important;min-width:32px;padding:0 7px!important;border-radius:999px;background:color-mix(in srgb,var(--surface-2),transparent 42%)!important;border:1px solid color-mix(in srgb,var(--line),transparent 36%)!important;color:var(--muted);display:inline-flex!important;align-items:center;justify-content:center;gap:6px;font-size:11px!important;font-weight:600;flex:none;transition:background .15s,border-color .15s,color .15s,transform .14s}
+.taskbar-pinned-btn:hover{background:var(--accent-soft)!important;border-color:var(--accent)!important;color:var(--text)!important;transform:translateY(-1px)}
+.taskbar-pinned-btn.is-active{border-color:var(--accent)!important;background:color-mix(in srgb,var(--accent-soft),transparent 18%)!important;color:var(--accent)!important}
+.taskbar-pinned-btn img{width:16px;height:16px;flex:none;object-fit:contain;display:block}
+.taskbar-pinned-label{display:none;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-taskbar-pinned-labels=true] .taskbar-pinned-label{display:inline}
+.toolbar>[hidden],.chrome>[hidden]{display:none!important}
+.toolbar-context-menu span[data-ctx-check]{display:inline-grid;place-items:center;width:16px;color:var(--accent);font-weight:800}
+
+/* Taskbar Customizer Modal UI */
+.taskbar-dialog{width:min(700px,calc(100vw - 28px))!important}
+.taskbar-settings-launch-btn{width:100%;margin-top:4px;margin-bottom:6px;text-align:left;padding:10px 12px;border:1px solid var(--line)}
+.taskbar-grid-controls{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.taskbar-grid-controls .setting-select{margin:0}
+.taskbar-color-card{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--selected)}
+.taskbar-custom-toggle{margin-bottom:2px}
+.taskbar-controls-list,.taskbar-order-list{display:grid;gap:6px}
+.taskbar-control-row,.taskbar-order-row,.taskbar-custom-pin-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--selected);font-size:11.5px}
+.taskbar-control-row label{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;cursor:pointer}
+.taskbar-control-row input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.taskbar-order-actions{display:flex;gap:5px}
+.taskbar-order-actions button,.taskbar-custom-pin-row button{padding:5px 9px;border-radius:7px;background:var(--surface-2);color:var(--text);font-size:10.5px;border:1px solid var(--line)}
+.taskbar-order-actions button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.taskbar-order-actions button:disabled{opacity:.35;cursor:default}
+.taskbar-order-card{display:grid;gap:8px;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--selected)}
+.taskbar-pinned-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:7px;margin:10px 0}
+.taskbar-pin-chip{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--selected);color:var(--text);font-size:11px;font-weight:600;text-align:left;transition:border-color .14s,background .14s,transform .12s}
+.taskbar-pin-chip:hover{border-color:var(--accent);transform:translateY(-1px)}
+.taskbar-pin-chip.pinned{border-color:var(--accent);background:color-mix(in srgb,var(--accent-soft),var(--selected) 52%);color:var(--accent)}
+.taskbar-pin-chip img{width:17px;height:17px;flex:none}
+.taskbar-pin-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.taskbar-pin-form{margin:12px 0 8px}
+.taskbar-custom-pins-list{display:grid;gap:6px;margin-bottom:10px}
+.taskbar-custom-pin-info{display:grid;gap:2px;min-width:0;flex:1}
+.taskbar-custom-pin-info small{font-size:9.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.taskbar-dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+@media(max-width:650px){.taskbar-pinned-bar{max-width:30vw}.taskbar-grid-controls{grid-template-columns:1fr}}
+
