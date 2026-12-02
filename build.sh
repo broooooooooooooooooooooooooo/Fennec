@@ -37,7 +37,7 @@ BUNDLE_ID="$(node -e '
 HEADERS_FILE="${TMP_DIR}/headers.json"
 cat > "${HEADERS_FILE}" <<'JSON'
 {
-  "permissions-policy": "camera=*, controlled-frame=(self), cross-origin-isolated=(self), fullscreen=(self), geolocation=*, microphone=*, pointer-lock=(self)",
+  "permissions-policy": "camera=*, controlled-frame=(self), cross-origin-isolated=(self), direct-sockets=(self), direct-sockets-multicast=(self), direct-sockets-private=(self), display-capture=(self), fullscreen=(self), geolocation=*, microphone=*, pointer-lock=(self)",
   "content-security-policy": "script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https: wss: blob: data:; require-trusted-types-for 'script'; frame-src 'self' https: blob: data:; img-src 'self' https: blob: data:; media-src 'self' https: blob: data:; font-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; default-src 'self'; frame-ancestors 'self'",
   "cross-origin-opener-policy": "same-origin",
   "cross-origin-embedder-policy": "credentialless",

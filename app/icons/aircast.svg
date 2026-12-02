@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="AirCast Apple TV">
+  <defs>
+    <linearGradient id="gAc" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60efff"/><stop offset="52%" stop-color="#7c8cff"/><stop offset="100%" stop-color="#d96bff"/></linearGradient>
+    <linearGradient id="gAcTri" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffe082"/><stop offset="100%" stop-color="#ff7139"/></linearGradient>
+  </defs>
+  <path d="M9.5 22H6.5A2.5 2.5 0 0 1 4 19.5v-11A2.5 2.5 0 0 1 6.5 6h19A2.5 2.5 0 0 1 28 8.5v11a2.5 2.5 0 0 1-2.5 2.5h-3" fill="url(#gAc)" fill-opacity=".2" stroke="url(#gAc)" stroke-width="2" stroke-linecap="round"/>
+  <path class="ac-w1" d="M12.2 15.8a5.4 5.4 0 0 1 7.6 0" fill="none" stroke="#93f5ff" stroke-width="1.8" stroke-linecap="round"/>
+  <path class="ac-w2" d="M9.6 13a9 9 0 0 1 12.8 0" fill="none" stroke="#c4b5fd" stroke-width="1.7" stroke-linecap="round"/>
+  <path class="ac-tri" d="M16 19.2 21.6 26.8H10.4Z" fill="url(#gAcTri)" stroke="#ffe8a3" stroke-width="1" stroke-linejoin="round"/>
+  <style>
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    .ac-w1,.ac-w2{animation:acwave 2.2s ease-in-out infinite}
+    .ac-w2{animation-delay:.35s}
+    .ac-tri{transform-origin:16px 24px;animation:actri 2.6s ease-in-out infinite}
+    @keyframes acwave{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:1;transform:translateY(-.8px)}}
+    @keyframes actri{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.2px)}}
+  </style>
+</svg>
