@@ -67,7 +67,23 @@
     <button type="button" role="menuitem" data-tab-position-set="top">Pestañas arriba</button>
     <button type="button" role="menuitem" data-tab-position-set="bottom">Pestañas abajo</button>
   </div>
-  <nav class="toolbar" aria-label="Navegación">
+  <div id="toolbarContextMenu" class="tab-context-menu toolbar-context-menu" role="menu" aria-label="Personalizar barra de tareas" hidden>
+    <button type="button" role="menuitem" data-toolbar-ctx="openTaskbar">Personalizar barra de tareas…</button>
+    <div class="tab-context-divider"></div>
+    <p class="tab-context-label">Controles visibles</p>
+    <button type="button" role="menuitem" data-toolbar-ctx="toggleBackForward"><span data-ctx-check="showBackForward">✓</span> Atrás y Adelante</button>
+    <button type="button" role="menuitem" data-toolbar-ctx="toggleReload"><span data-ctx-check="showReload">✓</span> Botón Recargar</button>
+    <button type="button" role="menuitem" data-toolbar-ctx="toggleHome"><span data-ctx-check="showHome">✓</span> Botón Inicio</button>
+    <button type="button" role="menuitem" data-toolbar-ctx="toggleBookmark"><span data-ctx-check="showBookmark">✓</span> Botón Marcador ★</button>
+    <button type="button" role="menuitem" data-toolbar-ctx="toggleExtensions"><span data-ctx-check="showExtensions">✓</span> Botón Extensiones</button>
+    <div class="tab-context-divider"></div>
+    <p class="tab-context-label">Posición de la barra</p>
+    <button type="button" role="menuitem" data-toolbar-ctx="posTop">Barra arriba</button>
+    <button type="button" role="menuitem" data-toolbar-ctx="posBottom">Barra abajo (Dock)</button>
+    <div class="tab-context-divider"></div>
+    <button type="button" role="menuitem" data-toolbar-ctx="resetTaskbar">Restaurar barra predeterminada</button>
+  </div>
+  <nav id="mainToolbar" class="toolbar" aria-label="Navegación">
     <button id="back" title="Atrás" aria-label="Atrás"><svg class="fsvg-ui" viewBox="0 0 24 24" aria-hidden="true"><circle class="ic-bg" cx="12" cy="12" r="9"/><path class="ic-main ic-shaft" d="M18.5 12H6.5"/><path class="ic-accent ic-head" d="M11.5 6.5 6 12l5.5 5.5"/></svg></button>
     <button id="forward" title="Adelante" aria-label="Adelante"><svg class="fsvg-ui" viewBox="0 0 24 24" aria-hidden="true"><circle class="ic-bg" cx="12" cy="12" r="9"/><path class="ic-main ic-shaft" d="M5.5 12h12"/><path class="ic-accent ic-head" d="M12.5 6.5 18 12l-5.5 5.5"/></svg></button>
     <button id="reload" title="Recargar" aria-label="Recargar"><svg class="fsvg-ui" viewBox="0 0 24 24" aria-hidden="true"><circle class="ic-bg" cx="12" cy="12" r="8"/><path class="ic-main" d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5"/><path class="ic-accent" d="M20 4v4.5h-4.5"/></svg></button>
@@ -80,6 +96,7 @@
       <button class="bookmark" id="bookmark" type="button" title="Guardar marcador" aria-label="Guardar marcador"><svg class="fsvg-ui" viewBox="0 0 24 24" aria-hidden="true"><path class="ic-bg" d="M12 3.2 14.72 8.71l6.08.88-4.4 4.29 1.04 6.06L12 17.08l-5.44 2.86 1.04-6.06-4.4-4.29 6.08-.88z"/><path class="ic-main" d="M12 3.2 14.72 8.71l6.08.88-4.4 4.29 1.04 6.06L12 17.08l-5.44 2.86 1.04-6.06-4.4-4.29 6.08-.88z"/></svg></button>
       <div id="omniboxDropdown" class="omnibox-dropdown" role="listbox" aria-label="Sugerencias de Omnibox" hidden></div>
     </form>
+    <div id="taskbarPinnedBar" class="taskbar-pinned-bar" aria-label="Accesos fijados" hidden></div>
     <button id="extensionsButton" title="Extensiones y complementos" aria-label="Extensiones y complementos" aria-expanded="false" class="toolbar-icon extensions-toolbar-button"><svg class="fsvg-ui" viewBox="0 0 24 24" aria-hidden="true"><path class="ic-bg" d="M14.5 4.2a2.1 2.1 0 0 1 2.1 2.1v1.4h1.7a1.7 1.7 0 0 1 1.7 1.7v3.1h-1.3a2 2 0 1 0 0 4H20v2.8a1.7 1.7 0 0 1-1.7 1.7h-3.1v-1.3a2 2 0 1 0-4 0V21H7.7A1.7 1.7 0 0 1 6 19.3v-3.1h1.3a2 2 0 1 0 0-4H6V9.4a1.7 1.7 0 0 1 1.7-1.7h2.7V6.3a2.1 2.1 0 0 1 4.1 0Z"/><path class="ic-main" d="M14.5 4.2a2.1 2.1 0 0 1 2.1 2.1v1.4h1.7a1.7 1.7 0 0 1 1.7 1.7v3.1h-1.3a2 2 0 1 0 0 4H20v2.8a1.7 1.7 0 0 1-1.7 1.7h-3.1v-1.3a2 2 0 1 0-4 0V21H7.7A1.7 1.7 0 0 1 6 19.3v-3.1h1.3a2 2 0 1 0 0-4H6V9.4a1.7 1.7 0 0 1 1.7-1.7h2.7V6.3a2.1 2.1 0 0 1 4.1 0Z"/><circle class="ic-accent ic-spark" cx="20.2" cy="4.2" r="1.4"/></svg><span id="extensionsBadge" class="extensions-badge" hidden>0</span></button>
     <button id="menuButton" title="Menú" aria-label="Menú" aria-expanded="false" class="toolbar-icon menu-toolbar-button"><svg class="fsvg-ui" viewBox="0 0 24 24" aria-hidden="true"><circle class="ic-bg" cx="12" cy="12" r="9"/><line class="ic-main ic-line-1" x1="5.5" y1="7" x2="18.5" y2="7"/><line class="ic-main ic-line-2" x1="5.5" y1="12" x2="18.5" y2="12"/><line class="ic-accent ic-line-3" x1="5.5" y1="17" x2="15" y2="17"/></svg><span id="menuUpdateDot" class="menu-update-dot" hidden aria-hidden="true"></span></button>
   </nav>
@@ -103,6 +120,7 @@
     <button data-menu-action="googleAccounts"><span><svg class="fsvg-ui" viewBox="0 0 24 24"><circle class="ic-bg" cx="12" cy="8.5" r="3.8"/><circle class="ic-accent" cx="12" cy="8.5" r="3.8"/><path class="ic-main" d="M5.5 20.5v-1.2a5.5 5.5 0 0 1 5.5-5.5h2a5.5 5.5 0 0 1 5.5 5.5v1.2"/></svg></span><span data-i18n="menu.googleAccounts">Cuentas de Google</span></button>
     <button data-menu-action="shortcuts"><span><svg class="fsvg-ui" viewBox="0 0 24 24"><rect class="ic-bg" x="3.5" y="3.5" width="7" height="7" rx="2"/><rect class="ic-bg" x="13.5" y="13.5" width="7" height="7" rx="2"/><rect class="ic-main" x="3.5" y="3.5" width="7" height="7" rx="2"/><rect class="ic-accent" x="13.5" y="3.5" width="7" height="7" rx="2"/><rect class="ic-main" x="13.5" y="13.5" width="7" height="7" rx="2"/><rect class="ic-accent" x="3.5" y="13.5" width="7" height="7" rx="2"/></svg></span><span data-i18n="menu.shortcuts">Accesos rápidos</span></button>
     <button data-menu-action="audio"><span><svg class="fsvg-ui" viewBox="0 0 24 24"><rect class="ic-bg" x="3.5" y="14" width="3.5" height="6" rx="1.5"/><rect class="ic-bg" x="17" y="14" width="3.5" height="6" rx="1.5"/><path class="ic-main" d="M4 17v-5a8 8 0 0 1 16 0v5"/><rect class="ic-accent" x="3.5" y="14" width="3.5" height="6" rx="1.5"/><rect class="ic-accent" x="17" y="14" width="3.5" height="6" rx="1.5"/></svg></span><span data-i18n="menu.audio">Reproductor de audio</span></button>
+    <button data-menu-action="taskbar"><span><svg class="fsvg-ui" viewBox="0 0 24 24"><rect class="ic-bg" x="3" y="5" width="18" height="14" rx="3"/><rect class="ic-main" x="3" y="5" width="18" height="14" rx="3"/><line class="ic-accent" x1="3" y1="15" x2="21" y2="15"/><circle class="ic-accent" cx="7.5" cy="17" r="1"/><circle class="ic-accent" cx="12" cy="17" r="1"/><circle class="ic-accent" cx="16.5" cy="17" r="1"/></svg></span><span>Barra de tareas</span></button>
     <button data-menu-action="customize"><span><svg class="fsvg-ui" viewBox="0 0 24 24"><path class="ic-bg" d="M14.5 4.2a2.1 2.1 0 0 1 2.1 2.1v1.4h1.7a1.7 1.7 0 0 1 1.7 1.7v3.1h-1.3a2 2 0 1 0 0 4H20v2.8a1.7 1.7 0 0 1-1.7 1.7h-3.1v-1.3a2 2 0 1 0-4 0V21H7.7A1.7 1.7 0 0 1 6 19.3v-3.1h1.3a2 2 0 1 0 0-4H6V9.4a1.7 1.7 0 0 1 1.7-1.7h2.7V6.3a2.1 2.1 0 0 1 4.1 0Z"/><path class="ic-main" d="M14.5 4.2a2.1 2.1 0 0 1 2.1 2.1v1.4h1.7a1.7 1.7 0 0 1 1.7 1.7v3.1h-1.3a2 2 0 1 0 0 4H20v2.8a1.7 1.7 0 0 1-1.7 1.7h-3.1v-1.3a2 2 0 1 0-4 0V21H7.7A1.7 1.7 0 0 1 6 19.3v-3.1h1.3a2 2 0 1 0 0-4H6V9.4a1.7 1.7 0 0 1 1.7-1.7h2.7V6.3a2.1 2.1 0 0 1 4.1 0Z"/></svg></span><span data-i18n="menu.customize">Extensiones y temas</span></button>
     <button data-menu-action="settings"><span><svg class="fsvg-ui" viewBox="0 0 24 24"><circle class="ic-bg" cx="12" cy="12" r="3"/><circle class="ic-accent" cx="12" cy="12" r="3"/><path class="ic-main ic-gear" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span data-i18n="menu.settings">Configuración</span></button>
   </div>
@@ -950,6 +968,7 @@
     <p class="dialog-copy">Cambia el aspecto y activa funciones integradas en las páginas.</p>
     <div id="customizeSectionNav" class="customize-section-nav" role="navigation" aria-label="Secciones">
       <button type="button" class="customize-nav-pill" data-scroll-target="themeGrid">Temas</button>
+      <button type="button" class="customize-nav-pill" data-scroll-target="taskbarCustomizeHeading">Barra de tareas</button>
       <button type="button" class="customize-nav-pill" data-scroll-target="extensionStoreHeading">Tienda de extensiones</button>
       <button type="button" class="customize-nav-pill" data-scroll-target="userPackagesHeading">Instaladas</button>
       <button type="button" class="customize-nav-pill" data-scroll-target="extensionBuilderHeading">Crear extensión</button>
@@ -982,7 +1001,13 @@
     <label class="setting-select">Estilo del cursor
       <select id="cursorPreset"><option value="arrow">Flecha Fennec / Espacio (predeterminado) · borde blanco e interior negro</option><option value="nova">Nova estelar · borde blanco e interior negro</option><option value="tennis-ball">Tennis Ball · rebota al cargar</option><option value="fennec">Zorro Fennec · pulso al cargar</option><option value="default">Puntero estándar del sistema (ChromeOS)</option></select>
     </label>
-    <h3>Disposición y pestañas</h3>
+    <h3 id="taskbarCustomizeHeading">Barra de tareas y disposición</h3>
+    <div class="extension-studio-launcher taskbar-customize-launcher">
+      <p class="dialog-copy package-copy"><b>Barra de tareas personalizable (sin temas):</b> elige qué botones mostrar, reordénalos, fija accesos o URLs, ajusta tamaño, forma, estilo flotante/cristal y colores propios en cualquier tema.</p>
+      <div class="extension-builder-actions">
+        <button id="openTaskbarCustomizerBtn" class="primary-button" type="button">Personalizar barra de tareas</button>
+      </div>
+    </div>
     <label class="setting-select">Posición de pestañas y barras
       <select id="tabsPosition"><option value="top">Arriba (predeterminado)</option><option value="bottom">Abajo (estilo inferior)</option></select>
     </label>
@@ -1068,6 +1093,7 @@
     <label class="setting-select">Posición de pestañas y controles
       <select id="tabsPositionSettings"><option value="top">Arriba (predeterminado)</option><option value="bottom">Abajo (estilo inferior)</option></select>
     </label>
+    <button id="openTaskbarFromSettingsBtn" class="secondary-button taskbar-settings-launch-btn" type="button">Personalizar barra de tareas (botones, accesos y colores)…</button>
     <label class="setting-select">Tipografía de la interfaz
       <select id="fontPresetSettings"><option value="google-sans">Google Sans (predeterminado)</option><option value="inter">Inter</option><option value="roboto">Roboto</option><option value="arial">Arial</option></select>
     </label>
@@ -1232,6 +1258,101 @@
         <button id="setupNextBtn" class="primary-button" type="button" data-i18n="setup.next">Siguiente</button>
       </div>
     </footer>
+  </dialog>
+  <dialog id="taskbarDialog" class="panel-dialog taskbar-dialog" aria-labelledby="taskbarDialogTitle">
+    <div class="dialog-head">
+      <div>
+        <span class="eyebrow">PERSONALIZACIÓN INDEPENDIENTE · SIN REQUISITO DE TEMAS</span>
+        <h2 id="taskbarDialogTitle">Personalizar barra de tareas</h2>
+      </div>
+      <button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <p class="dialog-copy">Ajusta botones, orden, accesos fijados, estilo, tamaño y colores de la barra de navegación y tareas. Funciona en cualquier tema sin necesidad de crear ni usar temas externos.</p>
+
+    <h3>Estilo y posición</h3>
+    <div class="taskbar-grid-controls">
+      <label class="setting-select">Posición en pantalla
+        <select id="tbTabsPosition">
+          <option value="top">Arriba (predeterminado)</option>
+          <option value="bottom">Abajo (estilo Dock)</option>
+        </select>
+      </label>
+      <label class="setting-select">Estilo visual
+        <select id="tbStyleSelect">
+          <option value="theme">Seguir tema actual</option>
+          <option value="glass">Cristal translúcido (Glass)</option>
+          <option value="floating">Barra flotante (Dock)</option>
+          <option value="solid">Sólido personalizado</option>
+          <option value="minimal">Compacto minimalista</option>
+        </select>
+      </label>
+      <label class="setting-select">Tamaño de barra
+        <select id="tbDensitySelect">
+          <option value="compact">Compacta (46 px)</option>
+          <option value="normal">Normal (58 px)</option>
+          <option value="large">Grande (66 px)</option>
+        </select>
+      </label>
+      <label class="setting-select">Forma de botones y Omnibox
+        <select id="tbShapeSelect">
+          <option value="pill">Cápsula (redondeado)</option>
+          <option value="rounded">Suave (moderno)</option>
+          <option value="square">Recto (técnico)</option>
+        </select>
+      </label>
+      <label class="setting-select">Disposición horizontal
+        <select id="tbLayoutSelect">
+          <option value="standard">Estándar</option>
+          <option value="centered">Omnibox centrado</option>
+          <option value="compact-left">Navegación agrupada + derecha</option>
+        </select>
+      </label>
+    </div>
+
+    <h3>Colores propios de la barra (opcional)</h3>
+    <div class="taskbar-color-card">
+      <label class="theme-toggle-check taskbar-custom-toggle">
+        <input id="tbCustomColors" type="checkbox">
+        <span>Usar colores y transparencia propios en la barra (anula el color del tema activo)</span>
+      </label>
+      <div class="theme-color-grid taskbar-color-pickers">
+        <label class="theme-color-field"><span>Fondo de barra</span><input id="tbBgColor" type="color" value="#1e1930"></label>
+        <label class="theme-color-field"><span>Color de texto/iconos</span><input id="tbTextColor" type="color" value="#f7f3ff"></label>
+        <label class="theme-color-field"><span>Color acento/borde</span><input id="tbAccentColor" type="color" value="#ff7139"></label>
+      </div>
+      <div class="theme-sliders-grid">
+        <label>Opacidad de barra (<span id="tbAlphaVal">92%</span>)<input id="tbAlpha" type="range" min="45" max="100" step="1" value="92"></label>
+        <label>Desenfoque de fondo (<span id="tbBlurVal">14px</span>)<input id="tbBlur" type="range" min="0" max="28" step="1" value="14"></label>
+      </div>
+    </div>
+
+    <h3>Botones visibles y orden</h3>
+    <div id="tbControlsList" class="taskbar-controls-list"></div>
+    <div class="taskbar-order-card">
+      <div class="theme-visual-section-head">
+        <b>Orden de bloques en la barra</b>
+        <small>Mueve a izquierda o derecha</small>
+      </div>
+      <div id="tbBlockOrderList" class="taskbar-order-list"></div>
+    </div>
+
+    <h3>Accesos y utilidades fijadas en la barra</h3>
+    <label class="theme-toggle-check taskbar-custom-toggle">
+      <input id="tbShowPinnedLabels" type="checkbox">
+      <span>Mostrar etiqueta de texto junto a cada acceso fijado</span>
+    </label>
+    <div id="tbPinnedToolsGrid" class="taskbar-pinned-grid"></div>
+    <form id="tbAddCustomPinForm" class="shortcut-form taskbar-pin-form">
+      <label>Nombre del acceso<input id="tbCustomPinName" maxlength="20" required placeholder="Ej. YouTube"></label>
+      <label>URL o <code>fendev://</code><input id="tbCustomPinUrl" required inputmode="url" placeholder="https://youtube.com"></label>
+      <button class="primary-button" type="submit">Fijar en barra</button>
+    </form>
+    <div id="tbCustomPinsList" class="taskbar-custom-pins-list"></div>
+
+    <div class="taskbar-dialog-footer">
+      <button id="tbResetBtn" class="secondary-button" type="button">Restaurar barra predeterminada</button>
+      <button class="primary-button" type="button" data-close>Listo</button>
+    </div>
   </dialog>
   <div id="auroraPointerLight" class="aurora-pointer-light" aria-hidden="true"></div>
   <div class="toast" id="toast" role="status"></div>
