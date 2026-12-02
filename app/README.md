@@ -284,3 +284,6 @@ Versión 1.1.92 (Code Name: Mountain):
 
 ## Versión 1.1.96 (Code Name: Mountain)
 - **Reproducción de vídeo IWA corregida**: Carga de vídeo mediante `Blob` URL para evitar cortes por peticiones `Range` en bundles WebBundle `isolated-app://`.
+
+## Versión 1.1.97 (Code Name: Mountain)
+- **Reproducción automática reforzada en vídeo interno**: Añadido atributo `autoplay`, inicio inmediato tras asignar la fuente, reintento automático con respaldo silenciado si el sistema bloquea autoplay con audio y desbloqueo de sonido al interactuar.
