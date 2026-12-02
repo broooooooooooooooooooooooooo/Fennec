@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.95';
+const APP_VERSION = '1.1.96';
 const APP_CODENAME = 'Mountain';
 const BUILD_UPDATE_CHANNEL = 'mountain';
 const FENDEV_VERSION = '1.3.1';
@@ -14659,16 +14659,35 @@ function initAirCastPage() {
  * fendev://missingno · Oculto: oculta toda la UI hasta reiniciar y reproduce video
  * ============================================================================ */
 let missingnoLocked = false;
-function triggerMissingnoMode() {
-  missingnoLocked = true;
-  document.body.dataset.missingno = 'true';
-  try { hideMenu(); } catch {}
-  try { closeOmniboxSuggestions?.(); } catch {}
-  try { document.querySelectorAll('dialog[open]').forEach(d => d.close?.()); } catch {}
-  try { document.activeElement?.blur?.(); } catch {}
-  const video = $('#missingnoVideo');
-  if (video) {
-    video.currentTime = 0;
+let missingnoVideoBlobUrl = '';
+let missingnoVideoLoadPromise = null;
+
+function ensureMissingnoVideoUrl() {
+  if (missingnoVideoBlobUrl) return Promise.resolve(missingnoVideoBlobUrl);
+  if (missingnoVideoLoadPromise) return missingnoVideoLoadPromise;
+  missingnoVideoLoadPromise = (async () => {
+    try {
+      const resp = await fetch('/missingno.mp4', { cache: 'force-cache' });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const buf = await resp.arrayBuffer();
+      const blob = new Blob([buf], { type: 'video/mp4' });
+      missingnoVideoBlobUrl = URL.createObjectURL(blob);
+      return missingnoVideoBlobUrl;
+    } catch {
+      return '/missingno.mp4';
+    }
+  })();
+  return missingnoVideoLoadPromise;
+}
+
+function playMissingnoVideoElement(video) {
+  if (!video) return;
+  video.loop = true;
+  video.playsInline = true;
+  if (video.readyState >= 1 && video.currentTime > 0.25) {
+    try { video.currentTime = 0; } catch {}
+  }
+  const tryPlay = () => {
     video.muted = false;
     const p = video.play();
     if (p && typeof p.catch === 'function') {
@@ -14677,7 +14696,27 @@ function triggerMissingnoMode() {
         video.play().catch(() => {});
       });
     }
+  };
+  if (video.readyState >= 2) tryPlay();
+  else video.addEventListener('canplay', tryPlay, { once: true });
+}
+
+async function triggerMissingnoMode() {
+  missingnoLocked = true;
+  document.body.dataset.missingno = 'true';
+  try { hideMenu(); } catch {}
+  try { closeOmniboxSuggestions?.(); } catch {}
+  try { document.querySelectorAll('dialog[open]').forEach(d => d.close?.()); } catch {}
+  try { document.activeElement?.blur?.(); } catch {}
+  const video = $('#missingnoVideo');
+  if (!video) return;
+  const srcUrl = await ensureMissingnoVideoUrl();
+  if (!missingnoLocked) return;
+  if (video.src !== srcUrl) {
+    video.src = srcUrl;
+    video.load();
   }
+  playMissingnoVideoElement(video);
 }
 
 function initMissingno() {
