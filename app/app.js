@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.81';
+const APP_VERSION = '1.1.82';
 const APP_CODENAME = 'Mountain';
 const BUILD_UPDATE_CHANNEL = 'mountain';
 const FENDEV_VERSION = '1.3.0';
@@ -676,6 +676,57 @@ function createSvgIcon(data, { filled = false, strokeWidth = '2' } = {}) {
     svg.append(path);
   }
   return svg;
+}
+
+const FENNEC_SVG_ICON_NAMES = new Set([
+  'calc', 'extension', 'vault', 'chat', 'audio', 'viewer', 'readme', 'about', 'fox',
+  'shield', 'moon', 'sparkles', 'link', 'arrow-up', 'type', 'video', 'notes', 'chart',
+  'inspector', 'search', 'clock', 'tabs', 'bookmark', 'command', 'globe', 'unit',
+  'file-image', 'file-pdf'
+]);
+
+const FENNEC_ICON_ALIAS_MAP = Object.freeze({
+  '🛡️': 'shield', '🛡': 'shield', '🌙': 'moon', '✨': 'sparkles', '🔗': 'link',
+  '⬆️': 'arrow-up', '⬆': 'arrow-up', 'Aa': 'type', '🧩': 'extension',
+  '🎬': 'video', '📝': 'notes', '📊': 'chart', '🔍': 'inspector', '🔒': 'vault',
+  '∑': 'calc', '=': 'calc', '💬': 'chat', '🎵': 'audio', '📄': 'viewer',
+  '📖': 'readme', 'ℹ': 'about', 'ℹ️': 'about', '🦊': 'fox', '🕒': 'clock',
+  '↺': 'clock', '◷': 'clock', '⇄': 'tabs', '★': 'bookmark', '⚡': 'sparkles',
+  '⌘': 'command', '🌐': 'globe', '⌕': 'search', '✦': 'sparkles', '🖼️': 'file-image',
+  '📅': 'clock'
+});
+
+function resolveFennecSvgName(rawIcon, fallback = '') {
+  const clean = String(rawIcon || '').trim();
+  if (FENNEC_SVG_ICON_NAMES.has(clean)) return clean;
+  const aliased = FENNEC_ICON_ALIAS_MAP[clean];
+  if (aliased && FENNEC_SVG_ICON_NAMES.has(aliased)) return aliased;
+  if (fallback && FENNEC_SVG_ICON_NAMES.has(fallback)) return fallback;
+  return '';
+}
+
+function createCustomSvgImg(name, className = 'fsvg-img') {
+  const img = document.createElement('img');
+  img.src = `/icons/${encodeURIComponent(name)}.svg`;
+  img.alt = '';
+  img.className = className;
+  img.decoding = 'async';
+  img.setAttribute('aria-hidden', 'true');
+  return img;
+}
+
+function appendFennecIcon(container, rawIcon, fallback = 'extension') {
+  if (!container) return;
+  const svgName = resolveFennecSvgName(rawIcon, '');
+  if (svgName) {
+    container.append(createCustomSvgImg(svgName));
+  } else if (rawIcon && !FENNEC_ICON_ALIAS_MAP[String(rawIcon).trim()]) {
+    container.textContent = String(rawIcon).trim().slice(0, 4);
+  } else if (fallback && FENNEC_SVG_ICON_NAMES.has(fallback)) {
+    container.append(createCustomSvgImg(fallback));
+  } else {
+    container.append(createCustomSvgImg('extension'));
+  }
 }
 
 function activeTab() {
@@ -3026,7 +3077,9 @@ function parseFennecExtensionPackage(data, fileMap = null) {
     version: extVersion,
     runAt,
     description: String(data.description || '').slice(0, 180),
-    icon: typeof data.icon === 'string' && data.icon.trim() ? data.icon.trim().slice(0, 4) : '🧩',
+    icon: typeof data.icon === 'string' && data.icon.trim()
+      ? (resolveFennecSvgName(data.icon) || data.icon.trim().slice(0, 24))
+      : 'extension',
     sites,
     pausedSites,
     features: {
@@ -3060,7 +3113,7 @@ function detectPackageKind(fileName, data) {
 const EXTENSION_STORE_CATALOG = [
   {
     id: 'oculta-anuncios',
-    icon: '🛡',
+    icon: 'shield',
     tag: 'Privacidad',
     name: 'uClean Ad & Banner Blocker',
     description: 'Oculta contenedores publicitarios, anuncios patrocinados y avisos molestos en tiempo real.',
@@ -3068,7 +3121,7 @@ const EXTENSION_STORE_CATALOG = [
   },
   {
     id: 'dark-reader-pro',
-    icon: '🌙',
+    icon: 'moon',
     tag: 'Apariencia',
     name: 'Dark Reader Pro',
     description: 'Aplica un modo oscuro inteligente a páginas claras conservando fotos y vídeos naturales.',
@@ -3076,7 +3129,7 @@ const EXTENSION_STORE_CATALOG = [
   },
   {
     id: 'resumen-local',
-    icon: '✨',
+    icon: 'sparkles',
     tag: 'Productividad',
     name: 'Resumen IA & Lectura Local',
     description: 'Activa resumen extractivo en tu dispositivo y mejora la legibilidad de artículos largos.',
@@ -3085,7 +3138,7 @@ const EXTENSION_STORE_CATALOG = [
   },
   {
     id: 'clean-url-guard',
-    icon: '🔗',
+    icon: 'link',
     tag: 'Privacidad',
     name: 'Clean URL & Anti-Rastreo',
     description: 'Elimina automáticamente parámetros de rastreo (utm_*, fbclid, gclid, igshid) al navegar.',
@@ -3093,7 +3146,7 @@ const EXTENSION_STORE_CATALOG = [
   },
   {
     id: 'focus-scroll-helper',
-    icon: '⬆',
+    icon: 'arrow-up',
     tag: 'Navegación',
     name: 'Volver Arriba & Enfoque',
     description: 'Añade un botón flotante «Subir» en páginas largas y resalta los controles enfocados.',
@@ -3102,7 +3155,7 @@ const EXTENSION_STORE_CATALOG = [
   },
   {
     id: 'accessible-reading',
-    icon: 'Aa',
+    icon: 'type',
     tag: 'Accesibilidad',
     name: 'Lectura Clara (Espaciado Plus)',
     description: 'Aumenta el interlineado y la separación entre letras para reducir la fatiga visual.',
@@ -3261,7 +3314,7 @@ function renderExtensionCatalog() {
     top.className = 'extension-catalog-top';
     const icon = document.createElement('span');
     icon.className = 'extension-catalog-icon';
-    icon.textContent = item.icon;
+    appendFennecIcon(icon, item.icon, 'extension');
     const meta = document.createElement('div');
     meta.className = 'extension-catalog-meta';
     const title = document.createElement('b');
@@ -3318,7 +3371,7 @@ function exportUserExtension(packageId) {
     extVersion: ext.version || '1.0.0',
     runAt: ext.runAt || 'document_idle',
     description: ext.description || '',
-    icon: ext.icon || '🧩',
+    icon: ext.icon || 'extension',
     ...(ext.sites?.length ? { sites: ext.sites } : {}),
     ...(ext.features?.hideSelectors?.length ? { hide: ext.features.hideSelectors } : {}),
     ...(ext.features?.removeSelectors?.length ? { remove: ext.features.removeSelectors } : {}),
@@ -3388,7 +3441,11 @@ function renderUserPackages() {
     const info = document.createElement('span');
     info.className = 'user-package-info';
     const name = document.createElement('b');
-    name.textContent = `${item.packageType === 'extension' && item.icon ? `${item.icon} ` : ''}${item.name}`;
+    name.className = 'user-package-title-row';
+    const iconBadge = document.createElement('span');
+    iconBadge.className = 'fsvg-inline-badge';
+    appendFennecIcon(iconBadge, item.packageType === 'theme' ? 'sparkles' : item.icon, item.packageType === 'theme' ? 'sparkles' : 'extension');
+    name.append(iconBadge, document.createTextNode(item.name));
     const detail = document.createElement('small');
     const siteInfo = item.packageType === 'extension' && item.sites?.length ? ` · Sitios: ${item.sites.join(', ')}` : '';
     const pausedInfo = item.packageType === 'extension' && item.pausedSites?.length ? ` · Pausada en: ${item.pausedSites.join(', ')}` : '';
@@ -3462,7 +3519,11 @@ function renderToolbarExtensions() {
     const info = document.createElement('div');
     info.className = 'toolbar-extension-info';
     const title = document.createElement('b');
-    title.textContent = `${item.icon ? `${item.icon} ` : ''}${item.name}`;
+    title.className = 'toolbar-ext-title-row';
+    const extBadge = document.createElement('span');
+    extBadge.className = 'fsvg-inline-badge';
+    appendFennecIcon(extBadge, item.icon, 'extension');
+    title.append(extBadge, document.createTextNode(item.name));
     const sub = document.createElement('small');
     const ruleAllowed = !fullHost || extensionMatchesRule(item, fullHost);
     const isPausedOnSite = Boolean(fullHost && hostMatchesPatternList(item.pausedSites || [], fullHost));
@@ -4242,7 +4303,7 @@ function evaluateOmniboxInstantAnswer(rawInput) {
       return {
         kind: 'calc',
         section: 'Respuesta instantánea',
-        icon: '⇄',
+        icon: 'unit',
         label: `= ${resultText}`,
         detail: `${amount} ${uFrom.label} → ${resultText} · Clic para copiar`,
         badge: 'Conversor',
@@ -4996,7 +5057,8 @@ function renderOmniboxList(listEl, inputEl, items, highlightNeedle, { surface = 
       img.referrerPolicy = 'no-referrer';
       img.addEventListener('error', () => {
         icon.classList.remove('has-thumb');
-        icon.textContent = item.icon || '✦';
+        icon.replaceChildren();
+        appendFennecIcon(icon, item.icon, 'sparkles');
       });
       icon.append(img);
     } else if (item.colorSwatch) {
@@ -5012,11 +5074,12 @@ function renderOmniboxList(listEl, inputEl, items, highlightNeedle, { surface = 
       fav.loading = 'lazy';
       fav.referrerPolicy = 'no-referrer';
       fav.addEventListener('error', () => {
-        icon.textContent = item.icon || '🌐';
+        icon.replaceChildren();
+        appendFennecIcon(icon, item.icon, 'globe');
       });
       icon.append(fav);
     } else {
-      icon.textContent = item.icon || '⌕';
+      appendFennecIcon(icon, item.icon, 'search');
     }
 
     const copy = document.createElement('span');
@@ -6478,12 +6541,12 @@ function renderVaultItemsList(items) {
     row.className = 'vault-item-row';
     const icon = document.createElement('span');
     icon.className = 'vault-item-icon';
-    if (item.type === 'note') icon.textContent = '📝';
-    else if (item.mime.startsWith('image/')) icon.textContent = '🖼️';
-    else if (item.mime.startsWith('video/')) icon.textContent = '🎬';
-    else if (item.mime.startsWith('audio/')) icon.textContent = '🎵';
-    else if (item.mime.includes('pdf')) icon.textContent = '📄';
-    else icon.textContent = '🔒';
+    if (item.type === 'note') appendFennecIcon(icon, 'notes');
+    else if (item.mime.startsWith('image/')) appendFennecIcon(icon, 'file-image');
+    else if (item.mime.startsWith('video/')) appendFennecIcon(icon, 'video');
+    else if (item.mime.startsWith('audio/')) appendFennecIcon(icon, 'audio');
+    else if (item.mime.includes('pdf')) appendFennecIcon(icon, 'file-pdf');
+    else appendFennecIcon(icon, 'vault');
 
     const info = document.createElement('div');
     info.className = 'vault-item-info';
@@ -8915,15 +8978,15 @@ function renderFendevHubPage() {
   if (!grid) return;
   grid.replaceChildren();
   const cards = [
-    { icon: '∑', title: 'Calculadora Científica', url: 'fendev://calc', desc: 'Expresiones científicas, trigonometría, bases HEX/DEC/BIN, conversor e historial.' },
-    { icon: '🧩', title: 'Estudio de Extensiones', url: 'fendev://extension', desc: 'Crea e importa extensiones reales estilo Firefox/Chrome con JS, DOM y Manifest V3.' },
-    { icon: '🔒', title: 'Carpeta Cifrada', url: 'fendev://vault', desc: 'Bóveda local AES-GCM de 256 bits para guardar notas secretas y archivos.' },
-    { icon: '💬', title: 'Chat de Fennec', url: 'fendev://chat', desc: 'Mensajería directa P2P mediante invitaciones WebRTC sin servidores centrales.' },
-    { icon: '🎵', title: 'Reproductor de Audio', url: 'fendev://audio', desc: 'Escucha archivos .mp3, .ogg y .wav locales con Web Audio sin salir de Fennec.' },
-    { icon: '📄', title: 'Visor de Archivos', url: 'fendev://viewer', desc: 'Abre imágenes, SVG, PDF, vídeo y texto localmente sin subir archivos.' },
-    { icon: '📖', title: 'README y Novedades', url: 'fendev://readme', desc: 'Historial completo de versiones y guía técnica de Fennec.' },
-    { icon: 'ℹ', title: 'Acerca de Fennec', url: 'fendev://about', desc: 'Versión instalada, rama Mountain/Beta, Chromium y origen IWA.' },
-    { icon: '🦊', title: 'El Rincón Secreto', url: 'fendev://easter-egg', desc: 'Minijuego interactivo de la ballesta de lápices de Fennec.' }
+    { icon: 'calc', title: 'Calculadora Científica', url: 'fendev://calc', desc: 'Expresiones científicas, trigonometría, bases HEX/DEC/BIN, conversor e historial.' },
+    { icon: 'extension', title: 'Estudio de Extensiones', url: 'fendev://extension', desc: 'Crea e importa extensiones reales estilo Firefox/Chrome con JS, DOM y Manifest V3.' },
+    { icon: 'vault', title: 'Carpeta Cifrada', url: 'fendev://vault', desc: 'Bóveda local AES-GCM de 256 bits para guardar notas secretas y archivos.' },
+    { icon: 'chat', title: 'Chat de Fennec', url: 'fendev://chat', desc: 'Mensajería directa P2P mediante invitaciones WebRTC sin servidores centrales.' },
+    { icon: 'audio', title: 'Reproductor de Audio', url: 'fendev://audio', desc: 'Escucha archivos .mp3, .ogg y .wav locales con Web Audio sin salir de Fennec.' },
+    { icon: 'viewer', title: 'Visor de Archivos', url: 'fendev://viewer', desc: 'Abre imágenes, SVG, PDF, vídeo y texto localmente sin subir archivos.' },
+    { icon: 'readme', title: 'README y Novedades', url: 'fendev://readme', desc: 'Historial completo de versiones y guía técnica de Fennec.' },
+    { icon: 'about', title: 'Acerca de Fennec', url: 'fendev://about', desc: 'Versión instalada, rama Mountain/Beta, Chromium y origen IWA.' },
+    { icon: 'fox', title: 'El Rincón Secreto', url: 'fendev://easter-egg', desc: 'Minijuego interactivo de la ballesta de lápices de Fennec.' }
   ];
   cards.forEach(item => {
     const card = document.createElement('button');
@@ -8933,7 +8996,7 @@ function renderFendevHubPage() {
     top.className = 'fendev-hub-card-top';
     const icon = document.createElement('span');
     icon.className = 'fendev-hub-icon';
-    icon.textContent = item.icon;
+    appendFennecIcon(icon, item.icon, 'fox');
     const urlTag = document.createElement('span');
     urlTag.className = 'fendev-hub-url';
     urlTag.textContent = item.url;
@@ -9329,7 +9392,7 @@ const EXT_STUDIO_TEMPLATES = Object.freeze({
   'pip-video': {
     name: 'Barra PiP y Velocidad en Vídeos',
     id: 'fennec-video-pip-bar',
-    icon: '🎬',
+    icon: 'video',
     version: '1.0.0',
     matches: '*://*/*',
     runAt: 'document_idle',
@@ -9340,7 +9403,7 @@ const EXT_STUDIO_TEMPLATES = Object.freeze({
   'sticky-notes': {
     name: 'Notas Flotantes por Web',
     id: 'fennec-site-notes',
-    icon: '📝',
+    icon: 'notes',
     version: '1.0.0',
     matches: '*://*/*',
     runAt: 'document_idle',
@@ -9351,7 +9414,7 @@ const EXT_STUDIO_TEMPLATES = Object.freeze({
   'reading-progress': {
     name: 'Barra de Progreso + Palabras',
     id: 'fennec-reading-hud',
-    icon: '📊',
+    icon: 'chart',
     version: '1.0.0',
     matches: '*://*/*',
     runAt: 'document_idle',
@@ -9362,7 +9425,7 @@ const EXT_STUDIO_TEMPLATES = Object.freeze({
   'dom-inspector': {
     name: 'Inspector de Selectores DOM',
     id: 'fennec-dom-inspector',
-    icon: '🔍',
+    icon: 'inspector',
     version: '1.0.0',
     matches: '*://*/*',
     runAt: 'document_idle',
@@ -9412,7 +9475,7 @@ function loadExtensionIntoStudioEditor(ext) {
     $('#extStudioName').value = '';
     $('#extStudioId').value = '';
     $('#extStudioVersion').value = '1.0.0';
-    $('#extStudioIcon').value = '🧩';
+    $('#extStudioIcon').value = 'extension';
     $('#extStudioMatches').value = '*://*/*';
     $('#extStudioRunAt').value = 'document_idle';
     $('#extStudioDesc').value = '';
@@ -9424,7 +9487,7 @@ function loadExtensionIntoStudioEditor(ext) {
     $('#extStudioName').value = ext.name || '';
     $('#extStudioId').value = ext.id || '';
     $('#extStudioVersion').value = ext.version || '1.0.0';
-    $('#extStudioIcon').value = ext.icon || '🧩';
+    $('#extStudioIcon').value = ext.icon || 'extension';
     $('#extStudioMatches').value = (ext.sites || ['*://*/*']).join(', ');
     $('#extStudioRunAt').value = ext.runAt || 'document_idle';
     $('#extStudioDesc').value = ext.description || '';
@@ -9458,7 +9521,8 @@ function renderExtensionStudio() {
     const head = document.createElement('div');
     head.className = 'ext-studio-item-head';
     const icon = document.createElement('span');
-    icon.textContent = ext.icon || '🧩';
+    icon.className = 'fsvg-inline-badge';
+    appendFennecIcon(icon, ext.icon, 'extension');
     const b = document.createElement('b');
     b.textContent = ext.name;
     head.append(icon, b);
@@ -9563,7 +9627,7 @@ function initExtensionStudio() {
       ...(editingId || customId ? { id: editingId || customId } : {}),
       name: $('#extStudioName').value.trim(),
       extVersion: $('#extStudioVersion').value.trim() || '1.0.0',
-      icon: $('#extStudioIcon').value.trim() || '🧩',
+      icon: $('#extStudioIcon').value.trim() || 'extension',
       runAt: $('#extStudioRunAt').value || 'document_idle',
       description: $('#extStudioDesc').value.trim(),
       sites,

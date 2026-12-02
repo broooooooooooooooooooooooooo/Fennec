@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Documento PDF">
+  <defs>
+    <linearGradient id="gPdf" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fb7185"/><stop offset="100%" stop-color="#ff9e5e"/></linearGradient>
+  </defs>
+  <path d="M8 4h10.5L24 9.5V26a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" fill="url(#gPdf)" fill-opacity=".18" stroke="url(#gPdf)" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M18 4v6h6" fill="none" stroke="url(#gPdf)" stroke-width="1.6"/>
+  <line class="pf-l" x1="9.5" y1="16" x2="20.5" y2="16" stroke="#fda4af" stroke-width="1.9" stroke-linecap="round"/>
+  <line x1="9.5" y1="20.5" x2="17.5" y2="20.5" stroke="#fdba74" stroke-width="1.9" stroke-linecap="round"/>
+  <style>
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    .pf-l{animation:pf 2.4s ease-in-out infinite}
+    @keyframes pf{0%,100%{opacity:.65}50%{opacity:1}}
+  </style>
+</svg>

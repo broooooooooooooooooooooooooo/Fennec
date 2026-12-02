@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Lectura Clara">
+  <defs>
+    <linearGradient id="gTyp" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient>
+  </defs>
+  <rect x="4" y="5" width="24" height="22" rx="6" fill="url(#gTyp)" fill-opacity=".16" stroke="url(#gTyp)" stroke-width="1.6"/>
+  <path class="tp-a" d="M8.5 21 12.2 11h1.6L17.5 21M9.8 18h6.4" fill="none" stroke="#e0e7ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="tp-dot" cx="22.5" cy="18.2" r="2.6" fill="none" stroke="#7dd3fc" stroke-width="1.8"/>
+  <line x1="25.1" y1="15.5" x2="25.1" y2="21" stroke="#7dd3fc" stroke-width="1.8" stroke-linecap="round"/>
+  <style>
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    .tp-dot{animation:tp 2.8s ease-in-out infinite}
+    @keyframes tp{0%,100%{opacity:1}50%{opacity:.55}}
+  </style>
+</svg>

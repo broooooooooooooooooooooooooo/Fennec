@@ -196,3 +196,9 @@ Versión 1.1.81 (Code Name: Mountain):
   - **Historial de búsquedas recientes** persistente (icono `🕒`) con borrado individual (`✕` o `Shift+Supr`) y borrado rápido, visible al enfocar tanto la barra superior como el buscador de nueva pestaña.
   - **Tarjetas de entidad enriquecidas** (miniatura 36×36, título y descripción), **sufijo completado en negrita** estilo Chrome, botón **`↖`** para insertar y refinar búsquedas, favicons reales en sitios/marcadores/pestañas y respuestas instantáneas de conversor de unidades (`100 km a millas`, `30 c a f`), color `#hex`, hora/fecha y calculadora.
 
+Versión 1.1.82 (Code Name: Mountain):
+- **Iconos `.svg` customizados con animaciones** en todo Fennec:
+  - Nueva biblioteca vectorial de 28 iconos `.svg` animados propios (`/icons/*.svg`) con gradientes duotono, destellos, manecillas en movimiento, ecualizador de audio, radar y soporte de accesibilidad (`prefers-reduced-motion`).
+  - Rediseño de barra de herramientas, menú principal y buscador con SVGs multicapa animables (`.ic-bg`, `.ic-main`, `.ic-accent`) y efectos de micro-interacción.
+  - Integración completa en `fendev://` Hub, Omnibox, Tienda y Estudio de Extensiones, barra de extensiones y Bóveda cifrada.
+

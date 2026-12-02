@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Subir y Enfoque">
+  <defs>
+    <linearGradient id="gUp" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff8c42"/><stop offset="100%" stop-color="#ffd269"/></linearGradient>
+  </defs>
+  <rect x="4.5" y="4.5" width="23" height="23" rx="7" fill="url(#gUp)" fill-opacity=".16" stroke="url(#gUp)" stroke-width="1.6"/>
+  <g class="up-arr"><path d="M16 21.5V10.5M11 15l5-5 5 5" fill="none" stroke="url(#gUp)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <style>
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    .up-arr{animation:upbob 1.8s ease-in-out infinite}
+    @keyframes upbob{0%,100%{transform:translateY(1.2px)}50%{transform:translateY(-1.8px)}}
+  </style>
+</svg>

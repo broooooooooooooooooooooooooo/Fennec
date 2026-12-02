@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Inspector DOM">
+  <defs>
+    <linearGradient id="gIns" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ffb3"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient>
+  </defs>
+  <circle cx="14.5" cy="14.5" r="8.5" fill="url(#gIns)" fill-opacity=".16" stroke="url(#gIns)" stroke-width="1.8"/>
+  <circle class="ins-r" cx="14.5" cy="14.5" r="3.5" fill="none" stroke="#6ee7b7" stroke-width="1.5"/>
+  <line x1="20.8" y1="20.8" x2="26.5" y2="26.5" stroke="url(#gIns)" stroke-width="2.4" stroke-linecap="round"/>
+  <style>
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    .ins-r{transform-origin:14.5px 14.5px;animation:ir 2.4s ease-in-out infinite}
+    @keyframes ir{0%,100%{transform:scale(.85);opacity:.9}50%{transform:scale(1.25);opacity:.45}}
+  </style>
+</svg>

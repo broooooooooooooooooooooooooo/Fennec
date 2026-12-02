@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Progreso y Métricas">
+  <defs>
+    <linearGradient id="gChr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#35e0a1"/><stop offset="100%" stop-color="#bd93fa"/></linearGradient>
+  </defs>
+  <rect x="4" y="4" width="24" height="24" rx="6" fill="url(#gChr)" fill-opacity=".14" stroke="url(#gChr)" stroke-width="1.6"/>
+  <rect class="cb1" x="8.5" y="17" width="3.5" height="7" rx="1.4" fill="#35e0a1"/>
+  <rect class="cb2" x="14.2" y="12" width="3.5" height="12" rx="1.4" fill="#7dd3fc"/>
+  <rect class="cb3" x="20" y="9" width="3.5" height="15" rx="1.4" fill="#bd93fa"/>
+  <style>
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    .cb1,.cb2,.cb3{transform-origin:bottom center;transform-box:fill-box;animation:cb 2.2s ease-in-out infinite alternate}
+    .cb2{animation-delay:.25s}.cb3{animation-delay:.5s}
+    @keyframes cb{0%{transform:scaleY(.78)}100%{transform:scaleY(1.06)}}
+  </style>
+</svg>

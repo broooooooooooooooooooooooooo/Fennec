@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Zorro Fennec">
+  <defs>
+    <linearGradient id="gFox" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffd269"/><stop offset="100%" stop-color="#ff4d6d"/></linearGradient>
+  </defs>
+  <path class="fx-ear" d="M10 13 5 4.5c4 .4 7.5 2.4 10 5.5z" fill="#ff9248" stroke="#ffd269" stroke-width="1.2" stroke-linejoin="round"/>
+  <path class="fx-ear fx-ear-r" d="M22 13 27 4.5c-4 .4-7.5 2.4-10 5.5z" fill="#ff9248" stroke="#ffd269" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M7.5 14.5c1.8-2.6 5-4 8.5-4s6.7 1.4 8.5 4l2 4.5-3.2 1.8c-1.3 3.8-4 6.2-7.3 7.7-3.3-1.5-6-3.9-7.3-7.7L5.5 19Z" fill="url(#gFox)"/>
+  <path d="M9.5 18c2.2-1.8 4.4-1.5 6.5.5 2.1-2 4.3-2.3 6.5-.5-.6 4-3 7-6.5 9.2-3.5-2.2-5.9-5.2-6.5-9.2Z" fill="#fff4e8" opacity=".92"/>
+  <circle class="fx-eye" cx="12.5" cy="18.2" r="1.3" fill="#20123a"/>
+  <circle class="fx-eye fx-eye-r" cx="19.5" cy="18.2" r="1.3" fill="#20123a"/>
+  <path d="m14.2 21.8 1.8-1.2 1.8 1.2-1.8 1.8Z" fill="#20123a"/>
+  <style>
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    .fx-eye{transform-box:fill-box;transform-origin:center;animation:fblink 4.5s ease-in-out infinite}
+    .fx-ear-r{transform-origin:22px 11px;animation:fflick 5.5s ease-in-out infinite}
+    @keyframes fblink{0%,45%,51%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
+    @keyframes fflick{0%,82%,90%,100%{transform:rotate(0)}86%{transform:rotate(7deg)}}
+  </style>
+</svg>

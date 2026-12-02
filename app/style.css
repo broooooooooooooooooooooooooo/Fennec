@@ -545,29 +545,48 @@ body[data-reduce-motion=true] *,body[data-reduce-motion=true] *::before,body[dat
 @media(max-width:700px){.start-page{padding:18px 14px 34px}.start-layout{grid-template-columns:minmax(0,1fr);gap:16px}.home-brand-card{min-height:92px;padding:15px;border-radius:17px}.home-brand-copy p{font-size:10px}.home-version{font-size:9px;padding:4px 7px}.home-search-area,.home-search-area:focus-within{width:100%;margin-top:14px}.search-box{height:54px;padding:0 13px}.home-widgets-section{grid-row:2;padding:14px;border-radius:16px}.home-widgets{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.home-widget{min-height:108px}.home-news-widget{min-height:140px}.home-main-column>.shortcuts-section{margin-top:14px;padding:14px 13px}.home-main-column>.compat-note{margin-top:13px}}
 @media(prefers-reduced-motion:reduce){.home-search-area{transition:none}}
 .toolbar>button svg,.icon-button svg,.browser-menu button svg,.bookmark svg,.site-lock svg,.search-box>span svg,.fox-mark svg,.home-widget-icon,.close svg,.favorite-toggle svg,.history-remove svg,.home-widget-refresh svg{transition:transform .24s cubic-bezier(.2,.8,.25,1),color .2s ease,filter .2s ease;will-change:transform;transform-origin:center center}
-.toolbar>button:hover svg,.icon-button:hover svg,.browser-menu button:hover svg,.bookmark:hover svg{transform:scale(1.08);color:var(--accent)}
+.fsvg-ui .ic-bg{fill:currentColor;stroke:none;opacity:.08;transition:opacity .24s ease,transform .24s ease}
+.fsvg-ui .ic-main{transition:transform .26s cubic-bezier(.2,.8,.25,1),stroke-dashoffset .35s ease,opacity .2s ease;transform-origin:center center}
+.fsvg-ui .ic-accent{stroke:var(--accent);transition:transform .28s cubic-bezier(.2,.8,.25,1),opacity .2s ease,fill .2s ease;transform-origin:center center}
+button:hover .fsvg-ui .ic-bg,.icon-button:hover .fsvg-ui .ic-bg,.browser-menu button:hover .fsvg-ui .ic-bg,.address-wrap:hover .fsvg-ui .ic-bg,.search-box:hover .fsvg-ui .ic-bg{opacity:.2}
+.toolbar>button:hover svg,.icon-button:hover svg,.browser-menu button:hover svg,.bookmark:hover svg{transform:scale(1.09);color:var(--accent);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent),transparent 58%))}
 #back:hover svg{transform:translateX(-3px) scale(1.06);color:var(--accent)}
+#back:hover .ic-head{transform:translateX(-1.5px)}
 #forward:hover svg{transform:translateX(3px) scale(1.06);color:var(--accent)}
+#forward:hover .ic-head{transform:translateX(1.5px)}
 #home:hover svg{transform:translateY(-2px) scale(1.06);color:var(--accent)}
+#home:hover .ic-door{fill:color-mix(in srgb,var(--accent),transparent 55%)}
 #reload:hover svg{transform:rotate(360deg);transition:transform .52s cubic-bezier(.2,.8,.25,1),color .2s ease;color:var(--accent)}
 body[data-loading=true] #reload svg{animation:icon-reload-continuous .9s linear infinite!important;color:var(--accent)!important}
 #newTab:hover svg{transform:rotate(90deg) scale(1.08);color:var(--accent)}
 #bookmark:hover svg{transform:rotate(-10deg) scale(1.1);color:var(--accent)}
+.bookmark.saved svg .ic-bg{opacity:.38;fill:var(--accent)}
+.bookmark.saved svg path.ic-main{fill:currentColor}
 .bookmark.saved:hover svg{transform:scale(1.14) rotate(0deg)!important}
 #extensionsButton:hover svg{transform:rotate(8deg) scale(1.08);color:var(--accent)}
+#extensionsButton:hover .ic-spark{animation:fsvg-spark-pulse .85s ease-in-out infinite}
 #menuButton:hover svg{transform:scale(1.08);color:var(--accent)}
+#menuButton:hover .ic-line-1{transform:translateX(1.2px)}
+#menuButton:hover .ic-line-3{transform:translateX(3.5px)}
 #tabGroupsButton:hover svg{transform:scale(1.08);color:var(--accent)}
+#tabGroupsButton:hover .ic-accent{transform:rotate(90deg)}
 .address-wrap:hover .site-lock svg,.site-lock:hover svg{transform:translateY(-1px) scale(1.06);color:var(--accent)}
+.address-wrap:focus-within .site-lock .ic-shackle{transform:translateY(-.8px)}
 .tab-close:hover svg,.close:hover svg{transform:rotate(90deg) scale(1.08);color:var(--accent)}
 .search-box:hover>span svg{transform:rotate(-8deg) scale(1.08)}
 .search-box:focus-within>span svg{transform:scale(1.1);color:var(--accent)}
+.search-box:focus-within>span .ic-glint{animation:fsvg-spark-pulse 1.6s ease-in-out infinite}
 .fox-mark:hover svg{transform:scale(1.08) translateY(-1px)}
-.browser-menu [data-menu-action=history]:hover svg{transform:rotate(-18deg) scale(1.08);color:var(--accent)}
-.browser-menu [data-menu-action=settings]:hover svg{transform:rotate(30deg) scale(1.08);color:var(--accent)}
+.browser-menu [data-menu-action=openUpdate]:hover .ic-drop{animation:fsvg-drop-bounce .75s ease-in-out infinite}
+.browser-menu [data-menu-action=history]:hover .ic-hands{transform:rotate(-45deg)}
+.browser-menu [data-menu-action=history]:hover svg{color:var(--accent)}
+.browser-menu [data-menu-action=settings]:hover .ic-gear{animation:icon-reload-continuous 2.8s linear infinite}
+.browser-menu [data-menu-action=settings]:hover svg{color:var(--accent)}
 .browser-menu [data-menu-action=bookmarks]:hover svg{transform:rotate(-10deg) scale(1.08);color:var(--accent)}
-.browser-menu [data-menu-action=shortcuts]:hover svg{transform:scale(1.08);color:var(--accent)}
+.browser-menu [data-menu-action=shortcuts]:hover svg,.browser-menu [data-menu-action=tabGroups]:hover svg{transform:scale(1.08);color:var(--accent)}
 .browser-menu [data-menu-action=customize]:hover svg{transform:rotate(-10deg) scale(1.08);color:var(--accent)}
 .browser-menu [data-menu-action=googleAccounts]:hover svg{transform:translateY(-1px) scale(1.08);color:var(--accent)}
+.browser-menu [data-menu-action=audio]:hover .ic-accent{animation:fsvg-spark-pulse .7s ease-in-out infinite}
 .favorite-toggle:hover svg{transform:rotate(-10deg) scale(1.08)}
 .history-remove:hover svg{transform:rotate(90deg) scale(1.08)}
 .google-account-action:hover>span svg{transform:translateY(-1px) scale(1.08)}
@@ -575,8 +594,25 @@ body[data-loading=true] #reload svg{animation:icon-reload-continuous .9s linear 
 .home-widget-refresh:hover svg{transform:rotate(360deg);transition:transform .52s cubic-bezier(.2,.8,.25,1),color .2s ease;color:var(--accent)}
 button:active svg,.icon-button:active svg,.browser-menu button:active svg{transform:scale(.92)!important;transition:transform .06s ease!important}
 
+/* Custom .svg file icons with hover & idle micro-animations */
+.fsvg-img{width:24px;height:24px;display:block;object-fit:contain;flex:none;transition:transform .22s cubic-bezier(.2,.8,.25,1),filter .22s ease;filter:drop-shadow(0 2px 6px rgba(0,0,0,.28))}
+.fendev-hub-icon .fsvg-img{width:26px;height:26px}
+.extension-catalog-icon .fsvg-img{width:26px;height:26px}
+.vault-item-icon .fsvg-img{width:24px;height:24px}
+.omnibox-item-icon .fsvg-img{width:20px;height:20px}
+.empty-shortcuts-icon .fsvg-img{width:34px;height:34px}
+.fsvg-inline-badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;background:color-mix(in srgb,var(--accent-soft),transparent 25%);flex:none;margin-right:2px}
+.fsvg-inline-badge .fsvg-img{width:16px;height:16px}
+.ext-tpl-btn{display:inline-flex!important;align-items:center;gap:7px}
+.ext-tpl-btn .fsvg-img{width:18px;height:18px}
+.user-package-title-row,.toolbar-ext-title-row{display:flex;align-items:center;gap:7px;min-width:0}
+.fendev-hub-card:hover .fsvg-img,.extension-catalog-card:hover .fsvg-img,.omnibox-row:hover .fsvg-img,.omnibox-row[aria-selected=true] .fsvg-img,.vault-item-row:hover .fsvg-img,.ext-studio-item:hover .fsvg-img,.user-package-row:hover .fsvg-img,.toolbar-extension-row:hover .fsvg-img,.ext-tpl-btn:hover .fsvg-img{transform:scale(1.13) translateY(-1px);filter:drop-shadow(0 4px 10px color-mix(in srgb,var(--accent),transparent 52%))}
+
 @keyframes icon-reload-continuous{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.toolbar>button svg,.icon-button svg,.browser-menu button svg,.bookmark svg,.site-lock svg,.search-box>span svg,.fox-mark svg,.home-widget-icon,.close svg,.favorite-toggle svg,.history-remove svg,.home-widget-refresh svg{animation:none!important;transition:none!important;transform:none!important}}
+@keyframes fsvg-spark-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.3);opacity:.65}}
+@keyframes fsvg-drop-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(2px)}}
+@media(prefers-reduced-motion:reduce){.toolbar>button svg,.icon-button svg,.browser-menu button svg,.bookmark svg,.site-lock svg,.search-box>span svg,.fox-mark svg,.home-widget-icon,.close svg,.favorite-toggle svg,.history-remove svg,.home-widget-refresh svg,.fsvg-ui *,.fsvg-img{animation:none!important;transition:none!important;transform:none!important}}
+body[data-reduce-motion=true] .fsvg-ui *,body[data-reduce-motion=true] .fsvg-img{animation:none!important;transition:none!important}
 
 /* Fennec Encrypted Vault */
 .vault-document{max-width:860px!important}

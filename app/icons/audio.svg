@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Audio">
+  <defs>
+    <linearGradient id="gAud" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff77b7"/><stop offset="100%" stop-color="#7c9bff"/></linearGradient>
+  </defs>
+  <rect x="4" y="4" width="24" height="24" rx="7" fill="url(#gAud)" fill-opacity=".16" stroke="url(#gAud)" stroke-width="1.6"/>
+  <rect class="ab1" x="8.5" y="13" width="2.8" height="10" rx="1.4" fill="#7c9bff"/>
+  <rect class="ab2" x="14.6" y="9" width="2.8" height="14" rx="1.4" fill="#bd93fa"/>
+  <rect class="ab3" x="20.7" y="12" width="2.8" height="11" rx="1.4" fill="#ff77b7"/>
+  <style>
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    .ab1,.ab2,.ab3{transform-origin:bottom center;transform-box:fill-box;animation:eq 1.2s ease-in-out infinite alternate}
+    .ab2{animation-delay:.3s}.ab3{animation-delay:.6s}
+    @keyframes eq{0%{transform:scaleY(.55)}100%{transform:scaleY(1.08)}}
+  </style>
+</svg>

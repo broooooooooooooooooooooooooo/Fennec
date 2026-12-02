@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="IA y Destellos">
+  <defs>
+    <linearGradient id="gSpk" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffd269"/><stop offset="100%" stop-color="#f472b6"/></linearGradient>
+  </defs>
+  <path class="sp-main" d="m14.5 5 2 5.8 5.8 2-5.8 2-2 5.8-2-5.8-5.8-2 5.8-2Z" fill="url(#gSpk)" fill-opacity=".35" stroke="url(#gSpk)" stroke-width="1.6" stroke-linejoin="round"/>
+  <path class="sp-sub" d="m24.5 18 1 2.7 2.7 1-2.7 1-1 2.7-1-2.7-2.7-1 2.7-1Z" fill="#7dd3fc"/>
+  <style>
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    .sp-main{transform-origin:14.5px 12.8px;animation:spglow 3s ease-in-out infinite}
+    .sp-sub{transform-origin:24.5px 21.7px;animation:spglow 3s ease-in-out infinite reverse}
+    @keyframes spglow{0%,100%{transform:scale(.9) rotate(0deg)}50%{transform:scale(1.08) rotate(12deg)}}
+  </style>
+</svg>

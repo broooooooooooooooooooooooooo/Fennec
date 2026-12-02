@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Notas">
+  <defs>
+    <linearGradient id="gNot" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#fb923c"/></linearGradient>
+  </defs>
+  <rect x="6" y="4" width="20" height="24" rx="4.5" fill="url(#gNot)" fill-opacity=".18" stroke="url(#gNot)" stroke-width="1.8"/>
+  <line x1="10" y1="10.5" x2="22" y2="10.5" stroke="#fef08a" stroke-width="1.7" stroke-linecap="round"/>
+  <line x1="10" y1="15.5" x2="20" y2="15.5" stroke="#fed7aa" stroke-width="1.7" stroke-linecap="round"/>
+  <line class="n-ln" x1="10" y1="20.5" x2="17" y2="20.5" stroke="#fb923c" stroke-width="1.7" stroke-linecap="round"/>
+  <style>
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    .n-ln{stroke-dasharray:8;animation:nl 2.6s ease-in-out infinite}
+    @keyframes nl{0%,100%{stroke-dashoffset:0}50%{stroke-dashoffset:4}}
+  </style>
+</svg>

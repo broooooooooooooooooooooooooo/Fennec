@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Modo oscuro">
+  <defs>
+    <linearGradient id="gMoon" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#c084fc"/><stop offset="100%" stop-color="#60a5fa"/></linearGradient>
+  </defs>
+  <path class="m-orb" d="M21.5 18.8A8.5 8.5 0 0 1 13.2 6a9 9 0 1 0 11.3 11.3 8.4 8.4 0 0 1-3 1.5Z" fill="url(#gMoon)" fill-opacity=".26" stroke="url(#gMoon)" stroke-width="1.8" stroke-linejoin="round"/>
+  <circle class="m-st1" cx="23" cy="8.5" r="1.3" fill="#fde047"/>
+  <circle class="m-st2" cx="26" cy="13" r=".95" fill="#93c5fd"/>
+  <style>
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    .m-orb{transform-origin:15px 17px;animation:mrock 4.5s ease-in-out infinite}
+    .m-st1,.m-st2{animation:mtw 2.2s ease-in-out infinite}.m-st2{animation-delay:.9s}
+    @keyframes mrock{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(4deg)}}
+    @keyframes mtw{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.65)}}
+  </style>
+</svg>
