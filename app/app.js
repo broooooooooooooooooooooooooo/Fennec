@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.96';
+const APP_VERSION = '1.1.97';
 const APP_CODENAME = 'Mountain';
 const BUILD_UPDATE_CHANNEL = 'mountain';
 const FENDEV_VERSION = '1.3.1';
@@ -14661,17 +14661,18 @@ function initAirCastPage() {
 let missingnoLocked = false;
 let missingnoVideoBlobUrl = '';
 let missingnoVideoLoadPromise = null;
+let missingnoWatchdog = null;
 
 function ensureMissingnoVideoUrl() {
   if (missingnoVideoBlobUrl) return Promise.resolve(missingnoVideoBlobUrl);
   if (missingnoVideoLoadPromise) return missingnoVideoLoadPromise;
   missingnoVideoLoadPromise = (async () => {
     try {
-      const resp = await fetch('/missingno.mp4', { cache: 'force-cache' });
+      const resp = await fetch('/missingno.mp4');
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const buf = await resp.arrayBuffer();
-      const blob = new Blob([buf], { type: 'video/mp4' });
-      missingnoVideoBlobUrl = URL.createObjectURL(blob);
+      const blob = await resp.blob();
+      const typed = blob.type === 'video/mp4' ? blob : new Blob([blob], { type: 'video/mp4' });
+      missingnoVideoBlobUrl = URL.createObjectURL(typed);
       return missingnoVideoBlobUrl;
     } catch {
       return '/missingno.mp4';
@@ -14680,25 +14681,20 @@ function ensureMissingnoVideoUrl() {
   return missingnoVideoLoadPromise;
 }
 
-function playMissingnoVideoElement(video) {
-  if (!video) return;
+function attemptPlayMissingno(video, { forceMuted = false } = {}) {
+  if (!video || !missingnoLocked) return;
+  video.autoplay = true;
   video.loop = true;
   video.playsInline = true;
-  if (video.readyState >= 1 && video.currentTime > 0.25) {
-    try { video.currentTime = 0; } catch {}
+  video.muted = forceMuted;
+  const p = video.play();
+  if (p && typeof p.catch === 'function') {
+    p.catch(() => {
+      if (!missingnoLocked) return;
+      video.muted = true;
+      video.play().catch(() => {});
+    });
   }
-  const tryPlay = () => {
-    video.muted = false;
-    const p = video.play();
-    if (p && typeof p.catch === 'function') {
-      p.catch(() => {
-        video.muted = true;
-        video.play().catch(() => {});
-      });
-    }
-  };
-  if (video.readyState >= 2) tryPlay();
-  else video.addEventListener('canplay', tryPlay, { once: true });
 }
 
 async function triggerMissingnoMode() {
@@ -14710,13 +14706,39 @@ async function triggerMissingnoMode() {
   try { document.activeElement?.blur?.(); } catch {}
   const video = $('#missingnoVideo');
   if (!video) return;
+
+  video.autoplay = true;
+  video.loop = true;
+  video.playsInline = true;
+  video.setAttribute('autoplay', '');
+  video.setAttribute('loop', '');
+  video.setAttribute('playsinline', '');
+
   const srcUrl = await ensureMissingnoVideoUrl();
   if (!missingnoLocked) return;
+
   if (video.src !== srcUrl) {
     video.src = srcUrl;
     video.load();
   }
-  playMissingnoVideoElement(video);
+  attemptPlayMissingno(video, { forceMuted: false });
+
+  const onReady = () => {
+    if (missingnoLocked && video.paused) attemptPlayMissingno(video, { forceMuted: false });
+  };
+  video.addEventListener('loadeddata', onReady, { once: true });
+  video.addEventListener('canplay', onReady, { once: true });
+
+  if (missingnoWatchdog) clearInterval(missingnoWatchdog);
+  let tries = 0;
+  missingnoWatchdog = setInterval(() => {
+    if (!missingnoLocked || (!video.paused && video.currentTime > 0.1) || tries++ > 25) {
+      clearInterval(missingnoWatchdog);
+      missingnoWatchdog = null;
+      return;
+    }
+    attemptPlayMissingno(video, { forceMuted: tries > 2 });
+  }, 350);
 }
 
 function initMissingno() {
