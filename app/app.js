@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.93';
+const APP_VERSION = '1.1.94';
 const APP_CODENAME = 'Mountain';
 const BUILD_UPDATE_CHANNEL = 'mountain';
 const FENDEV_VERSION = '1.3.1';
@@ -67,6 +67,9 @@ const INTERNAL_PAGE_URLS = Object.freeze({
   'barra-de-tareas': 'fendev://taskbar',
   'easter-egg': EASTER_EGG_URL,
   chat: 'fendev://chat',
+  aircast: 'fendev://aircast',
+  airplay: 'fendev://aircast',
+  cast: 'fendev://aircast',
   about: 'fendev://about',
   readme: 'fendev://readme',
   viewer: 'fendev://viewer',
@@ -80,7 +83,9 @@ const INTERNAL_PAGE_TITLES = Object.freeze({
   extension: 'Estudio de Extensiones', extensions: 'Estudio de Extensiones', extensiones: 'Estudio de Extensiones',
   theme: 'Estudio de Temas Externos', themes: 'Estudio de Temas Externos', tema: 'Estudio de Temas Externos', temas: 'Estudio de Temas Externos',
   taskbar: 'Barra de tareas', 'barra-de-tareas': 'Barra de tareas',
-  'easter-egg': 'Easter egg', chat: 'Chat de Fennec', about: 'Acerca de Fennec',
+  'easter-egg': 'Easter egg', chat: 'Chat Directo de Fennec',
+  aircast: 'AirCast · Apple TV', airplay: 'AirCast · Apple TV', cast: 'AirCast · Apple TV',
+  about: 'Acerca de Fennec',
   readme: 'README.md', viewer: 'Visor de archivos', audio: 'Reproductor de audio',
   vault: 'Carpeta cifrada', 'carpeta-cifrada': 'Carpeta cifrada'
 });
@@ -101,6 +106,9 @@ const INTERNAL_PAGE_PALETTES = Object.freeze({
   'barra-de-tareas': { topBar: '#1b2038', canvas: '#12172a', accent: '#ff7139' },
   'easter-egg': { topBar: '#26182c', canvas: '#1c1222', accent: '#e45e68' },
   chat: { topBar: '#142936', canvas: '#0f1f29', accent: '#39d0c3' },
+  aircast: { topBar: '#141a38', canvas: '#0c1024', accent: '#60efff' },
+  airplay: { topBar: '#141a38', canvas: '#0c1024', accent: '#60efff' },
+  cast: { topBar: '#141a38', canvas: '#0c1024', accent: '#60efff' },
   about: { topBar: '#1b2038', canvas: '#131729', accent: '#7c8aff' },
   readme: { topBar: '#192a2e', canvas: '#121f22', accent: '#66d9ef' },
   viewer: { topBar: '#182636', canvas: '#111b27', accent: '#64b5f6' },
@@ -268,6 +276,7 @@ const TASKBAR_PIN_TOOLS = [
   { id: 'viewer', label: 'Visor', icon: '/icons/viewer.svg', url: INTERNAL_PAGE_URLS.viewer, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.viewer) },
   { id: 'audio', label: 'Audio', icon: '/icons/audio.svg', url: INTERNAL_PAGE_URLS.audio, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.audio) },
   { id: 'chat', label: 'Chat', icon: '/icons/chat.svg', url: INTERNAL_PAGE_URLS.chat, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.chat) },
+  { id: 'aircast', label: 'AirCast TV', icon: '/icons/aircast.svg', url: INTERNAL_PAGE_URLS.aircast, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.aircast) },
   { id: 'theme', label: 'Temas .fct', icon: '/icons/theme.svg', url: INTERNAL_PAGE_URLS.theme, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.theme) },
   { id: 'extension', label: 'Extensiones', icon: '/icons/extension.svg', url: INTERNAL_PAGE_URLS.extension, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.extension) },
   { id: 'tabGroups', label: 'Grupos', icon: '/icons/tabs.svg', run: () => openTabGroupsDialog() },
@@ -303,7 +312,7 @@ function normalizeTaskbarSettings(raw, parentSettings = {}) {
   const defaultOrder = ['nav', 'address', 'pinned', 'extensions', 'menu'];
   const savedOrder = Array.isArray(src.blockOrder) ? src.blockOrder.filter(k => defaultOrder.includes(k)) : [];
   const blockOrder = [...new Set([...savedOrder, ...defaultOrder])];
-  const validToolIds = ['bookmarks', 'history', 'vault', 'calc', 'viewer', 'audio', 'chat', 'theme', 'extension', 'tabGroups', 'settings'];
+  const validToolIds = ['bookmarks', 'history', 'vault', 'calc', 'viewer', 'audio', 'chat', 'aircast', 'theme', 'extension', 'tabGroups', 'settings'];
   const pinnedTools = Array.isArray(src.pinnedTools)
     ? [...new Set(src.pinnedTools.filter(id => validToolIds.includes(id)))]
     : [];
@@ -829,7 +838,7 @@ function createSvgIcon(data, { filled = false, strokeWidth = '2' } = {}) {
 }
 
 const FENNEC_SVG_ICON_NAMES = new Set([
-  'calc', 'extension', 'theme', 'vault', 'chat', 'audio', 'viewer', 'readme', 'about', 'fox',
+  'calc', 'extension', 'theme', 'vault', 'chat', 'aircast', 'audio', 'viewer', 'readme', 'about', 'fox',
   'shield', 'moon', 'sparkles', 'link', 'arrow-up', 'type', 'video', 'notes', 'chart',
   'inspector', 'search', 'clock', 'tabs', 'bookmark', 'command', 'globe', 'unit',
   'file-image', 'file-pdf'
@@ -839,7 +848,7 @@ const FENNEC_ICON_ALIAS_MAP = Object.freeze({
   '🛡️': 'shield', '🛡': 'shield', '🌙': 'moon', '✨': 'sparkles', '🔗': 'link',
   '⬆️': 'arrow-up', '⬆': 'arrow-up', 'Aa': 'type', '🧩': 'extension', '🎨': 'theme',
   '🎬': 'video', '📝': 'notes', '📊': 'chart', '🔍': 'inspector', '🔒': 'vault',
-  '∑': 'calc', '=': 'calc', '💬': 'chat', '🎵': 'audio', '📄': 'viewer',
+  '∑': 'calc', '=': 'calc', '💬': 'chat', '📺': 'aircast', '🎵': 'audio', '📄': 'viewer',
   '📖': 'readme', 'ℹ': 'about', 'ℹ️': 'about', '🦊': 'fox', '🕒': 'clock',
   '↺': 'clock', '◷': 'clock', '⇄': 'tabs', '★': 'bookmark', '⚡': 'sparkles',
   '⌘': 'command', '🌐': 'globe', '⌕': 'search', '✦': 'sparkles', '🖼️': 'file-image',
@@ -1044,6 +1053,9 @@ const INTERNAL_PAGE_ICON_MAP = Object.freeze({
   'barra-de-tareas': 'command',
   vault: 'vault',
   chat: 'chat',
+  aircast: 'aircast',
+  airplay: 'aircast',
+  cast: 'aircast',
   audio: 'audio',
   viewer: 'viewer',
   readme: 'readme',
@@ -2286,6 +2298,9 @@ function activate(id) {
     if (internalKey === 'about') renderAboutPage();
     if (internalKey === 'readme') loadReadme();
     if (internalKey === 'vault' || internalKey === 'carpeta-cifrada') renderVaultPage();
+    if (internalKey === 'chat' && typeof refreshDirectSocketsChatUI === 'function') refreshDirectSocketsChatUI();
+    if ((internalKey === 'aircast' || internalKey === 'airplay' || internalKey === 'cast') && typeof renderAirCastPage === 'function') renderAirCastPage();
+    if (typeof updateStartPagePulse === 'function') updateStartPagePulse();
   } catch (err) {
     console.error('Error al renderizar página interna:', err);
   }
@@ -4881,7 +4896,8 @@ const OMNIBOX_COMMANDS = Object.freeze([
   { id: 'theme-studio', label: 'Estudio de Temas Externos (.fct v2)', detail: 'fendev://theme · Crear temas con animaciones, fondo e iconos SVG propios', url: INTERNAL_PAGE_URLS.theme, keywords: 'tema temas theme fct animaciones fondo iconos studio' },
   { id: 'about', label: 'Acerca de Fennec', detail: 'fendev://about · Versión, canal e IWA', url: INTERNAL_PAGE_URLS.about, keywords: 'about acerca version iwa mountain beta' },
   { id: 'vault', label: 'Carpeta cifrada', detail: 'fendev://vault · Bóveda local protegida', url: INTERNAL_PAGE_URLS.vault, keywords: 'vault boveda cifrada privada archivos' },
-  { id: 'chat', label: 'Chat de Fennec', detail: 'fendev://chat · WebRTC directo', url: INTERNAL_PAGE_URLS.chat, keywords: 'chat webrtc mensajes' },
+  { id: 'chat', label: 'Chat Directo de Fennec', detail: 'fendev://chat · Direct Sockets TCP/UDP en red local + WebRTC', url: INTERNAL_PAGE_URLS.chat, keywords: 'chat direct sockets tcp udp lan webrtc mensajes' },
+  { id: 'aircast', label: 'AirCast · Duplicar pantalla a Apple TV', detail: 'fendev://aircast · AirPlay mDNS, código PIN y espejo en directo', url: INTERNAL_PAGE_URLS.aircast, keywords: 'aircast airplay apple tv cast duplicar pantalla pin mirror' },
   { id: 'audio', label: 'Reproductor de audio', detail: 'fendev://audio · Música y archivos locales', url: INTERNAL_PAGE_URLS.audio, keywords: 'audio musica reproductor mp3' },
   { id: 'viewer', label: 'Visor de archivos', detail: 'fendev://viewer · PDF, SVG, vídeo y código', url: INTERNAL_PAGE_URLS.viewer, keywords: 'viewer visor archivos pdf imagen' },
   { id: 'readme', label: 'Guía y notas de versión (README)', detail: 'fendev://readme · Historial de cambios', url: INTERNAL_PAGE_URLS.readme, keywords: 'readme guia ayuda cambios' },
@@ -6749,15 +6765,23 @@ function setChatStatus(message) {
   $('#chatStatus').textContent = message;
 }
 
+function isChatPeerOpen(peer) {
+  return Boolean(peer && (peer.tcpOpen === true || peer.channel?.readyState === 'open'));
+}
+
 function renderChatPeers() {
   const root = $('#chatPeerList');
+  if (!root) return;
   root.replaceChildren();
+  const countBadge = $('#chatPeerCountBadge');
+  if (countBadge) countBadge.textContent = String(chatConnections.size);
+  const composer = $('#chatComposer');
+  if (composer) composer.hidden = false;
   if (!chatConnections.size) {
     const empty = document.createElement('p');
     empty.className = 'chat-empty';
-    empty.textContent = 'Todavía no hay conexiones.';
+    empty.textContent = 'Todavía no hay conexiones activas.';
     root.append(empty);
-    $('#chatComposer').hidden = true;
     return;
   }
   chatConnections.forEach(peer => {
@@ -6766,6 +6790,12 @@ function renderChatPeers() {
     const info = document.createElement('span');
     const name = document.createElement('b');
     name.textContent = peer.name || 'Persona Fennec';
+    const proto = document.createElement('span');
+    proto.className = 'chat-proto-tag';
+    proto.textContent = peer.transport === 'tcp'
+      ? `TCP${typeof peer.rttMs === 'number' ? ` · ${peer.rttMs} ms` : ''}`
+      : 'WebRTC';
+    name.append(proto);
     const status = document.createElement('small');
     status.textContent = peer.status || 'Esperando conexión';
     info.append(name, status);
@@ -6776,7 +6806,6 @@ function renderChatPeers() {
     row.append(info, disconnect);
     root.append(row);
   });
-  $('#chatComposer').hidden = ![...chatConnections.values()].some(peer => peer.channel?.readyState === 'open');
 }
 
 function addChatMessage(message, { local = false } = {}) {
@@ -6800,9 +6829,13 @@ function addChatMessage(message, { local = false } = {}) {
 }
 
 function broadcastChatMessage(message, exceptId = '') {
-  const packet = JSON.stringify({ type: 'chat-message', message });
+  const payload = { type: 'chat-message', message };
+  const packet = JSON.stringify(payload);
   chatConnections.forEach(peer => {
-    if (peer.id !== exceptId && peer.channel?.readyState === 'open') {
+    if (peer.id === exceptId) return;
+    if (peer.transport === 'tcp' && peer.tcpOpen && typeof peer.sendJson === 'function') {
+      try { peer.sendJson(payload); } catch {}
+    } else if (peer.channel?.readyState === 'open') {
       try { peer.channel.send(packet); } catch {}
     }
   });
@@ -6962,7 +6995,10 @@ async function copyChatCode(fieldId, label) {
 function sendChatMessage(value) {
   const text = String(value || '').trim().slice(0, 2000);
   if (!text) return;
-  if (![...chatConnections.values()].some(peer => peer.channel?.readyState === 'open')) return toast('Conecta a alguien antes de enviar un mensaje.');
+  const hasActiveRoom = typeof dsChatServer !== 'undefined' && Boolean(dsChatServer.server);
+  if (![...chatConnections.values()].some(isChatPeerOpen) && !hasActiveRoom) {
+    return toast('Inicia una sala TCP o conéctate a alguien antes de enviar un mensaje.');
+  }
   const message = { id: crypto.randomUUID(), name: state.chatName, text, sentAt: Date.now() };
   seenChatMessages.add(message.id);
   addChatMessage(message, { local: true });
@@ -6972,8 +7008,9 @@ function sendChatMessage(value) {
 function disconnectChatPeer(peerId) {
   const peer = chatConnections.get(peerId);
   if (!peer) return;
+  try { peer.closeTcp?.(); } catch {}
   try { peer.channel?.close(); } catch {}
-  try { peer.pc.close(); } catch {}
+  try { peer.pc?.close(); } catch {}
   chatConnections.delete(peerId);
   pendingChatPeers.delete(peerId);
   renderChatPeers();
@@ -9332,6 +9369,8 @@ menu.addEventListener('click', event => {
   if (action === 'newtab') makeTab();
   if (action === 'tabGroups') openTabGroupsDialog();
   if (action === 'audio') navigate(activeTab(), INTERNAL_PAGE_URLS.audio);
+  if (action === 'chat') navigate(activeTab(), INTERNAL_PAGE_URLS.chat);
+  if (action === 'aircast') navigate(activeTab(), INTERNAL_PAGE_URLS.aircast);
   if (action === 'vault') navigate(activeTab(), INTERNAL_PAGE_URLS.vault);
   if (action === 'bookmarks') {
     renderBookmarks();
@@ -10013,7 +10052,8 @@ function renderFendevHubPage() {
     { icon: 'extension', title: 'Estudio de Extensiones', url: 'fendev://extension', desc: 'Crea e importa extensiones reales estilo Firefox/Chrome con JS, DOM y Manifest V3.' },
     { icon: 'calc', title: 'Calculadora Científica', url: 'fendev://calc', desc: 'Expresiones científicas, trigonometría, bases HEX/DEC/BIN, conversor e historial.' },
     { icon: 'vault', title: 'Carpeta Cifrada', url: 'fendev://vault', desc: 'Bóveda local AES-GCM de 256 bits para guardar notas secretas y archivos.' },
-    { icon: 'chat', title: 'Chat de Fennec', url: 'fendev://chat', desc: 'Mensajería directa P2P mediante invitaciones WebRTC sin servidores centrales.' },
+    { icon: 'aircast', title: 'AirCast · Apple TV', url: 'fendev://aircast', desc: 'Duplica la pantalla de Fennec a tu Apple TV por AirPlay con soporte de PIN en pantalla y Direct Sockets.' },
+    { icon: 'chat', title: 'Chat Direct Sockets', url: 'fendev://chat', desc: 'Salas de chat instantáneas en red local por Direct Sockets (TCPServerSocket / UDPSocket) y respaldo WebRTC.' },
     { icon: 'audio', title: 'Reproductor de Audio', url: 'fendev://audio', desc: 'Escucha archivos .mp3, .ogg y .wav locales con Web Audio sin salir de Fennec.' },
     { icon: 'viewer', title: 'Visor de Archivos', url: 'fendev://viewer', desc: 'Abre imágenes, SVG, PDF, vídeo y texto localmente sin subir archivos.' },
     { icon: 'readme', title: 'README y Novedades', url: 'fendev://readme', desc: 'Historial completo de versiones y guía técnica de Fennec.' },
@@ -12415,12 +12455,2205 @@ try {
     if (state.theme === 'automatic') applyAutomaticTheme(activeTab());
   });
 } catch {}
+/* ============================================================================
+ * v1.1.94 · Start Page Launchpad, Direct Sockets LAN Chat & AirCast Apple TV
+ * ============================================================================ */
+
+var dsChatServer = {
+  nodeId: localStorage.getItem('fennecDsNodeId') || (() => {
+    const id = crypto.randomUUID();
+    try { localStorage.setItem('fennecDsNodeId', id); } catch {}
+    return id;
+  })(),
+  server: null,
+  port: 45871,
+  localIp: '127.0.0.1',
+  udpListener: null,
+  udpSender: null,
+  beaconTimer: null,
+  lanPeers: new Map(),
+  typingTimers: new Map(),
+  lastTypingSentAt: 0
+};
+
+function hasDirectSocketsApi() {
+  return typeof window.TCPSocket === 'function' && typeof window.UDPSocket === 'function';
+}
+
+function updateStartPagePulse() {
+  const tabsEl = $('#homeStatTabs');
+  if (tabsEl) tabsEl.textContent = String(state.tabs.length || 1);
+  const shieldEl = $('#homeStatShield');
+  if (shieldEl) {
+    const active = Boolean(state.settings?.blockAds || state.settings?.blockTrackers);
+    shieldEl.textContent = active ? 'Protegido' : 'Estándar';
+  }
+  const sockEl = $('#homeStatSockets');
+  if (sockEl) sockEl.textContent = hasDirectSocketsApi() ? 'Direct TCP' : 'WebRTC';
+  const greetEl = $('#homeGreetingBadge');
+  if (greetEl) {
+    const h = new Date().getHours();
+    const lang = state.settings?.language || 'es';
+    const greetings = {
+      es: h < 6 ? 'Buenas noches' : h < 13 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches',
+      en: h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening',
+      fr: h < 18 ? 'Bonjour' : 'Bonsoir',
+      pt: h < 12 ? 'Bom dia' : h < 19 ? 'Boa tarde' : 'Boa noite'
+    };
+    greetEl.textContent = greetings[lang] || greetings.es;
+  }
+}
+
+function initStartPageEnhancements() {
+  updateStartPagePulse();
+  $('#homeQuickTools')?.addEventListener('click', event => {
+    const btn = event.target.closest('[data-home-go]');
+    if (!btn) return;
+    navigate(activeTab(), btn.dataset.homeGo);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) return;
+    if (document.querySelector('dialog[open]') || startPage.hidden) return;
+    event.preventDefault();
+    $('#search')?.focus();
+  });
+}
+
+async function detectLocalLanIp() {
+  if (typeof RTCPeerConnection === 'function') {
+    try {
+      const ip = await new Promise(resolve => {
+        const pc = new RTCPeerConnection({ iceServers: [] });
+        let settled = false;
+        const done = val => {
+          if (settled) return;
+          settled = true;
+          try { pc.close(); } catch {}
+          resolve(val);
+        };
+        setTimeout(() => done(''), 1400);
+        pc.createDataChannel('ip');
+        pc.onicecandidate = ev => {
+          const cand = ev.candidate?.candidate || '';
+          const m = cand.match(/\b((?:192\.168|10\.\d+|172\.(?:1[6-9]|2\d|3[01]))\.[0-9.]+)\b/);
+          if (m) done(m[1]);
+        };
+        pc.createOffer().then(o => pc.setLocalDescription(o)).catch(() => done(''));
+      });
+      if (ip) {
+        dsChatServer.localIp = ip;
+        return ip;
+      }
+    } catch {}
+  }
+  if (typeof window.UDPSocket === 'function') {
+    try {
+      const probe = new window.UDPSocket({ remoteAddress: '192.168.1.1', remotePort: 53 });
+      const info = await probe.opened;
+      if (info?.localAddress && !info.localAddress.startsWith('0.') && info.localAddress !== '::') {
+        dsChatServer.localIp = info.localAddress;
+      }
+      await probe.close().catch(() => {});
+    } catch {}
+  }
+  return dsChatServer.localIp;
+}
+
+/* ---------------- Direct Sockets LAN Chat (fendev://chat) ---------------- */
+const DS_CHAT_MULTICAST_GROUP = '239.255.70.69';
+const DS_CHAT_MULTICAST_PORT = 45870;
+
+function refreshDirectSocketsChatUI() {
+  const capBadge = $('#chatDsCapBadge');
+  const dsReady = hasDirectSocketsApi();
+  if (capBadge) {
+    capBadge.textContent = dsReady
+      ? 'Direct Sockets Activo · TCP / UDP'
+      : 'Entorno Web · Usa WebRTC abajo o instala IWA';
+    capBadge.classList.toggle('ready', dsReady);
+    capBadge.classList.toggle('fallback', !dsReady);
+  }
+  detectLocalLanIp().then(ip => {
+    const ipBadge = $('#chatLocalIpBadge');
+    if (ipBadge) ipBadge.textContent = `IP local: ${ip || '0.0.0.0'}`;
+    if (dsChatServer.server && $('#chatServerEndpoint')) {
+      $('#chatServerEndpoint').textContent = `${ip || '0.0.0.0'}:${dsChatServer.port}`;
+    }
+  });
+  renderLanDiscoveredChatPeers();
+  renderChatPeers();
+  if (dsReady && !dsChatServer.udpListener) {
+    startDsChatLanDiscovery().catch(() => {});
+  }
+}
+
+function renderLanDiscoveredChatPeers() {
+  const list = $('#chatLanPeersList');
+  if (!list) return;
+  const now = Date.now();
+  for (const [k, v] of dsChatServer.lanPeers) {
+    if (now - v.seenAt > 25000) dsChatServer.lanPeers.delete(k);
+  }
+  list.replaceChildren();
+  if (!dsChatServer.lanPeers.size) {
+    const empty = document.createElement('p');
+    empty.className = 'chat-empty';
+    empty.textContent = hasDirectSocketsApi()
+      ? 'Ningún otro Fennec detectado aún en la subred.'
+      : 'Direct Sockets requiere ejecutar Fennec como IWA en ChromeOS.';
+    list.append(empty);
+    return;
+  }
+  dsChatServer.lanPeers.forEach(peer => {
+    const row = document.createElement('div');
+    row.className = 'chat-lan-peer';
+    const meta = document.createElement('div');
+    const b = document.createElement('b');
+    b.textContent = peer.name || 'Usuario Fennec';
+    const sm = document.createElement('small');
+    sm.textContent = peer.tcpPort
+      ? `${peer.ip}:${peer.tcpPort} · Sala TCP abierta`
+      : `${peer.ip} · En línea en LAN`;
+    meta.append(b, sm);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'primary-button chat-mini-btn';
+    btn.textContent = peer.tcpPort ? 'Unirse TCP' : 'Usar IP';
+    btn.addEventListener('click', () => {
+      if ($('#chatConnectHost')) $('#chatConnectHost').value = peer.ip;
+      if (peer.tcpPort && $('#chatConnectPort')) $('#chatConnectPort').value = String(peer.tcpPort);
+      if (peer.tcpPort) connectDirectSocketChat(peer.ip, peer.tcpPort);
+    });
+    row.append(meta, btn);
+    list.append(row);
+  });
+}
+
+async function sendDsChatLanBeacon(extraType = 'beacon') {
+  if (!hasDirectSocketsApi()) return;
+  if (extraType === 'beacon' && $('#chatLanBeaconToggle') && !$('#chatLanBeaconToggle').checked) return;
+  try {
+    if (!dsChatServer.udpSender) {
+      const sock = new window.UDPSocket({
+        remoteAddress: DS_CHAT_MULTICAST_GROUP,
+        remotePort: DS_CHAT_MULTICAST_PORT,
+        multicastTimeToLive: 4,
+        multicastLoopback: true
+      });
+      const opened = await sock.opened;
+      dsChatServer.udpSender = { sock, opened };
+    }
+    const writer = dsChatServer.udpSender.opened.writable.getWriter();
+    const pkt = JSON.stringify({
+      app: 'fennec-ds-chat',
+      v: 1,
+      type: extraType,
+      nodeId: dsChatServer.nodeId,
+      name: state.chatName,
+      tcpPort: dsChatServer.server ? dsChatServer.port : 0,
+      ip: dsChatServer.localIp,
+      ts: Date.now()
+    });
+    await writer.write({ data: new TextEncoder().encode(pkt) });
+    writer.releaseLock();
+  } catch {}
+}
+
+async function startDsChatLanDiscovery() {
+  if (!hasDirectSocketsApi() || dsChatServer.udpListener) return;
+  try {
+    const sock = new window.UDPSocket({
+      localAddress: '0.0.0.0',
+      localPort: DS_CHAT_MULTICAST_PORT,
+      multicastAllowAddressSharing: true
+    });
+    const opened = await sock.opened;
+    dsChatServer.udpListener = sock;
+    try {
+      await opened.multicastController?.joinGroup(DS_CHAT_MULTICAST_GROUP);
+    } catch {}
+    const reader = opened.readable.getReader();
+    const dec = new TextDecoder();
+    (async () => {
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (!value?.data) continue;
+          let msg;
+          try { msg = JSON.parse(dec.decode(value.data)); } catch { continue; }
+          if (msg?.app !== 'fennec-ds-chat' || !msg.nodeId || msg.nodeId === dsChatServer.nodeId) continue;
+          const ip = (value.remoteAddress && value.remoteAddress !== '0.0.0.0') ? value.remoteAddress.replace(/^::ffff:/i, '') : (msg.ip || '127.0.0.1');
+          dsChatServer.lanPeers.set(msg.nodeId, {
+            nodeId: msg.nodeId,
+            name: String(msg.name || 'Fennec LAN').slice(0, 32),
+            ip,
+            tcpPort: Number(msg.tcpPort) || 0,
+            seenAt: Date.now()
+          });
+          renderLanDiscoveredChatPeers();
+          if (msg.type === 'whois') sendDsChatLanBeacon('beacon');
+        }
+      } catch {}
+    })();
+    if (dsChatServer.beaconTimer) clearInterval(dsChatServer.beaconTimer);
+    dsChatServer.beaconTimer = setInterval(() => {
+      sendDsChatLanBeacon('beacon');
+      renderLanDiscoveredChatPeers();
+    }, 5000);
+    sendDsChatLanBeacon('whois');
+  } catch {}
+}
+
+function showRemoteChatTyping(peerName) {
+  const el = $('#chatTypingIndicator');
+  if (!el) return;
+  el.textContent = `${peerName} está escribiendo…`;
+  clearTimeout(dsChatServer.typingTimers.get('ui'));
+  dsChatServer.typingTimers.set('ui', setTimeout(() => {
+    if ($('#chatTypingIndicator')) $('#chatTypingIndicator').textContent = 'Sin actividad de escritura';
+  }, 2400));
+}
+
+async function attachDirectTcpPeer(tcpSocket, { incoming = false, labelHost = '', labelPort = 0 } = {}) {
+  const peerId = `tcp-${crypto.randomUUID().slice(0, 12)}`;
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+  let writer = null;
+  let reader = null;
+  let closed = false;
+
+  const peer = {
+    id: peerId,
+    transport: 'tcp',
+    tcpOpen: false,
+    name: labelHost ? `${labelHost}:${labelPort}` : 'Par Direct Socket',
+    status: 'Negociando TCP…',
+    rttMs: null,
+    sendJson: async obj => {
+      if (closed || !writer) return;
+      await writer.write(enc.encode(JSON.stringify(obj) + '\n'));
+    },
+    closeTcp: async () => {
+      if (closed) return;
+      closed = true;
+      peer.tcpOpen = false;
+      clearInterval(pingTimer);
+      try { reader?.cancel(); } catch {}
+      try { writer?.releaseLock(); } catch {}
+      try { await tcpSocket.close(); } catch {}
+    }
+  };
+  chatConnections.set(peerId, peer);
+  renderChatPeers();
+
+  let pingTimer = null;
+  try {
+    const info = await tcpSocket.opened;
+    const remoteIp = (info.remoteAddress || labelHost || '').replace(/^::ffff:/i, '');
+    const remotePt = info.remotePort || labelPort || '';
+    writer = info.writable.getWriter();
+    reader = info.readable.getReader();
+    peer.tcpOpen = true;
+    peer.status = `Direct Socket TCP · ${remoteIp}${remotePt ? `:${remotePt}` : ''}`;
+    renderChatPeers();
+
+    await peer.sendJson({
+      type: 'hello',
+      nodeId: dsChatServer.nodeId,
+      name: state.chatName,
+      version: APP_VERSION
+    });
+
+    pingTimer = setInterval(() => {
+      if (peer.tcpOpen) peer.sendJson({ type: 'ping', t: Date.now() }).catch(() => {});
+    }, 8000);
+    peer.sendJson({ type: 'ping', t: Date.now() }).catch(() => {});
+
+    let buffer = '';
+    while (!closed) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += dec.decode(value, { stream: true });
+      if (buffer.length > 260000) buffer = buffer.slice(-120000);
+      let nlIdx;
+      while ((nlIdx = buffer.indexOf('\n')) !== -1) {
+        const line = buffer.slice(0, nlIdx).trim();
+        buffer = buffer.slice(nlIdx + 1);
+        if (!line) continue;
+        let pkt;
+        try { pkt = JSON.parse(line); } catch { continue; }
+        if (pkt.type === 'hello') {
+          peer.name = String(pkt.name || peer.name).trim().slice(0, 32) || 'Par TCP';
+          setChatStatus(`${incoming ? 'Se unió' : 'Conectado por Direct Socket TCP con'} ${peer.name} (${remoteIp}).`);
+          renderChatPeers();
+        } else if (pkt.type === 'chat-message' && pkt.message && typeof pkt.message.id === 'string' && typeof pkt.message.text === 'string') {
+          if (!seenChatMessages.has(pkt.message.id)) {
+            seenChatMessages.add(pkt.message.id);
+            if (seenChatMessages.size > 1000) seenChatMessages.delete(seenChatMessages.values().next().value);
+            addChatMessage(pkt.message);
+            broadcastChatMessage(pkt.message, peerId);
+          }
+        } else if (pkt.type === 'typing') {
+          showRemoteChatTyping(String(pkt.name || peer.name).slice(0, 28));
+        } else if (pkt.type === 'ping' && typeof pkt.t === 'number') {
+          peer.sendJson({ type: 'pong', t: pkt.t }).catch(() => {});
+        } else if (pkt.type === 'pong' && typeof pkt.t === 'number') {
+          peer.rttMs = Math.max(1, Math.min(9999, Date.now() - pkt.t));
+          renderChatPeers();
+        }
+      }
+    }
+  } catch (err) {
+    if (!closed) setChatStatus(`Conexión TCP cerrada: ${err?.message || 'fin de flujo'}`);
+  } finally {
+    closed = true;
+    peer.tcpOpen = false;
+    peer.status = 'Desconectado';
+    clearInterval(pingTimer);
+    chatConnections.delete(peerId);
+    renderChatPeers();
+  }
+}
+
+async function toggleDirectSocketsChatServer() {
+  if (!hasDirectSocketsApi() || typeof window.TCPServerSocket !== 'function') {
+    toast('TCPServerSocket requiere instalar Fennec como IWA con Direct Sockets.');
+    setChatStatus('TCPServerSocket no está disponible fuera del entorno IWA; puedes usar el modo WebRTC desplegable.');
+    return;
+  }
+  if (dsChatServer.server) {
+    const srv = dsChatServer.server;
+    dsChatServer.server = null;
+    try { await srv.close(); } catch {}
+    $('#chatToggleServerBtn').textContent = 'Iniciar sala TCP';
+    $('#chatServerStatePill').textContent = 'Inactivo';
+    $('#chatServerEndpointRow').hidden = true;
+    setChatStatus('Sala TCP detenida.');
+    sendDsChatLanBeacon('beacon');
+    return;
+  }
+  const reqPort = Math.max(1024, Math.min(65535, Number($('#chatServerPort')?.value) || 45871));
+  try {
+    let server;
+    try {
+      server = new window.TCPServerSocket('0.0.0.0', { localPort: reqPort });
+    } catch {
+      server = new window.TCPServerSocket('::', { localPort: reqPort });
+    }
+    const opened = await server.opened;
+    dsChatServer.server = server;
+    dsChatServer.port = opened.localPort || reqPort;
+    const ip = await detectLocalLanIp();
+    $('#chatToggleServerBtn').textContent = 'Detener sala TCP';
+    $('#chatServerStatePill').textContent = `Escuchando :${dsChatServer.port}`;
+    $('#chatServerEndpoint').textContent = `${ip}:${dsChatServer.port}`;
+    $('#chatServerEndpointRow').hidden = false;
+    setChatStatus(`Sala TCP activa en ${ip}:${dsChatServer.port}. Comparte esta dirección o usa Radar LAN.`);
+    sendDsChatLanBeacon('beacon');
+
+    const acceptReader = opened.readable.getReader();
+    (async () => {
+      try {
+        while (dsChatServer.server === server) {
+          const { value: clientSock, done } = await acceptReader.read();
+          if (done || !clientSock) break;
+          attachDirectTcpPeer(clientSock, { incoming: true });
+        }
+      } catch {}
+    })();
+  } catch (err) {
+    setChatStatus(`No se pudo abrir el puerto TCP ${reqPort}: ${err?.message || err}`);
+    toast('Error al iniciar sala TCP.');
+  }
+}
+
+async function connectDirectSocketChat(rawHost, rawPort) {
+  if (!hasDirectSocketsApi()) {
+    toast('TCPSocket requiere ejecutar Fennec como IWA en ChromeOS.');
+    return;
+  }
+  let host = String(rawHost ?? $('#chatConnectHost')?.value ?? '').trim();
+  let port = Number(rawPort ?? $('#chatConnectPort')?.value ?? 45871);
+  if (host.includes(':') && !host.startsWith('[')) {
+    const parts = host.split(':');
+    host = parts[0].trim();
+    port = Number(parts[1]) || port;
+  }
+  if (!host || !port || port < 1 || port > 65535) {
+    return toast('Introduce una dirección IP y un puerto TCP válidos.');
+  }
+  setChatStatus(`Conectando por TCPSocket a ${host}:${port}…`);
+  try {
+    const sock = new window.TCPSocket(host, port, {
+      noDelay: true,
+      keepAlive: true,
+      keepAliveDelay: 60000
+    });
+    attachDirectTcpPeer(sock, { incoming: false, labelHost: host, labelPort: port });
+  } catch (err) {
+    setChatStatus(`Error al conectar con ${host}:${port}: ${err?.message || err}`);
+    toast('No se pudo abrir el Direct Socket TCP.');
+  }
+}
+
+function initDirectSocketsChat() {
+  $('#chatToggleServerBtn')?.addEventListener('click', toggleDirectSocketsChatServer);
+  $('#chatConnectTcpBtn')?.addEventListener('click', () => connectDirectSocketChat());
+  $('#chatConnectHost')?.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') { ev.preventDefault(); connectDirectSocketChat(); }
+  });
+  $('#chatScanLanBtn')?.addEventListener('click', () => {
+    startDsChatLanDiscovery();
+    sendDsChatLanBeacon('whois');
+    toast('Escaneando red local por UDP Multicast…');
+  });
+  $('#chatLanBeaconToggle')?.addEventListener('change', () => sendDsChatLanBeacon('beacon'));
+  $('#chatCopyEndpointBtn')?.addEventListener('click', async () => {
+    const txt = $('#chatServerEndpoint')?.textContent?.trim() || '';
+    if (!txt) return;
+    try { await navigator.clipboard.writeText(txt); toast(`Dirección ${txt} copiada.`); } catch {}
+  });
+  $('#chatMessageInput')?.addEventListener('input', () => {
+    const now = Date.now();
+    if (now - dsChatServer.lastTypingSentAt < 1500) return;
+    dsChatServer.lastTypingSentAt = now;
+    chatConnections.forEach(peer => {
+      if (peer.transport === 'tcp' && peer.tcpOpen) {
+        peer.sendJson({ type: 'typing', name: state.chatName }).catch(() => {});
+      }
+    });
+  });
+  $$('.chat-emoji-btn[data-chat-quick]').forEach(btn => {
+    btn.addEventListener('click', () => sendChatMessage(btn.dataset.chatQuick));
+  });
+}
+
+/* ============================================================================
+ * fendev://aircast · Duplicación de pantalla AirPlay a Apple TV + Código PIN
+ * ============================================================================ */
+
+const AIRPLAY_SRP3072_N_HEX =
+  'FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B22514A08798E3404DD' +
+  'EF9519B3CD3A431B302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7ED' +
+  'EE386BFB5A899FA5AE9F24117C4B1FE649286651ECE45B3DC2007CB8A163BF0598DA48361C55D39A69163FA8FD24CF5F' +
+  '83655D23DCA3AD961C62F356208552BB9ED529077096966D670C354E4ABC9804F1746C08CA18217C32905E462E36CE3B' +
+  'E39E772C180E86039B2783A2EC07A28FB5C55DF06F4C52C9DE2BCBF6955817183995497CEA956AE515D2261898FA0510' +
+  '15728E5A8AAAC42DAD33170D04507A33A85521ABDF1CBA64ECFB850458DBEF0A8AEA71575D060C7DB3970F85A6E1E4C7' +
+  'ABF5AE8CDB0933D71E8C94E04A25619DCEE3D2261AD2EE6BF12FFA06D98A0864D87602733EC86A64521F2B18177B200C' +
+  'BBE117577A615D6C770988C0BAD946E208E24FA074E5AB3143DB5BFCE0FD108E4B82D120A93AD2CAFFFFFFFFFFFFFFFF';
+
+const AIRPLAY_SRP2048_N_HEX =
+  'AC6BDB41324A9A9BF166DE5E1389582FAF72B6651987EE07FC3192943DB56050A37329CBB4A099ED8193E0757767A13D' +
+  'D52312AB4B03310DCD7F48A9DA04FD50E8083969EDB767B0CF6095179A163AB3661A05FBD5FAAAE82918A9962F0B93B8' +
+  '55F97993EC975EEAA80D740ADBF4FF747359D041D5C33EA71D281E446B14773BCA97B43A23FB801676BD207A436C6481' +
+  'F1D2B9078717461A5B9D32E688F87748544523B524B0D57D5EA77A2775D2ECFA032CFBDBF52FB3786160279004E57AE6' +
+  'AF874E7303CE53299CCC041C7BC308D82A5698F3A8D0C38271AE35F8E9DBFBB694B5C803D89F7AE435DE236D525F5475' +
+  '9B65E372FCD68EF20FA7111F9E4AFF73';
+
+function acConcatBytes(...arrays) {
+  let total = 0;
+  for (const a of arrays) total += a.byteLength;
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const a of arrays) {
+    out.set(a instanceof Uint8Array ? a : new Uint8Array(a), off);
+    off += a.byteLength;
+  }
+  return out;
+}
+
+function acHexToBytes(hex) {
+  const clean = hex.replace(/[^0-9a-f]/gi, '');
+  const out = new Uint8Array(clean.length >> 1);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+
+function acBytesToHex(bytes) {
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function acBytesToBase64(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function acBase64ToBytes(b64) {
+  const bin = atob(b64.replace(/\s+/g, ''));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function acBytesToBigIntBE(bytes) {
+  let res = 0n;
+  for (let i = 0; i < bytes.length; i++) res = (res << 8n) | BigInt(bytes[i]);
+  return res;
+}
+
+function acBigIntToBytesBE(num, length) {
+  const out = new Uint8Array(length);
+  let v = num < 0n ? 0n : num;
+  for (let i = length - 1; i >= 0; i--) {
+    out[i] = Number(v & 0xffn);
+    v >>= 8n;
+  }
+  return out;
+}
+
+function acModPow(base, exp, mod) {
+  let result = 1n;
+  let b = ((base % mod) + mod) % mod;
+  let e = exp;
+  while (e > 0n) {
+    if (e & 1n) result = (result * b) % mod;
+    e >>= 1n;
+    b = (b * b) % mod;
+  }
+  return result;
+}
+
+/* RFC 8439 ChaCha20-Poly1305 AEAD (Pure JS for HAP AirPlay 2 Pairing & Control) */
+function acRotl32(v, c) {
+  return ((v << c) | (v >>> (32 - c))) >>> 0;
+}
+
+function acChacha20Block(key32, counter, nonce12) {
+  const st = new Uint32Array(16);
+  const dvK = new DataView(key32.buffer, key32.byteOffset, 32);
+  const dvN = new DataView(nonce12.buffer, nonce12.byteOffset, 12);
+  st[0] = 0x61707865; st[1] = 0x3320646e; st[2] = 0x79622d32; st[3] = 0x6b206574;
+  for (let i = 0; i < 8; i++) st[4 + i] = dvK.getUint32(i * 4, true);
+  st[12] = counter >>> 0;
+  st[13] = dvN.getUint32(0, true);
+  st[14] = dvN.getUint32(4, true);
+  st[15] = dvN.getUint32(8, true);
+  const ws = new Uint32Array(st);
+  const qr = (a, b, c, d) => {
+    ws[a] = (ws[a] + ws[b]) >>> 0; ws[d] = acRotl32(ws[d] ^ ws[a], 16);
+    ws[c] = (ws[c] + ws[d]) >>> 0; ws[b] = acRotl32(ws[b] ^ ws[c], 12);
+    ws[a] = (ws[a] + ws[b]) >>> 0; ws[d] = acRotl32(ws[d] ^ ws[a], 8);
+    ws[c] = (ws[c] + ws[d]) >>> 0; ws[b] = acRotl32(ws[b] ^ ws[c], 7);
+  };
+  for (let i = 0; i < 10; i++) {
+    qr(0, 4, 8, 12); qr(1, 5, 9, 13); qr(2, 6, 10, 14); qr(3, 7, 11, 15);
+    qr(0, 5, 10, 15); qr(1, 6, 11, 12); qr(2, 7, 8, 13); qr(3, 4, 9, 14);
+  }
+  const out = new Uint8Array(64);
+  const dvO = new DataView(out.buffer);
+  for (let i = 0; i < 16; i++) dvO.setUint32(i * 4, (ws[i] + st[i]) >>> 0, true);
+  return out;
+}
+
+function acChacha20Xor(key32, counter, nonce12, input) {
+  const out = new Uint8Array(input.length);
+  for (let pos = 0, blk = counter; pos < input.length; pos += 64, blk++) {
+    const ks = acChacha20Block(key32, blk, nonce12);
+    const take = Math.min(64, input.length - pos);
+    for (let i = 0; i < take; i++) out[pos + i] = input[pos + i] ^ ks[i];
+  }
+  return out;
+}
+
+function acBytesToBigIntLE(bytes) {
+  let v = 0n;
+  for (let i = bytes.length - 1; i >= 0; i--) v = (v << 8n) | BigInt(bytes[i]);
+  return v;
+}
+
+function acPoly1305Mac(msg, key32) {
+  const rBytes = new Uint8Array(key32.subarray(0, 16));
+  rBytes[3] &= 15; rBytes[7] &= 15; rBytes[11] &= 15; rBytes[15] &= 15;
+  rBytes[4] &= 252; rBytes[8] &= 252; rBytes[12] &= 252;
+  const r = acBytesToBigIntLE(rBytes);
+  const s = acBytesToBigIntLE(key32.subarray(16, 32));
+  const p = (1n << 130n) - 5n;
+  let acc = 0n;
+  for (let i = 0; i < msg.length; i += 16) {
+    const chunk = msg.subarray(i, Math.min(i + 16, msg.length));
+    const n = acBytesToBigIntLE(chunk) | (1n << BigInt(chunk.length * 8));
+    acc = ((acc + n) * r) % p;
+  }
+  acc = (acc + s) & ((1n << 128n) - 1n);
+  const tag = new Uint8Array(16);
+  for (let i = 0; i < 16; i++) {
+    tag[i] = Number(acc & 0xffn);
+    acc >>= 8n;
+  }
+  return tag;
+}
+
+function acBuildPoly1305Input(aad, ciphertext) {
+  const pad16 = len => (len % 16 === 0 ? 0 : 16 - (len % 16));
+  const lens = new Uint8Array(16);
+  const dv = new DataView(lens.buffer);
+  dv.setBigUint64(0, BigInt(aad.length), true);
+  dv.setBigUint64(8, BigInt(ciphertext.length), true);
+  return acConcatBytes(aad, new Uint8Array(pad16(aad.length)), ciphertext, new Uint8Array(pad16(ciphertext.length)), lens);
+}
+
+function acChacha20Poly1305Encrypt(key32, nonce12, plaintext, aad = new Uint8Array(0)) {
+  const otk = acChacha20Block(key32, 0, nonce12).subarray(0, 32);
+  const ct = acChacha20Xor(key32, 1, nonce12, plaintext);
+  const tag = acPoly1305Mac(acBuildPoly1305Input(aad, ct), otk);
+  return acConcatBytes(ct, tag);
+}
+
+function acChacha20Poly1305Decrypt(key32, nonce12, ctWithTag, aad = new Uint8Array(0)) {
+  if (ctWithTag.length < 16) throw new Error('Trama cifrada demasiado corta.');
+  const ct = ctWithTag.subarray(0, ctWithTag.length - 16);
+  const gotTag = ctWithTag.subarray(ctWithTag.length - 16);
+  const otk = acChacha20Block(key32, 0, nonce12).subarray(0, 32);
+  const expTag = acPoly1305Mac(acBuildPoly1305Input(aad, ct), otk);
+  let diff = 0;
+  for (let i = 0; i < 16; i++) diff |= gotTag[i] ^ expTag[i];
+  if (diff !== 0) throw new Error('Error de autenticación Poly1305 (PIN o clave inválida).');
+  return acChacha20Xor(key32, 1, nonce12, ct);
+}
+
+function acMakeHapNonce(prefix4Ascii, counterBigInt = 0n) {
+  const n = new Uint8Array(12);
+  if (typeof prefix4Ascii === 'string') {
+    const b = new TextEncoder().encode(prefix4Ascii);
+    n.set(b.subarray(0, Math.min(8, b.length)), 4);
+  } else {
+    const dv = new DataView(n.buffer);
+    dv.setBigUint64(4, BigInt(counterBigInt), true);
+  }
+  return n;
+}
+
+/* RFC 1321 MD5 for AirPlay 1 HTTP Digest Authentication */
+function acMd5Hex(str) {
+  const msg = new TextEncoder().encode(str);
+  const bitLen = msg.length * 8;
+  const padLen = (((msg.length + 8) >>> 6) + 1) << 6;
+  const buf = new Uint8Array(padLen);
+  buf.set(msg);
+  buf[msg.length] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(padLen - 8, bitLen >>> 0, true);
+  dv.setUint32(padLen - 4, Math.floor(bitLen / 0x100000000) >>> 0, true);
+  const K = new Uint32Array(64);
+  for (let i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 0x100000000) >>> 0;
+  const S = [
+    7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,
+    5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,
+    4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,
+    6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21
+  ];
+  let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+  for (let off = 0; off < padLen; off += 64) {
+    let A = a0, B = b0, C = c0, D = d0;
+    for (let i = 0; i < 64; i++) {
+      let F, g;
+      if (i < 16) { F = (B & C) | (~B & D); g = i; }
+      else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) % 16; }
+      else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) % 16; }
+      else { F = C ^ (B | ~D); g = (7 * i) % 16; }
+      const tmp = D;
+      D = C; C = B;
+      const sum = (A + F + K[i] + dv.getUint32(off + g * 4, true)) >>> 0;
+      B = (B + acRotl32(sum, S[i])) >>> 0;
+      A = tmp;
+    }
+    a0 = (a0 + A) >>> 0; b0 = (b0 + B) >>> 0; c0 = (c0 + C) >>> 0; d0 = (d0 + D) >>> 0;
+  }
+  const out = new Uint8Array(16);
+  const odv = new DataView(out.buffer);
+  odv.setUint32(0, a0, true); odv.setUint32(4, b0, true); odv.setUint32(8, c0, true); odv.setUint32(12, d0, true);
+  return acBytesToHex(out);
+}
+
+/* HomeKit HAP TLV8 Encoder / Decoder */
+function acTlv8Encode(pairs) {
+  const chunks = [];
+  for (const [tag, rawVal] of pairs) {
+    const val = rawVal instanceof Uint8Array ? rawVal : (typeof rawVal === 'number' ? new Uint8Array([rawVal]) : new TextEncoder().encode(String(rawVal)));
+    if (val.length === 0) {
+      chunks.push(new Uint8Array([tag, 0]));
+      continue;
+    }
+    for (let pos = 0; pos < val.length; pos += 255) {
+      const slice = val.subarray(pos, Math.min(pos + 255, val.length));
+      const c = new Uint8Array(2 + slice.length);
+      c[0] = tag; c[1] = slice.length; c.set(slice, 2);
+      chunks.push(c);
+    }
+  }
+  return acConcatBytes(...chunks);
+}
+
+function acTlv8Decode(bytes) {
+  const map = new Map();
+  let i = 0;
+  while (i + 2 <= bytes.length) {
+    const tag = bytes[i];
+    const len = bytes[i + 1];
+    const slice = bytes.subarray(i + 2, Math.min(i + 2 + len, bytes.length));
+    i += 2 + len;
+    map.set(tag, map.has(tag) ? acConcatBytes(map.get(tag), slice) : slice);
+  }
+  return map;
+}
+
+/* Minimal Binary Plist (bplist00) & XML Plist Codec for AirPlay /info & /pair-setup-pin */
+function acEncodeBplistDict(obj) {
+  const keys = Object.keys(obj);
+  const objects = [];
+  const encodeItem = val => {
+    if (val instanceof Uint8Array) {
+      if (val.length < 15) return acConcatBytes(new Uint8Array([0x40 | val.length]), val);
+      if (val.length <= 255) return acConcatBytes(new Uint8Array([0x4f, 0x10, val.length]), val);
+      const hi = (val.length >> 8) & 0xff, lo = val.length & 0xff;
+      return acConcatBytes(new Uint8Array([0x4f, 0x11, hi, lo]), val);
+    }
+    const strBytes = new TextEncoder().encode(String(val));
+    if (strBytes.length < 15) return acConcatBytes(new Uint8Array([0x50 | strBytes.length]), strBytes);
+    return acConcatBytes(new Uint8Array([0x5f, 0x10, strBytes.length]), strBytes);
+  };
+  const keyRefs = [], valRefs = [];
+  keys.forEach((k, idx) => { keyRefs.push(1 + idx); valRefs.push(1 + keys.length + idx); });
+  const dictHeader = keys.length < 15
+    ? new Uint8Array([0xd0 | keys.length, ...keyRefs, ...valRefs])
+    : new Uint8Array([0xdf, 0x10, keys.length, ...keyRefs, ...valRefs]);
+  objects.push(dictHeader);
+  keys.forEach(k => objects.push(encodeItem(k)));
+  keys.forEach(k => objects.push(encodeItem(obj[k])));
+
+  const header = new TextEncoder().encode('bplist00');
+  const offsets = [];
+  let pos = 8;
+  for (const o of objects) { offsets.push(pos); pos += o.length; }
+  const offsetTableStart = pos;
+  const offTable = new Uint8Array(offsets.length * 2);
+  offsets.forEach((off, idx) => { offTable[idx * 2] = (off >> 8) & 0xff; offTable[idx * 2 + 1] = off & 0xff; });
+  const trailer = new Uint8Array(32);
+  trailer[6] = 2; trailer[7] = 1;
+  const tdv = new DataView(trailer.buffer);
+  tdv.setBigUint64(8, BigInt(objects.length), false);
+  tdv.setBigUint64(16, 0n, false);
+  tdv.setBigUint64(24, BigInt(offsetTableStart), false);
+  return acConcatBytes(header, ...objects, offTable, trailer);
+}
+
+function acParseBplist(bytes) {
+  if (bytes.length < 40) return null;
+  const magic = new TextDecoder().decode(bytes.subarray(0, 8));
+  if (!magic.startsWith('bplist0')) return null;
+  const tr = bytes.subarray(bytes.length - 32);
+  const offsetSize = tr[6];
+  const refSize = tr[7];
+  const dv = new DataView(tr.buffer, tr.byteOffset, 32);
+  const numObjects = Number(dv.getBigUint64(8, false));
+  const topObj = Number(dv.getBigUint64(16, false));
+  const offTableOffset = Number(dv.getBigUint64(24, false));
+  if (!offsetSize || !refSize || offTableOffset >= bytes.length - 32) return null;
+
+  const readUInt = (start, n) => {
+    let v = 0;
+    for (let i = 0; i < n; i++) v = v * 256 + bytes[start + i];
+    return v;
+  };
+  const offsets = [];
+  for (let i = 0; i < numObjects; i++) offsets.push(readUInt(offTableOffset + i * offsetSize, offsetSize));
+
+  const readLen = (p, lowNibble) => {
+    if (lowNibble !== 0x0f) return { len: lowNibble, next: p };
+    const intByte = bytes[p];
+    const sz = 1 << (intByte & 0x0f);
+    return { len: readUInt(p + 1, sz), next: p + 1 + sz };
+  };
+
+  const decodeAt = (idx, depth = 0) => {
+    if (depth > 12 || idx < 0 || idx >= offsets.length) return null;
+    const p = offsets[idx];
+    const marker = bytes[p];
+    const hi = marker & 0xf0, lo = marker & 0x0f;
+    if (marker === 0x08) return false;
+    if (marker === 0x09) return true;
+    if (hi === 0x10) {
+      const sz = 1 << lo;
+      let big = 0n;
+      for (let i = 0; i < sz; i++) big = (big << 8n) | BigInt(bytes[p + 1 + i]);
+      return sz <= 6 ? Number(big) : `0x${big.toString(16)}`;
+    }
+    if (hi === 0x40) {
+      const { len, next } = readLen(p + 1, lo);
+      return bytes.slice(next, next + len);
+    }
+    if (hi === 0x50) {
+      const { len, next } = readLen(p + 1, lo);
+      return new TextDecoder().decode(bytes.subarray(next, next + len));
+    }
+    if (hi === 0x60) {
+      const { len, next } = readLen(p + 1, lo);
+      let s = '';
+      for (let i = 0; i < len; i++) s += String.fromCharCode((bytes[next + i * 2] << 8) | bytes[next + i * 2 + 1]);
+      return s;
+    }
+    if (hi === 0xa0) {
+      const { len, next } = readLen(p + 1, lo);
+      const arr = [];
+      for (let i = 0; i < len; i++) arr.push(decodeAt(readUInt(next + i * refSize, refSize), depth + 1));
+      return arr;
+    }
+    if (hi === 0xd0) {
+      const { len, next } = readLen(p + 1, lo);
+      const dict = {};
+      for (let i = 0; i < len; i++) {
+        const kRef = readUInt(next + i * refSize, refSize);
+        const vRef = readUInt(next + (len + i) * refSize, refSize);
+        const k = decodeAt(kRef, depth + 1);
+        if (k != null) dict[String(k)] = decodeAt(vRef, depth + 1);
+      }
+      return dict;
+    }
+    return null;
+  };
+  return decodeAt(topObj);
+}
+
+function acParseAnyPlist(bytes) {
+  if (!bytes || !bytes.length) return {};
+  const bplist = acParseBplist(bytes);
+  if (bplist && typeof bplist === 'object') return bplist;
+  const txt = new TextDecoder().decode(bytes);
+  const out = {};
+  const re = /<key>([^<]+)<\/key>\s*<(string|integer|data|true|false)>?([^<]*)/gi;
+  let m;
+  while ((m = re.exec(txt)) !== null) {
+    const k = m[1].trim(), kind = m[2].toLowerCase(), raw = (m[3] || '').trim();
+    if (kind === 'true') out[k] = true;
+    else if (kind === 'false') out[k] = false;
+    else if (kind === 'integer') out[k] = Number(raw);
+    else if (kind === 'data') { try { out[k] = acBase64ToBytes(raw); } catch { out[k] = raw; } }
+    else out[k] = raw;
+  }
+  return out;
+}
+
+/* mDNS / Bonjour (_airplay._tcp.local) Query Builder & Response Parser */
+function acEncodeDnsName(name) {
+  const parts = name.split('.').filter(Boolean);
+  const bytes = [];
+  for (const p of parts) {
+    const b = new TextEncoder().encode(p);
+    bytes.push(b.length, ...b);
+  }
+  bytes.push(0);
+  return new Uint8Array(bytes);
+}
+
+function acBuildMdnsAirplayQuery() {
+  const header = new Uint8Array([0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+  const q1 = acConcatBytes(acEncodeDnsName('_airplay._tcp.local'), new Uint8Array([0x00, 0x0c, 0x80, 0x01]));
+  const q2 = acConcatBytes(acEncodeDnsName('_raop._tcp.local'), new Uint8Array([0x00, 0x0c, 0x00, 0x01]));
+  return acConcatBytes(header, q1, q2);
+}
+
+function acReadDnsName(buf, startOffset) {
+  const labels = [];
+  let off = startOffset;
+  let jumped = false;
+  let nextOff = startOffset;
+  let guard = 0;
+  while (off < buf.length && guard++ < 48) {
+    const len = buf[off];
+    if (len === 0) {
+      if (!jumped) nextOff = off + 1;
+      break;
+    }
+    if ((len & 0xc0) === 0xc0) {
+      if (off + 1 >= buf.length) break;
+      const ptr = ((len & 0x3f) << 8) | buf[off + 1];
+      if (!jumped) nextOff = off + 2;
+      jumped = true;
+      off = ptr;
+      continue;
+    }
+    const end = Math.min(buf.length, off + 1 + len);
+    labels.push(new TextDecoder().decode(buf.subarray(off + 1, end)));
+    off = end;
+  }
+  return { name: labels.join('.'), nextOffset: jumped ? nextOff : Math.max(nextOff, off + 1) };
+}
+
+function acParseMdnsPacket(buf, senderIp = '') {
+  if (!buf || buf.length < 12) return null;
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const qd = dv.getUint16(4, false);
+  const an = dv.getUint16(6, false) + dv.getUint16(8, false) + dv.getUint16(10, false);
+  if (an === 0) return null;
+  let off = 12;
+  for (let i = 0; i < qd && off < buf.length; i++) {
+    off = acReadDnsName(buf, off).nextOffset + 4;
+  }
+  const found = { instance: '', host: '', port: 7000, ip: senderIp.replace(/^::ffff:/i, ''), txt: {} };
+  let isAirplay = false;
+  for (let i = 0; i < an && off + 10 <= buf.length; i++) {
+    const nm = acReadDnsName(buf, off);
+    off = nm.nextOffset;
+    if (off + 10 > buf.length) break;
+    const rtype = dv.getUint16(off, false);
+    const rdlen = dv.getUint16(off + 8, false);
+    const rdataStart = off + 10;
+    off = rdataStart + rdlen;
+    if (off > buf.length) break;
+    if (rtype === 12) {
+      const target = acReadDnsName(buf, rdataStart).name;
+      if (nm.name.includes('_airplay._tcp') || nm.name.includes('_raop._tcp')) {
+        isAirplay = true;
+        found.instance = target.replace(/\._(airplay|raop)\._tcp\.local$/i, '').replace(/^([0-9A-F]{12})@/i, '');
+      }
+    } else if (rtype === 33 && rdlen >= 6) {
+      if (nm.name.includes('_airplay._tcp') || nm.name.includes('_raop._tcp')) isAirplay = true;
+      found.port = dv.getUint16(rdataStart + 4, false) || 7000;
+      found.host = acReadDnsName(buf, rdataStart + 6).name;
+      if (!found.instance && nm.name.includes('._airplay')) {
+        found.instance = nm.name.replace(/\._airplay\._tcp\.local$/i, '');
+      }
+    } else if (rtype === 16) {
+      let p = rdataStart;
+      while (p < rdataStart + rdlen) {
+        const tl = buf[p++];
+        if (tl <= 0 || p + tl > rdataStart + rdlen) break;
+        const kv = new TextDecoder().decode(buf.subarray(p, p + tl));
+        p += tl;
+        const eq = kv.indexOf('=');
+        if (eq > 0) found.txt[kv.slice(0, eq).toLowerCase()] = kv.slice(eq + 1);
+      }
+      if (found.txt.model || found.txt.deviceid || found.txt.features) isAirplay = true;
+    } else if (rtype === 1 && rdlen === 4) {
+      found.ip = `${buf[rdataStart]}.${buf[rdataStart + 1]}.${buf[rdataStart + 2]}.${buf[rdataStart + 3]}`;
+    }
+  }
+  return isAirplay && found.ip ? found : null;
+}
+
+/* HKDF-SHA-512 & SHA helpers via WebCrypto */
+async function acSha512(data) {
+  return new Uint8Array(await crypto.subtle.digest('SHA-512', data));
+}
+async function acSha1(data) {
+  return new Uint8Array(await crypto.subtle.digest('SHA-1', data));
+}
+async function acHkdfSha512(ikm, saltStr, infoStr, length = 32) {
+  const baseKey = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({
+    name: 'HKDF',
+    hash: 'SHA-512',
+    salt: new TextEncoder().encode(saltStr),
+    info: new TextEncoder().encode(infoStr)
+  }, baseKey, length * 8);
+  return new Uint8Array(bits);
+}
+
+/* Persistent Client Ed25519 Identity & Stored Apple TV Pairings */
+async function getAirCastClientIdentity() {
+  const saved = readSaved('fennecAirCastClientIdentity', null);
+  if (saved?.pairingId && saved?.mac && saved?.pubHex && saved?.pkcs8Hex) {
+    try {
+      const privKey = await crypto.subtle.importKey('pkcs8', acHexToBytes(saved.pkcs8Hex), { name: 'Ed25519' }, true, ['sign']);
+      return { pairingId: saved.pairingId, mac: saved.mac, pubBytes: acHexToBytes(saved.pubHex), privKey };
+    } catch {}
+  }
+  const kp = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
+  const pubBytes = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
+  const pkcs8Bytes = new Uint8Array(await crypto.subtle.exportKey('pkcs8', kp.privateKey));
+  const rand6 = crypto.getRandomValues(new Uint8Array(6));
+  rand6[0] = (rand6[0] & 0xfe) | 0x02;
+  const mac = Array.from(rand6, b => b.toString(16).toUpperCase().padStart(2, '0')).join(':');
+  const pairingId = crypto.randomUUID().toUpperCase();
+  const record = { pairingId, mac, pubHex: acBytesToHex(pubBytes), pkcs8Hex: acBytesToHex(pkcs8Bytes) };
+  try { localStorage.setItem('fennecAirCastClientIdentity', JSON.stringify(record)); } catch {}
+  return { pairingId, mac, pubBytes, privKey: kp.privateKey };
+}
+
+function getSavedAirCastPairings() {
+  const raw = readSaved('fennecAirCastPairings', {});
+  return raw && typeof raw === 'object' ? raw : {};
+}
+function saveAirCastPairing(hostKey, data) {
+  const all = getSavedAirCastPairings();
+  all[hostKey] = { ...data, updatedAt: Date.now() };
+  try { localStorage.setItem('fennecAirCastPairings', JSON.stringify(all)); } catch {}
+}
+function deleteAirCastPairing(hostKey) {
+  const all = getSavedAirCastPairings();
+  delete all[hostKey];
+  try { localStorage.setItem('fennecAirCastPairings', JSON.stringify(all)); } catch {}
+}
+
+/* HTTP / RTSP Connection over Direct Sockets TCPSocket with optional HAP ChaCha20-Poly1305 Framing */
+class AirPlayTcpConnection {
+  constructor(host, port) {
+    this.host = host;
+    this.port = Number(port) || 7000;
+    this.sock = null;
+    this.writer = null;
+    this.reader = null;
+    this.rawBuf = new Uint8Array(0);
+    this.decBuf = new Uint8Array(0);
+    this.hapCipher = null;
+    this.cseq = 1;
+    this.dacpId = acBytesToHex(crypto.getRandomValues(new Uint8Array(8))).toUpperCase();
+    this.activeRemote = String(1000000000 + Math.floor(Math.random() * 2000000000));
+    this.sessionId = crypto.randomUUID();
+    this.digestChallenge = null;
+  }
+
+  async connect() {
+    if (this.sock) return;
+    if (!hasDirectSocketsApi()) throw new Error('Direct Sockets (TCPSocket) no está disponible fuera del entorno IWA.');
+    this.sock = new window.TCPSocket(this.host, this.port, { noDelay: true, keepAlive: true, keepAliveDelay: 60000 });
+    const info = await this.sock.opened;
+    this.writer = info.writable.getWriter();
+    this.reader = info.readable.getReader();
+  }
+
+  enableHapEncryption(writeKey32, readKey32) {
+    this.hapCipher = { writeKey: writeKey32, readKey: readKey32, writeCount: 0n, readCount: 0n };
+  }
+
+  async writeBytes(plainBytes) {
+    await this.connect();
+    if (!this.hapCipher) {
+      await this.writer.write(plainBytes);
+      return;
+    }
+    for (let pos = 0; pos < plainBytes.length; pos += 1024) {
+      const slice = plainBytes.subarray(pos, Math.min(pos + 1024, plainBytes.length));
+      const aad = new Uint8Array([slice.length & 0xff, (slice.length >> 8) & 0xff]);
+      const nonce = acMakeHapNonce(null, this.hapCipher.writeCount++);
+      const enc = acChacha20Poly1305Encrypt(this.hapCipher.writeKey, nonce, slice, aad);
+      await this.writer.write(acConcatBytes(aad, enc));
+    }
+  }
+
+  async pumpPlainBytes() {
+    const { value, done } = await this.reader.read();
+    if (done || !value) throw new Error('El Apple TV cerró la conexión TCP.');
+    if (!this.hapCipher) {
+      this.decBuf = acConcatBytes(this.decBuf, value);
+      return;
+    }
+    this.rawBuf = acConcatBytes(this.rawBuf, value);
+    while (this.rawBuf.length >= 2) {
+      const blockLen = this.rawBuf[0] | (this.rawBuf[1] << 8);
+      if (this.rawBuf.length < 2 + blockLen + 16) break;
+      const aad = this.rawBuf.subarray(0, 2);
+      const ctTag = this.rawBuf.subarray(2, 2 + blockLen + 16);
+      this.rawBuf = this.rawBuf.subarray(2 + blockLen + 16);
+      const nonce = acMakeHapNonce(null, this.hapCipher.readCount++);
+      const dec = acChacha20Poly1305Decrypt(this.hapCipher.readKey, nonce, ctTag, aad);
+      this.decBuf = acConcatBytes(this.decBuf, dec);
+    }
+  }
+
+  findHeaderEnd(buf) {
+    for (let i = 0; i + 3 < buf.length; i++) {
+      if (buf[i] === 13 && buf[i + 1] === 10 && buf[i + 2] === 13 && buf[i + 3] === 10) return i;
+    }
+    return -1;
+  }
+
+  buildDigestAuthHeader(method, path, password) {
+    if (!this.digestChallenge || !password) return '';
+    const { realm, nonce } = this.digestChallenge;
+    const ha1 = acMd5Hex(`AirPlay:${realm}:${password}`);
+    const ha2 = acMd5Hex(`${method}:${path}`);
+    const response = acMd5Hex(`${ha1}:${nonce}:${ha2}`);
+    return `Digest username="AirPlay", realm="${realm}", nonce="${nonce}", uri="${path}", response="${response}"`;
+  }
+
+  async request(method, path, { protocol = 'HTTP/1.1', headers = {}, body = null, password = '' } = {}) {
+    const payload = body
+      ? (body instanceof Uint8Array ? body : new TextEncoder().encode(String(body)))
+      : new Uint8Array(0);
+    const hdrs = {
+      Host: `${this.host}:${this.port}`,
+      'User-Agent': 'AirPlay/566.25.43',
+      'X-Apple-Client-Name': 'Fennec',
+      'DACP-ID': this.dacpId,
+      'Active-Remote': this.activeRemote,
+      CSeq: String(this.cseq++),
+      'Content-Length': String(payload.length),
+      ...headers
+    };
+    if (this.digestChallenge && password && !hdrs.Authorization) {
+      hdrs.Authorization = this.buildDigestAuthHeader(method, path, password);
+    }
+    const headStr = `${method} ${path} ${protocol}\r\n` +
+      Object.entries(hdrs).map(([k, v]) => `${k}: ${v}`).join('\r\n') + '\r\n\r\n';
+    await this.writeBytes(acConcatBytes(new TextEncoder().encode(headStr), payload));
+
+    let hdrEnd = -1;
+    while ((hdrEnd = this.findHeaderEnd(this.decBuf)) === -1) {
+      await this.pumpPlainBytes();
+    }
+    const headText = new TextDecoder().decode(this.decBuf.subarray(0, hdrEnd));
+    let rest = this.decBuf.subarray(hdrEnd + 4);
+    const lines = headText.split('\r\n');
+    const statusMatch = (lines[0] || '').match(/^(HTTP\/1\.\d|RTSP\/1\.0)\s+(\d{3})\s*(.*)$/i);
+    const status = statusMatch ? Number(statusMatch[2]) : 0;
+    const statusText = statusMatch ? statusMatch[3] : lines[0];
+    const resHeaders = {};
+    for (let i = 1; i < lines.length; i++) {
+      const idx = lines[i].indexOf(':');
+      if (idx > 0) resHeaders[lines[i].slice(0, idx).trim().toLowerCase()] = lines[i].slice(idx + 1).trim();
+    }
+    const contentLength = Number(resHeaders['content-length'] || 0);
+    while (rest.length < contentLength) {
+      await this.pumpPlainBytes();
+      rest = this.decBuf.subarray(hdrEnd + 4);
+    }
+    const resBody = rest.slice(0, contentLength);
+    this.decBuf = rest.slice(contentLength);
+
+    const wwwAuth = resHeaders['www-authenticate'] || '';
+    if (status === 401 && /digest/i.test(wwwAuth)) {
+      const realm = wwwAuth.match(/realm="([^"]+)"/)?.[1] || 'AirPlay';
+      const nonce = wwwAuth.match(/nonce="([^"]+)"/)?.[1] || '';
+      if (nonce) {
+        this.digestChallenge = { realm, nonce };
+        if (password && !headers.Authorization) {
+          return this.request(method, path, { protocol, headers: { ...headers, Authorization: this.buildDigestAuthHeader(method, path, password) }, body, password });
+        }
+      }
+    }
+    return { status, statusText, headers: resHeaders, body: resBody };
+  }
+
+  async close() {
+    const s = this.sock;
+    this.sock = null;
+    this.hapCipher = null;
+    try { this.reader?.cancel(); } catch {}
+    try { this.writer?.releaseLock(); } catch {}
+    try { await s?.close(); } catch {}
+  }
+}
+
+/* HomeKit HAP SRP-6a (3072-bit, SHA-512) + Ed25519 + ChaCha20-Poly1305 PIN Pairing */
+async function performHapPinPairSetup(host, port, pinCode, logFn) {
+  const identity = await getAirCastClientIdentity();
+  const conn = new AirPlayTcpConnection(host, port);
+  try {
+    logFn('HAP M1 → Iniciando /pair-setup (TLV8)…');
+    const m1 = acTlv8Encode([[0x00, 0x00], [0x06, 0x01]]);
+    const r2 = await conn.request('POST', '/pair-setup', {
+      headers: { 'Content-Type': 'application/octet-stream', 'X-Apple-HKP': '3' },
+      body: m1
+    });
+    if (r2.status !== 200) throw new Error(`Apple TV respondió HTTP ${r2.status} en M1.`);
+    const tlv2 = acTlv8Decode(r2.body);
+    if (tlv2.has(0x07)) throw new Error(`Error TLV del Apple TV en M2 (código ${tlv2.get(0x07)[0]}). ¿Solicitaste primero Mostrar PIN en TV?`);
+    const salt = tlv2.get(0x02);
+    const serverBBytes = tlv2.get(0x03);
+    if (!salt || !serverBBytes) throw new Error('Respuesta M2 incompleta (faltan salt o clave pública SRP).');
+
+    const NBytes = acHexToBytes(AIRPLAY_SRP3072_N_HEX);
+    const N = acBytesToBigIntBE(NBytes);
+    const g = 5n;
+    const B = acBytesToBigIntBE(serverBBytes);
+    if (B % N === 0n) throw new Error('Clave SRP B inválida.');
+
+    const padG = acBigIntToBytesBE(g, 384);
+    const k = acBytesToBigIntBE(await acSha512(acConcatBytes(NBytes, padG)));
+    const aBytes = crypto.getRandomValues(new Uint8Array(32));
+    const a = acBytesToBigIntBE(aBytes);
+    const A = acModPow(g, a, N);
+    const ABytes = acBigIntToBytesBE(A, 384);
+    const padB = acBigIntToBytesBE(B, 384);
+    const u = acBytesToBigIntBE(await acSha512(acConcatBytes(ABytes, padB)));
+
+    const userBytes = new TextEncoder().encode('Pair-Setup');
+    const userPassHash = await acSha512(acConcatBytes(userBytes, new TextEncoder().encode(`:${pinCode}`)));
+    const x = acBytesToBigIntBE(await acSha512(acConcatBytes(salt, userPassHash)));
+    const gx = acModPow(g, x, N);
+    const base = (((B - ((k * gx) % N)) % N) + N) % N;
+    const exp = a + u * x;
+    const S = acModPow(base, exp, N);
+    const SBytes = acBigIntToBytesBE(S, 384);
+    const K = await acSha512(SBytes);
+
+    const hN = await acSha512(NBytes);
+    const hg = await acSha512(new Uint8Array([5]));
+    const hXor = new Uint8Array(64);
+    for (let i = 0; i < 64; i++) hXor[i] = hN[i] ^ hg[i];
+    const hI = await acSha512(userBytes);
+    const M1Proof = await acSha512(acConcatBytes(hXor, hI, salt, ABytes, serverBBytes, K));
+
+    logFn('HAP M3 → Enviando prueba criptográfica SRP-6a del PIN…');
+    const m3 = acTlv8Encode([[0x06, 0x03], [0x03, ABytes], [0x04, M1Proof]]);
+    const r4 = await conn.request('POST', '/pair-setup', {
+      headers: { 'Content-Type': 'application/octet-stream', 'X-Apple-HKP': '3' },
+      body: m3
+    });
+    const tlv4 = acTlv8Decode(r4.body);
+    if (r4.status !== 200 || tlv4.has(0x07)) {
+      const code = tlv4.get(0x07)?.[0];
+      throw new Error(code === 2 ? 'PIN incorrecto. Verifica los 4 dígitos mostrados en tu Apple TV.' : `Error de verificación M4 (${r4.status}, TLV=${code}).`);
+    }
+
+    logFn('HAP M5 → Intercambiando claves Ed25519 cifradas con ChaCha20-Poly1305…');
+    const signKey = await acHkdfSha512(K, 'Pair-Setup-Controller-Sign-Salt', 'Pair-Setup-Controller-Sign-Info', 32);
+    const idBytes = new TextEncoder().encode(identity.pairingId);
+    const deviceInfo = acConcatBytes(signKey, idBytes, identity.pubBytes);
+    const signature = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, identity.privKey, deviceInfo));
+    const subTlv = acTlv8Encode([[0x01, idBytes], [0x03, identity.pubBytes], [0x0a, signature]]);
+    const encKey = await acHkdfSha512(K, 'Pair-Setup-Encrypt-Salt', 'Pair-Setup-Encrypt-Info', 32);
+    const encryptedM5 = acChacha20Poly1305Encrypt(encKey, acMakeHapNonce('PS-Msg05'), subTlv);
+
+    const r6 = await conn.request('POST', '/pair-setup', {
+      headers: { 'Content-Type': 'application/octet-stream', 'X-Apple-HKP': '3' },
+      body: acTlv8Encode([[0x06, 0x05], [0x05, encryptedM5]])
+    });
+    const tlv6 = acTlv8Decode(r6.body);
+    if (r6.status !== 200 || tlv6.has(0x07) || !tlv6.has(0x05)) {
+      throw new Error(`Fallo al completar M6 (${r6.status}).`);
+    }
+    const decM6 = acChacha20Poly1305Decrypt(encKey, acMakeHapNonce('PS-Msg06'), tlv6.get(0x05));
+    const sub6 = acTlv8Decode(decM6);
+    const atvId = sub6.has(0x01) ? new TextDecoder().decode(sub6.get(0x01)) : host;
+    const atvLtpk = sub6.get(0x03) ? acBytesToHex(sub6.get(0x03)) : '';
+    saveAirCastPairing(`${host}:${port}`, { mode: 'hap', atvId, atvLtpk });
+    logFn(`Vínculo HAP completado con éxito (${atvId}).`, 'ok');
+    return { mode: 'hap', atvId, atvLtpk };
+  } finally {
+    await conn.close();
+  }
+}
+
+/* Legacy AirPlay SRP-6a (2048-bit, SHA-1, AES-GCM-128) PIN Pairing (/pair-setup-pin) */
+async function performLegacyPinPairSetup(host, port, pinCode, logFn) {
+  const identity = await getAirCastClientIdentity();
+  const conn = new AirPlayTcpConnection(host, port);
+  try {
+    logFn('Legacy SRP → Enviando /pair-setup-pin paso 1 (bplist)…');
+    const step1 = acEncodeBplistDict({ method: 'pin', user: identity.mac });
+    const r1 = await conn.request('POST', '/pair-setup-pin', {
+      protocol: 'RTSP/1.0',
+      headers: { 'Content-Type': 'application/x-apple-binary-plist' },
+      body: step1
+    });
+    if (r1.status !== 200) throw new Error(`Respuesta ${r1.status} en /pair-setup-pin paso 1.`);
+    const d1 = acParseAnyPlist(r1.body);
+    const BBytes = d1.pk instanceof Uint8Array ? d1.pk : null;
+    const salt = d1.salt instanceof Uint8Array ? d1.salt : null;
+    if (!BBytes || !salt) throw new Error('El receptor no devolvió pk/salt válidos.');
+
+    const NBytes = acHexToBytes(AIRPLAY_SRP2048_N_HEX);
+    const N = acBytesToBigIntBE(NBytes);
+    const g = 2n;
+    const B = acBytesToBigIntBE(BBytes);
+    const k = acBytesToBigIntBE(await acSha1(acConcatBytes(NBytes, acBigIntToBytesBE(g, 256))));
+    const a = acBytesToBigIntBE(crypto.getRandomValues(new Uint8Array(32)));
+    const A = acModPow(g, a, N);
+    const ABytes = acBigIntToBytesBE(A, 256);
+    const u = acBytesToBigIntBE(await acSha1(acConcatBytes(ABytes, acBigIntToBytesBE(B, 256))));
+    const userBytes = new TextEncoder().encode(identity.mac);
+    const upHash = await acSha1(acConcatBytes(userBytes, new TextEncoder().encode(`:${pinCode}`)));
+    const x = acBytesToBigIntBE(await acSha1(acConcatBytes(salt, upHash)));
+    const base = (((B - ((k * acModPow(g, x, N)) % N)) % N) + N) % N;
+    const SBytes = acBigIntToBytesBE(acModPow(base, a + u * x, N), 256);
+    const K1 = await acSha1(acConcatBytes(SBytes, new Uint8Array([0, 0, 0, 0])));
+    const K2 = await acSha1(acConcatBytes(SBytes, new Uint8Array([0, 0, 0, 1])));
+    const K40 = acConcatBytes(K1, K2);
+
+    const hN = await acSha1(NBytes);
+    const hg = await acSha1(new Uint8Array([2]));
+    const hXor = new Uint8Array(20);
+    for (let i = 0; i < 20; i++) hXor[i] = hN[i] ^ hg[i];
+    const hI = await acSha1(userBytes);
+    const M1 = await acSha1(acConcatBytes(hXor, hI, salt, ABytes, acBigIntToBytesBE(B, 256), K40));
+
+    logFn('Legacy SRP → Verificando prueba M1 del PIN…');
+    const r2 = await conn.request('POST', '/pair-setup-pin', {
+      protocol: 'RTSP/1.0',
+      headers: { 'Content-Type': 'application/x-apple-binary-plist' },
+      body: acEncodeBplistDict({ pk: ABytes, proof: M1 })
+    });
+    if (r2.status !== 200) throw new Error('PIN rechazado por el Apple TV (código incorrecto).');
+
+    const aesKeyRaw = (await acSha512(acConcatBytes(new TextEncoder().encode('Pair-Setup-AES-Key'), K40))).subarray(0, 16);
+    const aesIv = (await acSha512(acConcatBytes(new TextEncoder().encode('Pair Setup-AES-IV'), K40))).slice(0, 16);
+    aesIv[15] = (aesIv[15] + 1) & 0xff;
+    const gcmKey = await crypto.subtle.importKey('raw', aesKeyRaw, { name: 'AES-GCM' }, false, ['encrypt']);
+    const ctTag = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: aesIv, tagLength: 128 }, gcmKey, identity.pubBytes));
+    const epk = ctTag.subarray(0, 32);
+    const authTag = ctTag.subarray(32, 48);
+
+    const r3 = await conn.request('POST', '/pair-setup-pin', {
+      protocol: 'RTSP/1.0',
+      headers: { 'Content-Type': 'application/x-apple-binary-plist' },
+      body: acEncodeBplistDict({ epk, authTag })
+    });
+    if (r3.status !== 200) throw new Error(`Error registrando clave Ed25519 (${r3.status}).`);
+    saveAirCastPairing(`${host}:${port}`, { mode: 'legacy', paired: true });
+    logFn('Vínculo Legacy AirPlay SRP-6a completado con éxito.', 'ok');
+    return { mode: 'legacy' };
+  } finally {
+    await conn.close();
+  }
+}
+
+/* Verify Session on an Open AirPlayTcpConnection before Mirroring */
+async function verifyAirPlaySessionOnConn(conn, pairing, logFn) {
+  if (!pairing) return;
+  const identity = await getAirCastClientIdentity();
+  if (pairing.mode === 'hap') {
+    const eph = await crypto.subtle.generateKey({ name: 'X25519' }, true, ['deriveBits']);
+    const clientXPub = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
+    const r2 = await conn.request('POST', '/pair-verify', {
+      headers: { 'Content-Type': 'application/octet-stream', 'X-Apple-HKP': '3' },
+      body: acTlv8Encode([[0x06, 0x01], [0x03, clientXPub]])
+    });
+    if (r2.status !== 200) throw new Error(`Fallo en /pair-verify M1 (${r2.status}).`);
+    const tlv2 = acTlv8Decode(r2.body);
+    const serverXPubBytes = tlv2.get(0x03);
+    const encData2 = tlv2.get(0x05);
+    if (!serverXPubBytes || !encData2) throw new Error('Respuesta /pair-verify M2 inválida.');
+
+    const serverXKey = await crypto.subtle.importKey('raw', serverXPubBytes, { name: 'X25519' }, false, []);
+    const sharedSecret = new Uint8Array(await crypto.subtle.deriveBits({ name: 'X25519', public: serverXKey }, eph.privateKey, 256));
+    const sessionKey = await acHkdfSha512(sharedSecret, 'Pair-Verify-Encrypt-Salt', 'Pair-Verify-Encrypt-Info', 32);
+    acChacha20Poly1305Decrypt(sessionKey, acMakeHapNonce('PV-Msg02'), encData2);
+
+    const idBytes = new TextEncoder().encode(identity.pairingId);
+    const msgToSign = acConcatBytes(clientXPub, idBytes, serverXPubBytes);
+    const sig = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, identity.privKey, msgToSign));
+    const sub3 = acTlv8Encode([[0x01, idBytes], [0x0a, sig]]);
+    const enc3 = acChacha20Poly1305Encrypt(sessionKey, acMakeHapNonce('PV-Msg03'), sub3);
+
+    const r4 = await conn.request('POST', '/pair-verify', {
+      headers: { 'Content-Type': 'application/octet-stream', 'X-Apple-HKP': '3' },
+      body: acTlv8Encode([[0x06, 0x03], [0x05, enc3]])
+    });
+    const tlv4 = acTlv8Decode(r4.body);
+    if (r4.status !== 200 || tlv4.has(0x07)) throw new Error('Apple TV rechazó /pair-verify M3; vuelve a vincular con PIN.');
+
+    const writeKey = await acHkdfSha512(sharedSecret, 'Control-Salt', 'Control-Write-Encryption-Key', 32);
+    const readKey = await acHkdfSha512(sharedSecret, 'Control-Salt', 'Control-Read-Encryption-Key', 32);
+    conn.enableHapEncryption(writeKey, readKey);
+    logFn('Canal cifrado HAP ChaCha20-Poly1305 verificado y activo.', 'ok');
+  } else if (pairing.mode === 'legacy') {
+    const eph = await crypto.subtle.generateKey({ name: 'X25519' }, true, ['deriveBits']);
+    const clientXPub = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
+    const p1 = acConcatBytes(new Uint8Array([1, 0, 0, 0]), clientXPub, identity.pubBytes);
+    const r1 = await conn.request('POST', '/pair-verify', {
+      protocol: 'RTSP/1.0',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: p1
+    });
+    if (r1.status !== 200 || r1.body.length < 96) throw new Error(`Fallo en Legacy /pair-verify (${r1.status}).`);
+    const serverXPub = r1.body.subarray(0, 32);
+    const serverXKey = await crypto.subtle.importKey('raw', serverXPub, { name: 'X25519' }, false, []);
+    const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'X25519', public: serverXKey }, eph.privateKey, 256));
+    const aesKey = (await acSha512(acConcatBytes(new TextEncoder().encode('Pair-Verify-AES-Key'), shared))).subarray(0, 16);
+    const aesIv = (await acSha512(acConcatBytes(new TextEncoder().encode('Pair-Verify-AES-IV'), shared))).subarray(0, 16);
+    const ctrKey = await crypto.subtle.importKey('raw', aesKey, { name: 'AES-CTR' }, false, ['encrypt']);
+    await crypto.subtle.encrypt({ name: 'AES-CTR', counter: aesIv, length: 128 }, ctrKey, r1.body.subarray(32, 96));
+    const sigClient = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, identity.privKey, acConcatBytes(clientXPub, serverXPub)));
+    const counter2 = new Uint8Array(aesIv);
+    counter2[15] = (counter2[15] + 4) & 0xff;
+    const encSig = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-CTR', counter: counter2, length: 128 }, ctrKey, sigClient));
+    const r2 = await conn.request('POST', '/pair-verify', {
+      protocol: 'RTSP/1.0',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: acConcatBytes(new Uint8Array([0, 0, 0, 0]), encSig)
+    });
+    if (r2.status !== 200) throw new Error('Fallo finalizando Legacy /pair-verify.');
+    logFn('Sesión Legacy /pair-verify autenticada.', 'ok');
+  }
+}
+
+/* AirCast UI & Live Screen Mirroring State */
+const aircastState = {
+  devices: new Map(),
+  selectedHost: localStorage.getItem('fennecAirCastHost') || '',
+  selectedPort: Number(localStorage.getItem('fennecAirCastPort')) || 7000,
+  mirroring: false,
+  paused: false,
+  conn: null,
+  httpServer: null,
+  latestJpegBytes: null,
+  mediaStream: null,
+  videoEl: null,
+  frameCount: 0,
+  bytesInWindow: 0,
+  framesInWindow: 0,
+  lastRateTs: 0,
+  idlePreviewTimer: null
+};
+
+function appendAirCastLog(text, level = '') {
+  const box = $('#aircastLog');
+  if (!box) return;
+  const line = document.createElement('div');
+  line.className = `aircast-log-line${level ? ` ${level}` : ''}`;
+  const ts = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  line.textContent = `[${ts}] ${text}`;
+  box.append(line);
+  while (box.children.length > 120) box.firstElementChild.remove();
+  box.scrollTop = box.scrollHeight;
+}
+
+function syncAirCastPairingBadge() {
+  const host = ($('#aircastHostInput')?.value || '').trim();
+  const port = Number($('#aircastPortInput')?.value) || 7000;
+  const key = `${host}:${port}`;
+  const pairing = host ? getSavedAirCastPairings()[key] : null;
+  const badge = $('#aircastPairBadge');
+  if (badge) {
+    badge.textContent = pairing ? `Vinculado (${pairing.mode.toUpperCase()})` : 'No vinculado';
+  }
+}
+
+function renderAirCastDeviceList() {
+  const root = $('#aircastDeviceList');
+  if (!root) return;
+  root.replaceChildren();
+  if (!aircastState.devices.size) {
+    const empty = document.createElement('p');
+    empty.className = 'chat-empty';
+    empty.textContent = hasDirectSocketsApi()
+      ? 'Pulsa «Buscar en red» o escribe la IP de tu Apple TV abajo.'
+      : 'Direct Sockets requiere ejecutar Fennec como IWA instalada en ChromeOS.';
+    root.append(empty);
+    return;
+  }
+  const curHost = ($('#aircastHostInput')?.value || '').trim();
+  aircastState.devices.forEach(dev => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `aircast-device-row${curHost === dev.ip ? ' active' : ''}`;
+    const meta = document.createElement('div');
+    meta.className = 'aircast-device-meta';
+    const b = document.createElement('b');
+    b.textContent = dev.name || `Apple TV (${dev.ip})`;
+    const sm = document.createElement('small');
+    const model = dev.txt?.model || dev.txt?.am || 'AirPlay';
+    const needPin = dev.txt?.pw === 'true' || dev.txt?.sf ? ' · Admite PIN' : '';
+    sm.textContent = `${dev.ip}:${dev.port} · ${model}${needPin}`;
+    meta.append(b, sm);
+    const pick = document.createElement('span');
+    pick.className = 'chat-mini-pill';
+    pick.textContent = curHost === dev.ip ? 'Activo' : 'Elegir';
+    btn.append(meta, pick);
+    btn.addEventListener('click', () => {
+      $('#aircastHostInput').value = dev.ip;
+      $('#aircastPortInput').value = String(dev.port || 7000);
+      localStorage.setItem('fennecAirCastHost', dev.ip);
+      localStorage.setItem('fennecAirCastPort', String(dev.port || 7000));
+      syncAirCastPairingBadge();
+      renderAirCastDeviceList();
+      appendAirCastLog(`Seleccionado ${dev.name || dev.ip} (${dev.ip}:${dev.port}).`, 'ok');
+    });
+    root.append(btn);
+  });
+}
+
+async function scanAirPlayDevicesMdns() {
+  if (!hasDirectSocketsApi()) {
+    appendAirCastLog('UDPSocket no disponible en este navegador; instala el paquete .swbn como IWA.', 'warn');
+    toast('Direct Sockets requiere entorno IWA.');
+    return;
+  }
+  appendAirCastLog('Enviando consulta Bonjour mDNS (_airplay._tcp.local -> 224.0.0.251:5353)…');
+  let boundSock = null;
+  let sendSock = null;
+  try {
+    boundSock = new window.UDPSocket({
+      localAddress: '0.0.0.0',
+      localPort: 5353,
+      multicastAllowAddressSharing: true
+    });
+  } catch {
+    try { boundSock = new window.UDPSocket({ localAddress: '0.0.0.0' }); } catch {}
+  }
+  try {
+    const query = acBuildMdnsAirplayQuery();
+    if (boundSock) {
+      const opened = await boundSock.opened;
+      try { await opened.multicastController?.joinGroup('224.0.0.251'); } catch {}
+      const writer = opened.writable.getWriter();
+      await writer.write({ data: query, remoteAddress: '224.0.0.251', remotePort: 5353 }).catch(() => {});
+      writer.releaseLock();
+
+      const reader = opened.readable.getReader();
+      const deadline = Date.now() + 2600;
+      while (Date.now() < deadline) {
+        const res = await Promise.race([
+          reader.read(),
+          new Promise(r => setTimeout(() => r({ timeout: true }), Math.max(120, deadline - Date.now())))
+        ]);
+        if (res.timeout || res.done) break;
+        const parsed = acParseMdnsPacket(res.value?.data, res.value?.remoteAddress || '');
+        if (parsed) {
+          aircastState.devices.set(parsed.ip, {
+            ip: parsed.ip,
+            port: parsed.port || 7000,
+            name: parsed.instance || parsed.host || `Apple TV (${parsed.ip})`,
+            txt: parsed.txt
+          });
+          if (!$('#aircastHostInput').value.trim()) {
+            $('#aircastHostInput').value = parsed.ip;
+            $('#aircastPortInput').value = String(parsed.port || 7000);
+          }
+          renderAirCastDeviceList();
+        }
+      }
+      try { reader.releaseLock(); } catch {}
+    } else {
+      sendSock = new window.UDPSocket({ remoteAddress: '224.0.0.251', remotePort: 5353, multicastTimeToLive: 255 });
+      const opened = await sendSock.opened;
+      const w = opened.writable.getWriter();
+      await w.write({ data: query });
+      w.releaseLock();
+    }
+    appendAirCastLog(
+      aircastState.devices.size
+        ? `Descubrimiento finalizado: ${aircastState.devices.size} receptor(es) AirPlay detectado(s).`
+        : 'Sin respuestas multicast mDNS (puedes introducir la IP del Apple TV manualmente).',
+      aircastState.devices.size ? 'ok' : 'warn'
+    );
+    renderAirCastDeviceList();
+  } catch (err) {
+    appendAirCastLog(`Aviso mDNS: ${err?.message || err}`, 'warn');
+  } finally {
+    try { await boundSock?.close(); } catch {}
+    try { await sendSock?.close(); } catch {}
+  }
+}
+
+async function probeAppleTvInfo() {
+  const host = ($('#aircastHostInput')?.value || '').trim();
+  const port = Number($('#aircastPortInput')?.value) || 7000;
+  if (!host) return toast('Introduce la dirección IP del Apple TV.');
+  localStorage.setItem('fennecAirCastHost', host);
+  localStorage.setItem('fennecAirCastPort', String(port));
+  syncAirCastPairingBadge();
+
+  const conn = new AirPlayTcpConnection(host, port);
+  try {
+    appendAirCastLog(`Conectando a ${host}:${port} para leer /info…`);
+    let res = await conn.request('GET', '/info', { protocol: 'HTTP/1.1' });
+    if (res.status >= 400) res = await conn.request('GET', '/server-info', { protocol: 'HTTP/1.1' });
+    const info = acParseAnyPlist(res.body);
+    const box = $('#aircastDeviceInfoBox');
+    if (box) {
+      box.replaceChildren();
+      box.hidden = false;
+      const rows = [
+        ['Dispositivo', info.name || host],
+        ['Modelo', info.model || 'Receptor AirPlay'],
+        ['Versión', info.sourceVersion || info.srcvers || res.headers.server || `HTTP ${res.status}`],
+        ['Estado Flags', info.statusFlags != null ? String(info.statusFlags) : 'Estándar']
+      ];
+      rows.forEach(([k, v]) => {
+        const div = document.createElement('div');
+        const b = document.createElement('b');
+        b.textContent = `${k}: `;
+        const sp = document.createElement('span');
+        sp.textContent = String(v);
+        div.append(b, sp);
+        box.append(div);
+      });
+    }
+    aircastState.devices.set(host, {
+      ip: host,
+      port,
+      name: info.name || `Apple TV (${host})`,
+      txt: { model: info.model || 'AppleTV' }
+    });
+    renderAirCastDeviceList();
+    appendAirCastLog(`Apple TV detectado: ${info.name || host} (${info.model || 'AirPlay'} · estado ${res.status}).`, 'ok');
+  } catch (err) {
+    appendAirCastLog(`Error conectando con ${host}:${port}: ${err?.message || err}`, 'err');
+    toast('No se pudo conectar al Apple TV.');
+  } finally {
+    await conn.close();
+  }
+}
+
+async function requestAppleTvPinOnScreen() {
+  const host = ($('#aircastHostInput')?.value || '').trim();
+  const port = Number($('#aircastPortInput')?.value) || 7000;
+  if (!host) return toast('Escribe o elige primero la IP del Apple TV.');
+  const mode = $('#aircastAuthModeSelect')?.value || 'auto';
+  const conn = new AirPlayTcpConnection(host, port);
+  try {
+    appendAirCastLog(`Solicitando código PIN en pantalla en ${host}:${port} (/pair-pin-start)…`);
+    let res = await conn.request('POST', '/pair-pin-start', {
+      protocol: mode === 'legacy' ? 'RTSP/1.0' : 'HTTP/1.1',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-Apple-HKP': '3',
+        'X-Apple-Client-Name': 'Fennec'
+      }
+    });
+    if (res.status >= 400 && mode === 'auto') {
+      await conn.close();
+      const conn2 = new AirPlayTcpConnection(host, port);
+      res = await conn2.request('POST', '/pair-pin-start', { protocol: 'RTSP/1.0' });
+      await conn2.close();
+    }
+    if (res.status === 200) {
+      appendAirCastLog('¡PIN mostrado en tu Apple TV! Introduce los 4 dígitos abajo.', 'ok');
+      toast('Mira tu televisor e introduce el PIN de 4 dígitos.');
+      $('#aircastPinDigit0')?.focus();
+    } else {
+      appendAirCastLog(`Respuesta /pair-pin-start: HTTP ${res.status} ${res.statusText}. Si ya ves un PIN en TV, introdúcelo abajo.`, 'warn');
+      $('#aircastPinDigit0')?.focus();
+    }
+  } catch (err) {
+    appendAirCastLog(`No se pudo solicitar PIN: ${err?.message || err}`, 'err');
+    toast('Error al solicitar PIN al Apple TV.');
+  } finally {
+    await conn.close();
+  }
+}
+
+function readAirCastPinDigits() {
+  const digits = [0, 1, 2, 3].map(i => ($('#aircastPinDigit' + i)?.value || '').trim()).join('');
+  if ($('#aircastPinInput')) $('#aircastPinInput').value = digits;
+  return digits;
+}
+
+async function verifyAppleTvPin() {
+  const host = ($('#aircastHostInput')?.value || '').trim();
+  const port = Number($('#aircastPortInput')?.value) || 7000;
+  if (!host) return toast('Introduce primero la IP del Apple TV.');
+  const pin = readAirCastPinDigits();
+  const fixedPass = ($('#aircastPasswordInput')?.value || '').trim();
+  const mode = $('#aircastAuthModeSelect')?.value || 'auto';
+
+  if (mode === 'digest' || (!/^\d{4}$/.test(pin) && fixedPass)) {
+    const secret = fixedPass || pin;
+    if (!secret) return toast('Introduce el PIN de 4 dígitos o la contraseña de AirPlay.');
+    saveAirCastPairing(`${host}:${port}`, { mode: 'digest', password: secret });
+    syncAirCastPairingBadge();
+    appendAirCastLog('Credencial Digest guardada para la sesión AirPlay.', 'ok');
+    toast('Credencial PIN / contraseña lista.');
+    return;
+  }
+  if (!/^\d{4}$/.test(pin)) {
+    $('#aircastPinDigit0')?.focus();
+    return toast('Introduce los 4 dígitos numéricos del PIN que aparece en el Apple TV.');
+  }
+
+  $('#aircastVerifyPinBtn').disabled = true;
+  try {
+    if (mode === 'legacy') {
+      await performLegacyPinPairSetup(host, port, pin, appendAirCastLog);
+    } else if (mode === 'hap') {
+      await performHapPinPairSetup(host, port, pin, appendAirCastLog);
+    } else {
+      try {
+        await performHapPinPairSetup(host, port, pin, appendAirCastLog);
+      } catch (hapErr) {
+        if (/PIN incorrecto/i.test(hapErr?.message || '')) throw hapErr;
+        appendAirCastLog(`HAP no aceptado (${hapErr?.message}); probando Legacy SRP-6a…`, 'warn');
+        await performLegacyPinPairSetup(host, port, pin, appendAirCastLog);
+      }
+    }
+    syncAirCastPairingBadge();
+    toast('¡Apple TV vinculado correctamente con Fennec!');
+  } catch (err) {
+    appendAirCastLog(`Error de vinculación con PIN: ${err?.message || err}`, 'err');
+    toast(err?.message || 'Fallo al verificar el PIN.');
+  } finally {
+    $('#aircastVerifyPinBtn').disabled = false;
+  }
+}
+
+/* Integrated Live Canvas Renderer of Fennec UI (instant fallback / preview) */
+function drawFennecIntegratedFrame(ctx, w, h) {
+  const styles = getComputedStyle(document.body);
+  const pageCol = styles.getPropertyValue('--page').trim() || '#140d21';
+  const surfCol = styles.getPropertyValue('--surface').trim() || '#231934';
+  const surf2Col = styles.getPropertyValue('--surface-2').trim() || '#312347';
+  const accCol = styles.getPropertyValue('--accent').trim() || '#ff7139';
+  const txtCol = styles.getPropertyValue('--text').trim() || '#f7f3ff';
+  const mutCol = styles.getPropertyValue('--muted').trim() || '#b2a9c1';
+
+  const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+  bgGrad.addColorStop(0, pageCol);
+  bgGrad.addColorStop(1, surfCol);
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Top Tab Strip
+  const topH = Math.round(h * 0.068);
+  ctx.fillStyle = surfCol;
+  ctx.fillRect(0, 0, w, topH);
+  let tx = Math.round(w * 0.014);
+  const tabW = Math.min(Math.round(w * 0.19), Math.floor((w * 0.88) / Math.max(1, state.tabs.length)));
+  state.tabs.slice(0, 8).forEach(t => {
+    const active = t.id === state.activeId;
+    ctx.fillStyle = active ? surf2Col : 'rgba(255,255,255,0.05)';
+    ctx.beginPath();
+    ctx.roundRect(tx, Math.round(topH * 0.16), tabW - 6, Math.round(topH * 0.74), 9);
+    ctx.fill();
+    if (active) {
+      ctx.fillStyle = accCol;
+      ctx.fillRect(tx + 10, Math.round(topH * 0.16), tabW - 26, 3);
+    }
+    ctx.fillStyle = active ? txtCol : mutCol;
+    ctx.font = `${active ? '700' : '500'} ${Math.max(11, Math.round(h * 0.018))}px sans-serif`;
+    ctx.fillText(String(t.title || 'Nueva pestaña').slice(0, 22), tx + 12, Math.round(topH * 0.62));
+    tx += tabW;
+  });
+
+  // Address Toolbar
+  const barH = Math.round(h * 0.078);
+  ctx.fillStyle = surf2Col;
+  ctx.fillRect(0, topH, w, barH);
+  ctx.fillStyle = pageCol;
+  ctx.beginPath();
+  ctx.roundRect(Math.round(w * 0.09), topH + Math.round(barH * 0.18), Math.round(w * 0.82), Math.round(barH * 0.64), 20);
+  ctx.fill();
+  ctx.strokeStyle = accCol;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  const curTab = activeTab();
+  ctx.fillStyle = txtCol;
+  ctx.font = `500 ${Math.max(12, Math.round(h * 0.02))}px sans-serif`;
+  ctx.fillText(curTab?.url || 'fendev://inicio · Nueva pestaña', Math.round(w * 0.115), topH + Math.round(barH * 0.58));
+
+  // Stage Viewport Card
+  const stageY = topH + barH;
+  const stageH = h - stageY;
+  const glow = ctx.createRadialGradient(w * 0.5, stageY + stageH * 0.42, 10, w * 0.5, stageY + stageH * 0.42, w * 0.48);
+  glow.addColorStop(0, 'rgba(255,117,66,0.18)');
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, stageY, w, stageH);
+
+  const cardW = Math.round(w * 0.72), cardH = Math.round(stageH * 0.64);
+  const cardX = Math.round((w - cardW) / 2), cardY = stageY + Math.round((stageH - cardH) / 2);
+  ctx.fillStyle = 'rgba(18, 14, 30, 0.76)';
+  ctx.beginPath();
+  ctx.roundRect(cardX, cardY, cardW, cardH, 24);
+  ctx.fill();
+  ctx.strokeStyle = accCol;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = accCol;
+  ctx.font = `700 ${Math.round(h * 0.019)}px sans-serif`;
+  ctx.fillText(`FENNEC AIRCAST · TEMA ${(state.theme || 'firefox').toUpperCase()}`, cardX + 36, cardY + 52);
+  ctx.fillStyle = txtCol;
+  ctx.font = `800 ${Math.round(h * 0.052)}px sans-serif`;
+  ctx.fillText(curTab?.title || 'Fennec Browser', cardX + 36, cardY + 112);
+  ctx.fillStyle = mutCol;
+  ctx.font = `500 ${Math.round(h * 0.024)}px sans-serif`;
+  ctx.fillText(curTab?.url || 'Duplicando interfaz de Fennec en directo a Apple TV', cardX + 36, cardY + 152);
+
+  const nowStr = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  ctx.fillStyle = txtCol;
+  ctx.font = `700 ${Math.round(h * 0.036)}px monospace`;
+  ctx.fillText(`${nowStr} · ${aircastState.frameCount} frames`, cardX + 36, cardY + cardH - 38);
+}
+
+function parseAirCastResolution() {
+  const raw = $('#aircastResSelect')?.value || '1280x720';
+  const [w, h] = raw.split('x').map(Number);
+  return { width: w || 1280, height: h || 720 };
+}
+
+async function captureCurrentAirCastJpeg() {
+  const canvas = $('#aircastPreviewCanvas');
+  if (!canvas) return null;
+  const { width, height } = parseAirCastResolution();
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  const ctx = canvas.getContext('2d', { alpha: false });
+  if (aircastState.videoEl && aircastState.videoEl.readyState >= 2) {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, width, height);
+    const vw = aircastState.videoEl.videoWidth || width;
+    const vh = aircastState.videoEl.videoHeight || height;
+    const scale = Math.min(width / vw, height / vh);
+    const dw = Math.round(vw * scale), dh = Math.round(vh * scale);
+    ctx.drawImage(aircastState.videoEl, Math.round((width - dw) / 2), Math.round((height - dh) / 2), dw, dh);
+  } else {
+    drawFennecIntegratedFrame(ctx, width, height);
+  }
+  const q = Math.max(0.4, Math.min(0.92, (Number($('#aircastQualityRange')?.value) || 76) / 100));
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', q));
+  if (!blob) return null;
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  aircastState.latestJpegBytes = bytes;
+  return bytes;
+}
+
+async function openAuthenticatedAirCastConnection(host, port) {
+  const conn = new AirPlayTcpConnection(host, port);
+  await conn.connect();
+  const mode = $('#aircastAuthModeSelect')?.value || 'auto';
+  const saved = getSavedAirCastPairings()[`${host}:${port}`];
+  const pinDigits = readAirCastPinDigits();
+  const pass = ($('#aircastPasswordInput')?.value || '').trim() || saved?.password || pinDigits;
+  conn.defaultPassword = pass;
+  if (mode !== 'none' && mode !== 'digest' && saved && (saved.mode === 'hap' || saved.mode === 'legacy')) {
+    await verifyAirPlaySessionOnConn(conn, saved, appendAirCastLog);
+  }
+  return conn;
+}
+
+async function startLocalAirCastHttpServer() {
+  if (aircastState.httpServer || typeof window.TCPServerSocket !== 'function') return null;
+  let server;
+  try { server = new window.TCPServerSocket('0.0.0.0'); }
+  catch { server = new window.TCPServerSocket('::'); }
+  const opened = await server.opened;
+  aircastState.httpServer = server;
+  const localIp = await detectLocalLanIp();
+  const srvPort = opened.localPort;
+  const reader = opened.readable.getReader();
+  (async () => {
+    try {
+      while (aircastState.httpServer === server) {
+        const { value: client, done } = await reader.read();
+        if (done || !client) break;
+        (async () => {
+          try {
+            const ci = await client.opened;
+            const cr = ci.readable.getReader();
+            await cr.read();
+            cr.releaseLock();
+            const cw = ci.writable.getWriter();
+            const jpg = aircastState.latestJpegBytes || (await captureCurrentAirCastJpeg()) || new Uint8Array(0);
+            const head = `HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nCache-Control: no-store\r\nContent-Length: ${jpg.length}\r\nConnection: close\r\n\r\n`;
+            await cw.write(acConcatBytes(new TextEncoder().encode(head), jpg));
+            cw.releaseLock();
+            await client.close();
+          } catch {}
+        })();
+      }
+    } catch {}
+  })();
+  return `http://${localIp}:${srvPort}/screen.jpg`;
+}
+
+async function sendSingleAirCastFrame() {
+  const host = ($('#aircastHostInput')?.value || '').trim();
+  const port = Number($('#aircastPortInput')?.value) || 7000;
+  if (!host) return toast('Introduce la IP del Apple TV primero.');
+  try {
+    const jpg = await captureCurrentAirCastJpeg();
+    if (!jpg) return;
+    const conn = await openAuthenticatedAirCastConnection(host, port);
+    const t0 = performance.now();
+    const res = await conn.request('PUT', '/photo', {
+      headers: {
+        'Content-Type': 'image/jpeg',
+        'X-Apple-AssetAction': 'displayCached',
+        'X-Apple-Transition': 'None',
+        'X-Apple-Session-ID': conn.sessionId,
+        'X-Apple-AssetKey': crypto.randomUUID()
+      },
+      body: jpg,
+      password: conn.defaultPassword
+    });
+    const rtt = Math.round(performance.now() - t0);
+    await conn.close();
+    $('#aircastStatRtt').textContent = `${rtt} ms`;
+    aircastState.frameCount++;
+    $('#aircastStatFrames').textContent = String(aircastState.frameCount);
+    if (res.status === 200) {
+      appendAirCastLog(`Fotograma enviado a ${host}:${port} (${Math.round(jpg.length / 1024)} KB · ${rtt} ms).`, 'ok');
+      toast('Fotograma proyectado en Apple TV.');
+    } else {
+      appendAirCastLog(`Apple TV devolvió HTTP ${res.status} en PUT /photo. ¿Requiere vincular PIN?`, 'warn');
+    }
+  } catch (err) {
+    appendAirCastLog(`Error enviando fotograma: ${err?.message || err}`, 'err');
+  }
+}
+
+async function startAirCastMirroring() {
+  if (aircastState.mirroring) return;
+  const host = ($('#aircastHostInput')?.value || '').trim();
+  const port = Number($('#aircastPortInput')?.value) || 7000;
+  if (!host) return toast('Introduce o selecciona la IP de tu Apple TV.');
+  localStorage.setItem('fennecAirCastHost', host);
+  localStorage.setItem('fennecAirCastPort', String(port));
+
+  const sourceMode = $('#aircastSourceSelect')?.value || 'display';
+  const transportMode = $('#aircastTransportSelect')?.value || 'photo-stream';
+  const targetFps = Math.max(4, Math.min(30, Number($('#aircastFpsSelect')?.value) || 15));
+  const { width, height } = parseAirCastResolution();
+
+  if (sourceMode === 'display' && navigator.mediaDevices?.getDisplayMedia) {
+    try {
+      appendAirCastLog('Solicitando captura de ventana de Fennec (getDisplayMedia)…');
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: targetFps } },
+        audio: false,
+        preferCurrentTab: true,
+        selfBrowserSurface: 'include'
+      });
+      aircastState.mediaStream = stream;
+      const vid = document.createElement('video');
+      vid.muted = true;
+      vid.playsInline = true;
+      vid.srcObject = stream;
+      await vid.play().catch(() => {});
+      aircastState.videoEl = vid;
+      stream.getVideoTracks()[0]?.addEventListener('ended', () => stopAirCastMirroring());
+    } catch (capErr) {
+      appendAirCastLog(`Captura de ventana cancelada (${capErr?.message || 'sin permiso'}); usando renderizador integrado de Fennec.`, 'warn');
+    }
+  }
+
+  try {
+    appendAirCastLog(`Abriendo sesión AirPlay con ${host}:${port}…`);
+    const conn = await openAuthenticatedAirCastConnection(host, port);
+    aircastState.conn = conn;
+    aircastState.mirroring = true;
+    aircastState.paused = false;
+    aircastState.frameCount = 0;
+    aircastState.bytesInWindow = 0;
+    aircastState.framesInWindow = 0;
+    aircastState.lastRateTs = performance.now();
+
+    $('#aircastLiveBadge').textContent = 'EN DIRECTO';
+    $('#aircastLiveBadge').classList.add('live');
+    $('#aircastStateBadge').textContent = `Transmitiendo a ${host}`;
+    $('#aircastStatState').textContent = 'Duplicando';
+    $('#aircastStartMirrorBtn').disabled = true;
+    $('#aircastPauseMirrorBtn').disabled = false;
+    $('#aircastStopBtn').disabled = false;
+
+    if (transportMode === 'http-play') {
+      const localUrl = await startLocalAirCastHttpServer();
+      if (localUrl) {
+        appendAirCastLog(`Servidor HTTP Direct Socket listo en ${localUrl}; anunciando POST /play…`, 'ok');
+        const bodyTxt = `Content-Location: ${localUrl}\nStart-Position: 0.0\n`;
+        await conn.request('POST', '/play', {
+          headers: { 'Content-Type': 'text/parameters', 'X-Apple-Session-ID': conn.sessionId },
+          body: bodyTxt,
+          password: conn.defaultPassword
+        }).catch(() => {});
+      }
+    }
+
+    appendAirCastLog(`Duplicación activa hacia ${host}:${port} (${width}×${height} @ ${targetFps} FPS máx.).`, 'ok');
+
+    (async () => {
+      const frameBudgetMs = Math.round(1000 / targetFps);
+      while (aircastState.mirroring && aircastState.conn === conn) {
+        if (aircastState.paused) {
+          await new Promise(r => setTimeout(r, 180));
+          continue;
+        }
+        const tStart = performance.now();
+        try {
+          const jpg = await captureCurrentAirCastJpeg();
+          if (jpg) {
+            const res = await conn.request('PUT', '/photo', {
+              headers: {
+                'Content-Type': 'image/jpeg',
+                'X-Apple-Transition': 'None',
+                'X-Apple-Session-ID': conn.sessionId,
+                'X-Apple-AssetKey': `fennec-${aircastState.frameCount & 1}`
+              },
+              body: jpg,
+              password: conn.defaultPassword
+            });
+            if (res.status === 401 || res.status === 403 || res.status === 470) {
+              appendAirCastLog(`El Apple TV requiere vinculación con PIN (HTTP ${res.status}). Pulsa «Mostrar PIN en TV».`, 'err');
+              toast('El Apple TV solicita código PIN para duplicar.');
+              await stopAirCastMirroring();
+              break;
+            }
+            const rtt = Math.max(1, Math.round(performance.now() - tStart));
+            aircastState.frameCount++;
+            aircastState.framesInWindow++;
+            aircastState.bytesInWindow += jpg.length;
+            $('#aircastStatRtt').textContent = `${rtt} ms`;
+            $('#aircastStatFrames').textContent = String(aircastState.frameCount);
+
+            const now = performance.now();
+            if (now - aircastState.lastRateTs >= 1000) {
+              const sec = (now - aircastState.lastRateTs) / 1000;
+              $('#aircastStatFps').textContent = `${(aircastState.framesInWindow / sec).toFixed(1)} fps`;
+              $('#aircastStatBitrate').textContent = `${Math.round((aircastState.bytesInWindow / 1024) / sec)} KB/s`;
+              aircastState.framesInWindow = 0;
+              aircastState.bytesInWindow = 0;
+              aircastState.lastRateTs = now;
+            }
+          }
+        } catch (loopErr) {
+          if (aircastState.mirroring) {
+            appendAirCastLog(`Transmisión interrumpida: ${loopErr?.message || loopErr}`, 'err');
+            await stopAirCastMirroring();
+          }
+          break;
+        }
+        const elapsed = performance.now() - tStart;
+        if (elapsed < frameBudgetMs) {
+          await new Promise(r => setTimeout(r, frameBudgetMs - elapsed));
+        }
+      }
+    })();
+  } catch (err) {
+    appendAirCastLog(`No se pudo iniciar la duplicación: ${err?.message || err}`, 'err');
+    toast('Error al conectar con el Apple TV.');
+    await stopAirCastMirroring();
+  }
+}
+
+async function stopAirCastMirroring() {
+  const wasMirroring = aircastState.mirroring;
+  aircastState.mirroring = false;
+  aircastState.paused = false;
+
+  if (aircastState.mediaStream) {
+    aircastState.mediaStream.getTracks().forEach(t => { try { t.stop(); } catch {} });
+    aircastState.mediaStream = null;
+  }
+  aircastState.videoEl = null;
+
+  if (aircastState.conn) {
+    const c = aircastState.conn;
+    aircastState.conn = null;
+    try {
+      await c.request('POST', '/stop', {
+        headers: { 'X-Apple-Session-ID': c.sessionId },
+        password: c.defaultPassword
+      });
+    } catch {}
+    await c.close();
+  }
+  if (aircastState.httpServer) {
+    const hs = aircastState.httpServer;
+    aircastState.httpServer = null;
+    try { await hs.close(); } catch {}
+  }
+
+  const liveBadge = $('#aircastLiveBadge');
+  if (liveBadge) { liveBadge.textContent = 'DETENIDO'; liveBadge.classList.remove('live'); }
+  if ($('#aircastStateBadge')) $('#aircastStateBadge').textContent = 'En espera';
+  if ($('#aircastStatState')) $('#aircastStatState').textContent = 'Listo';
+  if ($('#aircastStatFps')) $('#aircastStatFps').textContent = '0 fps';
+  if ($('#aircastStatBitrate')) $('#aircastStatBitrate').textContent = '0 KB/s';
+  if ($('#aircastStartMirrorBtn')) $('#aircastStartMirrorBtn').disabled = false;
+  if ($('#aircastPauseMirrorBtn')) { $('#aircastPauseMirrorBtn').disabled = true; $('#aircastPauseMirrorBtn').textContent = 'Pausar'; }
+  if ($('#aircastStopBtn')) $('#aircastStopBtn').disabled = true;
+  if (wasMirroring) appendAirCastLog('Sesión de duplicación AirPlay finalizada (/stop).');
+}
+
+function renderAirCastPage() {
+  const dsBadge = $('#aircastSocketBadge');
+  const dsReady = hasDirectSocketsApi();
+  if (dsBadge) {
+    dsBadge.textContent = dsReady ? 'Direct Sockets Activo' : 'Requiere IWA Direct Sockets';
+    dsBadge.classList.toggle('ready', dsReady);
+    dsBadge.classList.toggle('fallback', !dsReady);
+  }
+  if ($('#aircastHostInput') && !$('#aircastHostInput').value && aircastState.selectedHost) {
+    $('#aircastHostInput').value = aircastState.selectedHost;
+  }
+  if ($('#aircastPortInput') && aircastState.selectedPort) {
+    $('#aircastPortInput').value = String(aircastState.selectedPort);
+  }
+  syncAirCastPairingBadge();
+  renderAirCastDeviceList();
+  const canvas = $('#aircastPreviewCanvas');
+  if (canvas && !aircastState.mirroring) {
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (ctx) drawFennecIntegratedFrame(ctx, canvas.width, canvas.height);
+  }
+}
+
+function initAirCastPage() {
+  if ($('#aircastLog') && !$('#aircastLog').children.length) {
+    appendAirCastLog('Fennec AirCast listo. Busca tu Apple TV por mDNS o introduce su IP local (puerto 7000).');
+  }
+  $('#aircastScanBtn')?.addEventListener('click', scanAirPlayDevicesMdns);
+  $('#aircastProbeBtn')?.addEventListener('click', probeAppleTvInfo);
+  $('#aircastRequestPinBtn')?.addEventListener('click', requestAppleTvPinOnScreen);
+  $('#aircastVerifyPinBtn')?.addEventListener('click', verifyAppleTvPin);
+  $('#aircastClearPairingBtn')?.addEventListener('click', () => {
+    const host = ($('#aircastHostInput')?.value || '').trim();
+    const port = Number($('#aircastPortInput')?.value) || 7000;
+    if (!host) return;
+    deleteAirCastPairing(`${host}:${port}`);
+    syncAirCastPairingBadge();
+    appendAirCastLog(`Vínculo guardado eliminado para ${host}:${port}.`);
+    toast('Vínculo eliminado.');
+  });
+  $('#aircastHostInput')?.addEventListener('input', syncAirCastPairingBadge);
+  $('#aircastPortInput')?.addEventListener('input', syncAirCastPairingBadge);
+
+  // 4-digit OTP PIN input keyboard UX (type, auto-advance, backspace, paste, Enter)
+  for (let i = 0; i < 4; i++) {
+    const box = $('#aircastPinDigit' + i);
+    if (!box) continue;
+    box.addEventListener('input', ev => {
+      const clean = ev.target.value.replace(/\D/g, '').slice(-1);
+      ev.target.value = clean;
+      readAirCastPinDigits();
+      if (clean && i < 3) $('#aircastPinDigit' + (i + 1))?.focus();
+    });
+    box.addEventListener('keydown', ev => {
+      if (ev.key === 'Backspace' && !box.value && i > 0) {
+        const prev = $('#aircastPinDigit' + (i - 1));
+        if (prev) { prev.value = ''; prev.focus(); readAirCastPinDigits(); }
+      } else if (ev.key === 'Enter') {
+        ev.preventDefault();
+        verifyAppleTvPin();
+      }
+    });
+    box.addEventListener('paste', ev => {
+      const pasted = (ev.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 4);
+      if (!pasted) return;
+      ev.preventDefault();
+      for (let j = 0; j < 4; j++) {
+        const target = $('#aircastPinDigit' + j);
+        if (target) target.value = pasted[j] || '';
+      }
+      readAirCastPinDigits();
+      $('#aircastPinDigit' + Math.min(3, pasted.length))?.focus();
+    });
+  }
+
+  $('#aircastQualityRange')?.addEventListener('input', ev => {
+    if ($('#aircastQualityVal')) $('#aircastQualityVal').textContent = `${ev.target.value}%`;
+  });
+  $('#aircastStartMirrorBtn')?.addEventListener('click', startAirCastMirroring);
+  $('#aircastSendFrameBtn')?.addEventListener('click', sendSingleAirCastFrame);
+  $('#aircastPauseMirrorBtn')?.addEventListener('click', () => {
+    if (!aircastState.mirroring) return;
+    aircastState.paused = !aircastState.paused;
+    $('#aircastPauseMirrorBtn').textContent = aircastState.paused ? 'Reanudar' : 'Pausar';
+    $('#aircastStatState').textContent = aircastState.paused ? 'En pausa' : 'Duplicando';
+  });
+  $('#aircastStopBtn')?.addEventListener('click', stopAirCastMirroring);
+  $('#aircastClearLogBtn')?.addEventListener('click', () => $('#aircastLog')?.replaceChildren());
+}
+
+
 [
   ['VaultUI', initVaultUI],
   ['CalcPage', initCalcPage],
   ['ExtensionStudio', initExtensionStudio],
   ['ThemeStudio', initThemeStudio],
   ['TaskbarCustomizer', initTaskbarCustomizer],
+  ['StartPageEnhancements', initStartPageEnhancements],
+  ['DirectSocketsChat', initDirectSocketsChat],
+  ['AirCastPage', initAirCastPage],
   ['FirstRunSetup', initFirstRunSetup]
 ].forEach(([label, fn]) => {
   try { fn(); }

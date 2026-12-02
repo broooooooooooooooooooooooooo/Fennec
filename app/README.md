@@ -270,3 +270,11 @@ Versión 1.1.92 (Code Name: Mountain):
 - Nuevo icono de la app (`icon.svg` / `icon.png`) con zorro fénec rediseñado.
 - Iconos SVG `fox` y `about` rediseñados con animaciones más suaves.
 - Cuatro temas nuevos: Abismo, Esmeralda, Obsidiana y Dunas.
+
+## Versión 1.1.94 (Code Name: Mountain)
+- **Nuevo emblema 3D esculpido**: Rediseño completo de `icon.svg` e `icon.png` (512×512) con zorro fénec tridimensional, anillo orbital luminoso y doble bisel de cristal.
+- **Iconos `.svg` y animaciones mejoradas**: Colección de iconos vectoriales enriquecida con degradados multicapa, brillo interior y nuevo icono animado `aircast.svg`.
+- **Temas integrados mejorados**: Atmósferas y tarjetas glassmorphism mejoradas en Firefox, Claro, Cyberpunk, Magma, Abismo, Esmeralda, Obsidiana y Dunas.
+- **Pantalla de inicio y UI renovadas**: Launchpad rápido hacia herramientas `fendev://`, saludo dinámico, atajo `/` de búsqueda, barra de estado en tiempo real y transiciones suaves.
+- **Chat con Direct Sockets (`fendev://chat`)**: Salas TCP locales (`TCPServerSocket` + `TCPSocket`), autodescubrimiento LAN por UDP Multicast (`UDPSocket` `239.255.70.69:45870`), indicador de escritura, latencia RTT y respaldo WebRTC.
+- **AirCast para Apple TV (`fendev://aircast`)**: Descubrimiento Bonjour/mDNS (`_airplay._tcp.local`), solicitud y verificación criptográfica de código PIN de 4 dígitos en pantalla (`SRP-6a` HomeKit HAP TLV8 + ChaCha20-Poly1305, Legacy SRP-6a `bplist` y Digest) y duplicación de pantalla en directo de Fennec a Apple TV.
