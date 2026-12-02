@@ -281,3 +281,6 @@ Versión 1.1.92 (Code Name: Mountain):
 
 ## Versión 1.1.95 (Code Name: Mountain)
 - **Easter egg oculto**: Añadida una página interna secreta oculta en `fendev://hub` (sin listado visible, con texto oculto copiable en la esquina inferior izquierda) que oculta la interfaz hasta reiniciar Fennec.
+
+## Versión 1.1.96 (Code Name: Mountain)
+- **Reproducción de vídeo IWA corregida**: Carga de vídeo mediante `Blob` URL para evitar cortes por peticiones `Range` en bundles WebBundle `isolated-app://`.
