@@ -233,3 +233,10 @@ Versión 1.1.87 (Code Name: Mountain):
   - Corrección de colisiones CSS sobre botones de subida (`label.ext-import-label`), inputs ocultos `.viewer-input`, checkboxes, selectores de color y botón **Eliminar** inline (antes estirado al 100%).
   - Barra lateral fija (*sticky*), pestañas segmentadas limpias, muestra de color real por tema en la lista lateral, precarga automática del tema `.fct` activo y elevación `z-index` sobre escenas de fondo.
 
+Versión 1.1.88 (Code Name: Mountain):
+- **Estudio visual interactivo en `fendev://theme`**:
+  - **Mini-navegador Fennec en vivo** con pestañas, barra de iconos animados, Omnibox, tarjeta de inicio con emblema, buscador, accesos rápidos y conmutador **«Vista en vivo»** para probar cada ajuste sobre todo Fennec antes de guardar.
+  - **Paletas rápidas en 1 clic** (*Vice Neon*, *Sakura Cream*, *Emerald Matrix*, *Solar Sunset*, *Obsidian Gold*, *Arctic Glass*, *Violet Vapor*, *Monochrome Pro*) y generador **🎲 Aleatorio armónico**.
+  - **Galería animada de fondos** con 6 tarjetas que se animan en tiempo real con tus colores + zona *drag & drop* con miniatura para imágenes/SVG.
+  - **Selector visual de animaciones de iconos** (tarjetas animadas de reposo y *hover*), **cuadrícula visual de los 12 slots de iconos** y **galería visual de los 29 iconos `.svg` animados** de Fennec con aplicación en 1 clic.
+

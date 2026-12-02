@@ -714,19 +714,40 @@
             <input type="hidden" id="themeStudioEditingId" value="">
             <div id="themeStudioPreviewCard" class="theme-preview-stage" aria-label="Vista previa interactiva del tema">
               <div class="theme-preview-chrome">
-                <div class="theme-preview-tabs">
-                  <span class="theme-preview-tab active">Vista previa · Pestaña activa</span>
-                  <span class="theme-preview-tab">Fennec</span>
+                <div class="theme-preview-topbar-row">
+                  <div class="theme-preview-tabs">
+                    <span class="theme-preview-tab active">Fennec · Vista previa</span>
+                    <span class="theme-preview-tab">Nueva pestaña</span>
+                    <span class="theme-preview-tab-plus" aria-hidden="true">+</span>
+                  </div>
+                  <label class="theme-live-switch" title="Aplica los cambios al navegador Fennec en tiempo real mientras editas">
+                    <input id="tsLiveApplyToggle" type="checkbox">
+                    <span>Vista en vivo</span>
+                  </label>
                 </div>
                 <div class="theme-preview-toolbar">
                   <div id="themePreviewIconsRow" class="theme-preview-icons-row"></div>
-                  <div class="theme-preview-omnibox">https://fennec.app · Omnibox de muestra</div>
+                  <div class="theme-preview-omnibox"><span>🔒</span><span>https://fennec.app · Omnibox en vivo</span></div>
                 </div>
               </div>
               <div class="theme-preview-body">
-                <span class="theme-preview-pill">FONDO &amp; ANIMACIÓN EN VIVO</span>
-                <b id="themePreviewName">Nuevo tema externo</b>
-                <small id="themePreviewSummary">Paleta personalizada · Iconos SVG animados</small>
+                <div class="theme-preview-hero-card">
+                  <span id="themePreviewHeroIcon" class="theme-preview-hero-icon" aria-hidden="true"></span>
+                  <div class="theme-preview-hero-copy">
+                    <span class="theme-preview-pill">TEMA EXTERNO EN VIVO</span>
+                    <b id="themePreviewName">Nuevo tema externo</b>
+                    <small id="themePreviewSummary">Paleta personalizada · Iconos SVG animados</small>
+                  </div>
+                </div>
+                <div class="theme-preview-mini-search">
+                  <span>⌕</span><span>Busca en la web o escribe una dirección…</span>
+                </div>
+                <div class="theme-preview-mini-shortcuts" aria-hidden="true">
+                  <span class="theme-preview-mini-tile"><i>★</i><small>Inicio</small></span>
+                  <span class="theme-preview-mini-tile"><i>⚡</i><small>Apps</small></span>
+                  <span class="theme-preview-mini-tile"><i>♪</i><small>Media</small></span>
+                  <span class="theme-preview-mini-tile"><i>⌘</i><small>Dev</small></span>
+                </div>
               </div>
             </div>
 
@@ -745,11 +766,17 @@
             <div class="ext-code-tabs" role="tablist" aria-label="Secciones del editor de tema">
               <button type="button" class="ext-code-tab active" data-theme-tab="colors" aria-selected="true">1. Paleta y Geometría</button>
               <button type="button" class="ext-code-tab" data-theme-tab="background" aria-selected="false">2. Fondo y Animación</button>
-              <button type="button" class="ext-code-tab" data-theme-tab="icons" aria-selected="false">3. Iconos Custom y Animaciones</button>
-              <button type="button" class="ext-code-tab" data-theme-tab="css" aria-selected="false">4. CSS Total y .fct JSON</button>
+              <button type="button" class="ext-code-tab" data-theme-tab="icons" aria-selected="false">3. Iconos y Animaciones</button>
+              <button type="button" class="ext-code-tab" data-theme-tab="css" aria-selected="false">4. CSS Total y .fct</button>
             </div>
 
             <div id="themePaneColors" class="theme-editor-pane">
+              <div class="theme-visual-section-head">
+                <b>Paletas rápidas (1 clic)</b>
+                <button id="tsRandomPaletteBtn" type="button" class="secondary-button theme-mini-btn">🎲 Aleatorio armónico</button>
+              </div>
+              <div id="themeQuickPalettes" class="theme-quick-palettes"></div>
+              <div class="theme-visual-section-head"><b>Ajuste fino de colores</b><small>Haz clic en cualquier muestra para cambiar su color</small></div>
               <div class="theme-color-grid">
                 <label class="theme-color-field"><span>Acento (<code>--accent</code>)</span><input id="tsColAccent" type="color" value="#ff7139"></label>
                 <label class="theme-color-field"><span>Fondo base (<code>--page</code>)</span><input id="tsColPage" type="color" value="#120d1d"></label>
@@ -772,65 +799,61 @@
             </div>
 
             <div id="themePaneBackground" class="theme-editor-pane" hidden>
-              <div class="ext-meta-grid ext-meta-wide">
-                <label>Animación de fondo
-                  <select id="tsBgAnim">
-                    <option value="gradient-wave">Onda degradada multicolor</option>
-                    <option value="aurora-drift">Aurora fluida en movimiento</option>
-                    <option value="synth-grid">Rejilla Synthwave / Neón 3D</option>
-                    <option value="starfield">Campo de estrellas y destellos</option>
-                    <option value="neon-pulse">Pulso radial energético</option>
-                    <option value="none">Estático (sin animación base)</option>
-                  </select>
-                </label>
-                <label>Duración del ciclo (<span id="tsBgSpeedVal">10s</span>)<input id="tsBgSpeed" type="range" min="2" max="28" step="1" value="10"></label>
+              <div class="theme-visual-section-head"><b>Elige una animación de fondo en vivo</b><small>Haz clic en una tarjeta para aplicarla</small></div>
+              <div id="tsBgAnimGallery" class="theme-bg-anim-gallery" role="radiogroup" aria-label="Animaciones de fondo">
+                <button type="button" class="theme-bg-card" data-bg-anim-pick="gradient-wave"><span class="theme-bg-card-preview" data-fct-bg-anim="gradient-wave"></span><b>Onda Degradada</b><small>Fluido multicolor</small></button>
+                <button type="button" class="theme-bg-card" data-bg-anim-pick="aurora-drift"><span class="theme-bg-card-preview" data-fct-bg-anim="aurora-drift"></span><b>Aurora Fluida</b><small>Boreal orgánica</small></button>
+                <button type="button" class="theme-bg-card" data-bg-anim-pick="synth-grid"><span class="theme-bg-card-preview" data-fct-bg-anim="synth-grid"></span><b>Rejilla Synth</b><small>Neón retro 3D</small></button>
+                <button type="button" class="theme-bg-card" data-bg-anim-pick="starfield"><span class="theme-bg-card-preview" data-fct-bg-anim="starfield"></span><b>Campo Estelar</b><small>Estrellas en deriva</small></button>
+                <button type="button" class="theme-bg-card" data-bg-anim-pick="neon-pulse"><span class="theme-bg-card-preview" data-fct-bg-anim="neon-pulse"></span><b>Pulso Neón</b><small>Brillo energético</small></button>
+                <button type="button" class="theme-bg-card" data-bg-anim-pick="none"><span class="theme-bg-card-preview" data-fct-bg-anim="none"></span><b>Estático / Foto</b><small>Sin animación base</small></button>
               </div>
+              <select id="tsBgAnim" hidden aria-hidden="true">
+                <option value="gradient-wave">Onda degradada multicolor</option>
+                <option value="aurora-drift">Aurora fluida en movimiento</option>
+                <option value="synth-grid">Rejilla Synthwave / Neón 3D</option>
+                <option value="starfield">Campo de estrellas y destellos</option>
+                <option value="neon-pulse">Pulso radial energético</option>
+                <option value="none">Estático (sin animación base)</option>
+              </select>
               <div class="theme-color-grid theme-grad-colors">
                 <label class="theme-color-field"><span>Gradiente color 1</span><input id="tsGrad1" type="color" value="#ff0099"></label>
                 <label class="theme-color-field"><span>Gradiente color 2</span><input id="tsGrad2" type="color" value="#00f0ff"></label>
                 <label class="theme-color-field"><span>Gradiente color 3</span><input id="tsGrad3" type="color" value="#6b21a8"></label>
-                <label class="theme-toggle-check"><input id="tsBgApplyChrome" type="checkbox" checked><span>Aplicar efecto/brillo también en barras superiores</span></label>
+                <label class="theme-toggle-check"><input id="tsBgApplyChrome" type="checkbox" checked><span>Brillo animado en barra superior</span></label>
               </div>
-              <div class="theme-bg-upload-row">
-                <label class="secondary-button ext-import-label" for="tsBgImageFile">Subir fondo customizado (PNG/JPG/WebP/SVG/GIF)</label>
-                <input id="tsBgImageFile" class="viewer-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml">
-                <button id="tsBgClearImageBtn" class="secondary-button" type="button">Quitar imagen</button>
+              <div class="theme-sliders-grid">
+                <label>Duración del ciclo (<span id="tsBgSpeedVal">10s</span>)<input id="tsBgSpeed" type="range" min="2" max="28" step="1" value="10"></label>
+                <label>Opacidad de la capa (<span id="tsBgOpacityVal">85%</span>)<input id="tsBgOpacity" type="range" min="10" max="100" step="5" value="85"></label>
+              </div>
+              <div id="tsBgDropZone" class="theme-bg-dropzone">
+                <div id="tsBgThumbPreview" class="theme-bg-thumb" hidden></div>
+                <div class="theme-bg-dropzone-copy">
+                  <b>Fondo customizado (PNG, JPG, WebP, GIF o SVG)</b>
+                  <small>Arrastra una imagen aquí o pulsa para elegir archivo desde tu Chromebook</small>
+                </div>
+                <div class="theme-bg-upload-row">
+                  <label class="primary-button ext-import-label" for="tsBgImageFile">Elegir imagen / SVG</label>
+                  <input id="tsBgImageFile" class="viewer-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml">
+                  <button id="tsBgClearImageBtn" class="secondary-button" type="button">Quitar</button>
+                </div>
               </div>
               <div class="ext-meta-grid ext-meta-wide">
-                <label>O pega URL https: o data:image/ del fondo<input id="tsBgImageUrl" placeholder="https://... o data:image/svg+xml,..."></label>
+                <label>URL directa (<code>https:</code> o <code>data:image/</code>)<input id="tsBgImageUrl" placeholder="https://... o data:image/svg+xml,..."></label>
                 <label>Ajuste del fondo
                   <select id="tsBgSize"><option value="cover">Cubrir (cover)</option><option value="contain">Ajustar (contain)</option><option value="100% 100%">Estirar (100%)</option><option value="auto">Tamaño real</option></select>
                 </label>
               </div>
-              <label>Opacidad de la capa de fondo/imagen (<span id="tsBgOpacityVal">85%</span>)<input id="tsBgOpacity" type="range" min="10" max="100" step="5" value="85"></label>
             </div>
 
             <div id="themePaneIcons" class="theme-editor-pane" hidden>
-              <div class="ext-meta-grid">
-                <label>Animación iconos (reposo)
-                  <select id="tsIconIdle">
-                    <option value="none">Ninguna (reposo limpio)</option>
-                    <option value="pulse">Pulso suave</option>
-                    <option value="float">Flotación ligera</option>
-                    <option value="glow-breathe">Respiración luminosa</option>
-                    <option value="swing">Balanceo pendular</option>
-                    <option value="spin-slow">Giro lento</option>
-                    <option value="neon-flicker">Parpadeo neón</option>
-                  </select>
-                </label>
-                <label>Animación iconos (hover)
-                  <select id="tsIconHover">
-                    <option value="scale-pop">Zoom elástico</option>
-                    <option value="bounce">Rebote alegre</option>
-                    <option value="spin-360">Giro 360°</option>
-                    <option value="wobble">Oscilación elástica</option>
-                    <option value="shake-fun">Sacudida rápida</option>
-                    <option value="neon-burst">Destello neón</option>
-                    <option value="flip-y">Volteo 3D</option>
-                    <option value="default">Estándar de Fennec</option>
-                  </select>
-                </label>
-                <label>Animación al cargar
+              <div class="theme-visual-section-head"><b>Animación en reposo (siempre activa)</b><small>Pasa la vista para ver el efecto</small></div>
+              <div id="tsIconIdleGrid" class="theme-anim-chip-grid"></div>
+              <div class="theme-visual-section-head"><b>Animación al pasar el ratón (hover)</b><small>Pasa el cursor por cada tarjeta para probarla</small></div>
+              <div id="tsIconHoverGrid" class="theme-anim-chip-grid"></div>
+
+              <div class="ext-meta-grid ext-meta-wide">
+                <label>Animación al cargar página
                   <select id="tsIconLoad">
                     <option value="spin">Giro continuo</option>
                     <option value="pulse-fast">Pulso energético</option>
@@ -838,54 +861,43 @@
                     <option value="default">Estándar de Fennec</option>
                   </select>
                 </label>
-                <label>Velocidad iconos (<span id="tsIconSpeedVal">1.0x</span>)<input id="tsIconSpeed" type="range" min="4" max="25" step="1" value="10"></label>
+                <label>Velocidad animaciones (<span id="tsIconSpeedVal">1.0x</span>)<input id="tsIconSpeed" type="range" min="4" max="25" step="1" value="10"></label>
               </div>
+              <select id="tsIconIdle" hidden aria-hidden="true">
+                <option value="none">Ninguna</option><option value="pulse">Pulso</option><option value="float">Flotar</option><option value="glow-breathe">Respirar</option><option value="swing">Balanceo</option><option value="spin-slow">Giro lento</option><option value="neon-flicker">Neón</option>
+              </select>
+              <select id="tsIconHover" hidden aria-hidden="true">
+                <option value="scale-pop">Zoom</option><option value="bounce">Rebote</option><option value="spin-360">Giro 360°</option><option value="wobble">Oscilar</option><option value="shake-fun">Sacudir</option><option value="neon-burst">Destello</option><option value="flip-y">Volteo 3D</option><option value="default">Estándar</option>
+              </select>
+
               <div class="theme-slot-editor">
-                <div class="ext-meta-grid ext-meta-wide">
-                  <label>Icono de interfaz a personalizar
-                    <select id="tsIconSlotSelect">
-                      <option value="back">Atrás (#back)</option>
-                      <option value="forward">Adelante (#forward)</option>
-                      <option value="reload">Recargar (#reload)</option>
-                      <option value="home">Inicio (#home)</option>
-                      <option value="newTab">Nueva pestaña (#newTab)</option>
-                      <option value="tabGroups">Grupos de pestañas (#tabGroupsButton)</option>
-                      <option value="bookmark">Marcador (#bookmark)</option>
-                      <option value="extensions">Extensiones (#extensionsButton)</option>
-                      <option value="menu">Menú principal (#menuButton)</option>
-                      <option value="lock">Escudo / Candado Omnibox</option>
-                      <option value="search">Lupa buscador de inicio</option>
-                      <option value="homeHero">Emblema página de inicio (no app Chrome)</option>
-                    </select>
-                  </label>
-                  <label>Biblioteca SVG rápida
-                    <select id="tsIconPresetPick">
-                      <option value="">-- Elegir icono .svg de Fennec o personalizar abajo --</option>
-                      <option value="sparkles">Destellos (.svg)</option>
-                      <option value="fox">Zorro Fennec (.svg)</option>
-                      <option value="moon">Luna (.svg)</option>
-                      <option value="shield">Escudo (.svg)</option>
-                      <option value="search">Lupa (.svg)</option>
-                      <option value="theme">Paleta (.svg)</option>
-                      <option value="extension">Extensión (.svg)</option>
-                      <option value="bookmark">Estrella (.svg)</option>
-                      <option value="command">Comando (.svg)</option>
-                      <option value="globe">Globo (.svg)</option>
-                      <option value="clock">Reloj (.svg)</option>
-                      <option value="tabs">Pestañas (.svg)</option>
-                    </select>
-                  </label>
+                <div class="theme-visual-section-head">
+                  <b>1. Selecciona el icono de Fennec a personalizar</b>
+                  <button id="tsSlotResetBtn" class="secondary-button theme-mini-btn" type="button">Restaurar slot</button>
                 </div>
-                <div class="theme-bg-upload-row">
-                  <label class="secondary-button ext-import-label" for="tsSlotIconFile">Subir archivo .svg o imagen para este icono</label>
-                  <input id="tsSlotIconFile" class="viewer-input" type="file" accept="image/svg+xml,image/png,image/webp,image/gif">
-                  <button id="tsSlotSaveBtn" class="primary-button" type="button">Aplicar al slot</button>
-                  <button id="tsSlotResetBtn" class="secondary-button" type="button">Restaurar slot</button>
+                <div id="tsSlotVisualGrid" class="theme-slot-visual-grid"></div>
+                <select id="tsIconSlotSelect" hidden aria-hidden="true">
+                  <option value="back">Atrás</option><option value="forward">Adelante</option><option value="reload">Recargar</option><option value="home">Inicio</option><option value="newTab">Nueva pestaña</option><option value="tabGroups">Grupos</option><option value="bookmark">Marcador</option><option value="extensions">Extensiones</option><option value="menu">Menú</option><option value="lock">Escudo</option><option value="search">Lupa</option><option value="homeHero">Emblema inicio</option>
+                </select>
+                <div class="theme-visual-section-head">
+                  <b>2. Elige un icono SVG animado o sube el tuyo</b>
+                  <div class="theme-bg-upload-row">
+                    <label class="primary-button ext-import-label theme-mini-btn" for="tsSlotIconFile">Subir .svg / imagen</label>
+                    <input id="tsSlotIconFile" class="viewer-input" type="file" accept="image/svg+xml,image/png,image/webp,image/gif">
+                  </div>
                 </div>
-                <label class="ext-desc-label">Código <code>&lt;svg&gt;...&lt;/svg&gt;</code> o URL <code>data:image/</code> / <code>/icons/...</code> del icono seleccionado<textarea id="tsSlotValue" class="ext-code-area theme-small-code" rows="4" spellcheck="false" placeholder='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle class="ic-bg" cx="12" cy="12" r="8"/><path class="ic-accent" d="m12 6 2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/></svg>'></textarea></label>
+                <div id="tsSvgGalleryGrid" class="theme-svg-gallery-grid"></div>
+                <select id="tsIconPresetPick" hidden aria-hidden="true"><option value=""></option></select>
                 <div id="themeStudioSlotBadges" class="theme-slot-badges"></div>
+                <details class="theme-advanced-details">
+                  <summary>Avanzado: editar código <code>&lt;svg&gt;</code> o <code>@keyframes</code> CSS para iconos</summary>
+                  <div class="theme-advanced-body">
+                    <label class="ext-desc-label">Código <code>&lt;svg&gt;...&lt;/svg&gt;</code> o URL del slot activo<textarea id="tsSlotValue" class="ext-code-area theme-small-code" rows="3" spellcheck="false" placeholder='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle class="ic-bg" cx="12" cy="12" r="8"/><path class="ic-accent" d="m12 6 2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/></svg>'></textarea></label>
+                    <div class="theme-bg-upload-row"><button id="tsSlotSaveBtn" class="secondary-button" type="button">Aplicar código SVG al slot</button></div>
+                    <label class="ext-desc-label">CSS / <code>@keyframes</code> propios para animar iconos<textarea id="tsIconCss" class="ext-code-area theme-small-code" rows="3" spellcheck="false" placeholder="/* Ejemplo: .toolbar button:hover .fsvg-ui { filter: drop-shadow(0 0 12px var(--accent)); } */"></textarea></label>
+                  </div>
+                </details>
               </div>
-              <label class="ext-desc-label">CSS / <code>@keyframes</code> propios para animar iconos (opcional)<textarea id="tsIconCss" class="ext-code-area theme-small-code" rows="4" spellcheck="false" placeholder="/* Ejemplo: anima .fsvg-ui, .fct-custom-svg o .fct-custom-icon-img */&#10;.toolbar button:hover .fsvg-ui { filter: drop-shadow(0 0 12px var(--accent)); }"></textarea></label>
             </div>
 
             <div id="themePaneCss" class="theme-editor-pane" hidden>
