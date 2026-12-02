@@ -266,3 +266,7 @@ Versión 1.1.92 (Code Name: Mountain):
   - Solucionado un error `ReferenceError: Cannot access 'TASKBAR_PIN_TOOLS' before initialization` al iniciar con accesos fijados guardados (movidas las constantes de barra de tareas antes de la inicialización).
   - Convertido el editor de **Barra de tareas** en una página completa dedicada (`fendev://taskbar`) sin `<dialog>` modal, para que todos los accesos (Menú, *Extensiones y temas*, *Configuración*, clic derecho, Fendev Hub y Omnibox) abran siempre de forma instantánea y permitan ver los cambios en vivo sobre la barra real.
 
+## Versión 1.1.93 (Code Name: Mountain)
+- Nuevo icono de la app (`icon.svg` / `icon.png`) con zorro fénec rediseñado.
+- Iconos SVG `fox` y `about` rediseñados con animaciones más suaves.
+- Cuatro temas nuevos: Abismo, Esmeralda, Obsidiana y Dunas.
