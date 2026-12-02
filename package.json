@@ -1,6 +1,6 @@
 {
   "name": "fennec-iwa",
-  "version": "1.1.90",
+  "version": "1.1.91",
   "private": true,
   "description": "Fennec — navegador IWA inspirado en Firefox para ChromeOS",
   "type": "module",
