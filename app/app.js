@@ -1,10 +1,10 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.90.1';
-const APP_CODENAME = 'Mountain';
+const APP_VERSION = '1.1.91.1';
+const APP_CODENAME = 'Beta';
 const BUILD_UPDATE_CHANNEL = 'beta';
-const FENDEV_VERSION = '1.3.0';
+const FENDEV_VERSION = '1.3.1';
 const FONT_PRESETS = Object.freeze({
   'google-sans': {
     id: 'google-sans',
@@ -63,6 +63,8 @@ const INTERNAL_PAGE_URLS = Object.freeze({
   themes: 'fendev://theme',
   tema: 'fendev://theme',
   temas: 'fendev://theme',
+  taskbar: 'fendev://taskbar',
+  'barra-de-tareas': 'fendev://taskbar',
   'easter-egg': EASTER_EGG_URL,
   chat: 'fendev://chat',
   about: 'fendev://about',
@@ -77,6 +79,7 @@ const INTERNAL_PAGE_TITLES = Object.freeze({
   calc: 'Calculadora', calculator: 'Calculadora', calculadora: 'Calculadora',
   extension: 'Estudio de Extensiones', extensions: 'Estudio de Extensiones', extensiones: 'Estudio de Extensiones',
   theme: 'Estudio de Temas Externos', themes: 'Estudio de Temas Externos', tema: 'Estudio de Temas Externos', temas: 'Estudio de Temas Externos',
+  taskbar: 'Barra de tareas', 'barra-de-tareas': 'Barra de tareas',
   'easter-egg': 'Easter egg', chat: 'Chat de Fennec', about: 'Acerca de Fennec',
   readme: 'README.md', viewer: 'Visor de archivos', audio: 'Reproductor de audio',
   vault: 'Carpeta cifrada', 'carpeta-cifrada': 'Carpeta cifrada'
@@ -94,6 +97,8 @@ const INTERNAL_PAGE_PALETTES = Object.freeze({
   themes: { topBar: '#211338', canvas: '#120a24', accent: '#e879f9' },
   tema: { topBar: '#211338', canvas: '#120a24', accent: '#e879f9' },
   temas: { topBar: '#211338', canvas: '#120a24', accent: '#e879f9' },
+  taskbar: { topBar: '#1b2038', canvas: '#12172a', accent: '#ff7139' },
+  'barra-de-tareas': { topBar: '#1b2038', canvas: '#12172a', accent: '#ff7139' },
   'easter-egg': { topBar: '#26182c', canvas: '#1c1222', accent: '#e45e68' },
   chat: { topBar: '#142936', canvas: '#0f1f29', accent: '#39d0c3' },
   about: { topBar: '#1b2038', canvas: '#131729', accent: '#7c8aff' },
@@ -1002,6 +1007,8 @@ const INTERNAL_PAGE_ICON_MAP = Object.freeze({
   themes: 'theme',
   tema: 'theme',
   temas: 'theme',
+  taskbar: 'command',
+  'barra-de-tareas': 'command',
   vault: 'vault',
   chat: 'chat',
   audio: 'audio',
@@ -2306,6 +2313,7 @@ function navigate(tab, value) {
     activate(tab.id);
     if (internalKey === 'easter-egg') resetEasterEgg();
     if (internalKey === 'viewer') renderViewerFileList();
+    if (internalKey === 'taskbar' || internalKey === 'barra-de-tareas') openTaskbarCustomizer();
     saveSession();
     return;
   }
@@ -4846,6 +4854,7 @@ const OMNIBOX_COMMANDS = Object.freeze([
   { id: 'readme', label: 'Guía y notas de versión (README)', detail: 'fendev://readme · Historial de cambios', url: INTERNAL_PAGE_URLS.readme, keywords: 'readme guia ayuda cambios' },
   { id: 'easter-egg', label: 'Minijuego del Zorro (Easter Egg)', detail: 'fendev://easter-egg · Sorpresa secreta', url: INTERNAL_PAGE_URLS['easter-egg'], keywords: 'easter egg juego zorro fennec' },
   { id: 'settings', label: 'Abrir Configuración', detail: 'Idioma, buscador, rama de actualizaciones y privacidad', action: 'settings', keywords: 'ajustes configuracion settings idioma rama canal' },
+  { id: 'taskbar', label: 'Personalizar barra de tareas', detail: 'fendev://taskbar · Botones, orden, accesos fijados y colores', action: 'taskbar', keywords: 'barra tareas taskbar dock toolbar botones colores pinned' },
   { id: 'customize', label: 'Temas y Tienda de Extensiones', detail: 'Frutiger Aero, Nyan Cat, GTA VI, Mountain y tienda 1-clic', action: 'customize', keywords: 'temas themes apariencia colores cursor aero nyan gta tienda' },
   { id: 'bookmarks', label: 'Ver Marcadores', detail: 'Páginas guardadas en Fennec', action: 'bookmarks', keywords: 'marcadores bookmarks estrellas favoritos' },
   { id: 'history', label: 'Ver Historial', detail: 'Páginas visitadas recientemente', action: 'history', keywords: 'historial history recientes' },
@@ -5261,6 +5270,7 @@ function appendOmniboxHighlightedText(parent, text, needle, { chromeSuffix = fal
 
 function runOmniboxCommandAction(actionId) {
   if (actionId === 'settings') openChromeDialog('#settingsDialog');
+  else if (actionId === 'taskbar') openTaskbarCustomizer();
   else if (actionId === 'customize') openChromeDialog('#customizeDialog');
   else if (actionId === 'bookmarks') openChromeDialog('#bookmarksDialog');
   else if (actionId === 'history') openChromeDialog('#historyDialog');
@@ -8916,13 +8926,36 @@ function hideExtensionsMenu() {
 
 function openChromeDialog(dialogSelector) {
   const dialog = $(dialogSelector);
-  if (!dialog.open) dialog.showModal();
-  ensureCursorOnTop();
-  requestAnimationFrame(() => ensureCursorOnTop());
+  if (!dialog) return false;
+  $$('dialog[open]').forEach(other => {
+    if (other !== dialog) {
+      try { other.close(); } catch {}
+    }
+  });
+  if (!dialog.open) {
+    try {
+      dialog.showModal();
+    } catch {
+      try {
+        dialog.close();
+      } catch {}
+      try {
+        dialog.showModal();
+      } catch {
+        try {
+          if (typeof dialog.show === 'function') dialog.show();
+          else dialog.setAttribute('open', '');
+        } catch {}
+      }
+    }
+  }
+  try { ensureCursorOnTop(); } catch {}
+  requestAnimationFrame(() => { try { ensureCursorOnTop(); } catch {} });
   if (dialogSelector === '#settingsDialog') {
     try { renderSitePermissions(); }
     catch (error) { console.error('No se pudo cargar la lista de permisos guardados.', error); }
   }
+  return Boolean(dialog.open);
 }
 
 $('#newTab').addEventListener('click', () => makeTab());
@@ -9917,11 +9950,25 @@ $('#openExtensionStudioBtn')?.addEventListener('click', () => {
 $('#openThemeStudioBtn')?.addEventListener('click', () => {
   openThemeInStudio('');
 });
-$('#openTaskbarCustomizerBtn')?.addEventListener('click', () => {
+$('#openTaskbarCustomizerBtn')?.addEventListener('click', event => {
+  event.preventDefault();
+  event.stopPropagation();
   openTaskbarCustomizer();
 });
-$('#openTaskbarFromSettingsBtn')?.addEventListener('click', () => {
+$('#openTaskbarFromSettingsBtn')?.addEventListener('click', event => {
+  event.preventDefault();
+  event.stopPropagation();
   openTaskbarCustomizer();
+});
+$('#openTaskbarPageBtn')?.addEventListener('click', event => {
+  event.preventDefault();
+  event.stopPropagation();
+  openTaskbarCustomizer();
+});
+document.addEventListener('click', event => {
+  const trigger = event.target.closest?.('#openTaskbarCustomizerBtn, #openTaskbarFromSettingsBtn, #openTaskbarPageBtn');
+  if (!trigger) return;
+  if (!$('#taskbarDialog')?.open) openTaskbarCustomizer();
 });
 
 function renderFendevHubPage() {
@@ -9929,6 +9976,7 @@ function renderFendevHubPage() {
   if (!grid) return;
   grid.replaceChildren();
   const cards = [
+    { icon: 'command', title: 'Barra de tareas', url: 'fendev://taskbar', desc: 'Personaliza botones, orden, accesos fijados, estilo Dock/Cristal y colores en cualquier tema.' },
     { icon: 'theme', title: 'Estudio de Temas Externos', url: 'fendev://theme', desc: 'Crea temas .fct animados con fondo customizado, iconos SVG propios, animaciones y CSS total.' },
     { icon: 'extension', title: 'Estudio de Extensiones', url: 'fendev://extension', desc: 'Crea e importa extensiones reales estilo Firefox/Chrome con JS, DOM y Manifest V3.' },
     { icon: 'calc', title: 'Calculadora Científica', url: 'fendev://calc', desc: 'Expresiones científicas, trigonometría, bases HEX/DEC/BIN, conversor e historial.' },
@@ -12175,10 +12223,30 @@ function renderTaskbarDialogUI() {
 }
 
 function openTaskbarCustomizer() {
+  hideMenu();
+  hideExtensionsMenu();
   hideToolbarContextMenu();
-  $$('dialog[open]').forEach(d => d.close());
-  renderTaskbarDialogUI();
-  openChromeDialog('#taskbarDialog');
+  try { closeOmniboxSuggestions(); } catch {}
+  const dialog = $('#taskbarDialog');
+  if (!dialog) {
+    toast('No se encontró el editor de barra de tareas.');
+    return false;
+  }
+  $$('dialog[open]').forEach(d => {
+    if (d !== dialog) {
+      try { d.close(); } catch {}
+    }
+  });
+  try {
+    renderTaskbarDialogUI();
+  } catch (err) {
+    console.error('Error al preparar el editor de barra de tareas:', err);
+  }
+  const opened = openChromeDialog('#taskbarDialog');
+  if (!opened && !dialog.open) {
+    setTimeout(() => { openChromeDialog('#taskbarDialog'); }, 0);
+  }
+  return Boolean(dialog.open);
 }
 
 function hideToolbarContextMenu() {

@@ -254,3 +254,9 @@ Versión 1.1.90 (Code Name: Mountain):
   - Eliminado un fragmento HTML duplicado fuera de `#googleAccountsDialog` que hacía visible la nota de inicio de sesión de Google en la parte superior del navegador.
   - Reforzado el ciclo de vida de pestañas (`activeTab`, `ensureActiveTab`, `activate`, `navigate`, `closeTab`, `restoreSession`, grupos plegables y arranque) para impedir estados sin pestañas activas o bloqueos al escribir/navegar desde la Omnibox o el buscador.
 
+Versión 1.1.91 (Code Name: Mountain):
+- **Apertura robusta de Barra de tareas + ruta `fendev://taskbar`**:
+  - Corregido y reforzado `openTaskbarCustomizer()` y `openChromeDialog()` con manejo seguro de diálogos abiertos, protección contra fallos de renderizado, delegación global de clics y respaldo visual CSS para `#taskbarDialog`.
+  - Añadida la ruta interna `fendev://taskbar` (`fendev://barra-de-tareas`), acceso en Fendev Hub (`fendev://home`) y comando rápido en la Omnibox.
+- **Zona de Créditos en `fendev://about`**:
+  - Añadida sección **Créditos** visible en `fendev://about` con `Hecho por: Nicolás García Solano (Tartita1637254835)`.
