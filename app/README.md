@@ -190,3 +190,9 @@ Versión 1.1.80 (Code Name: Mountain):
   - Nueva calculadora científica y de programación **`fendev://calc`** con modo `DEG`/`RAD`, funciones trigonométricas, logaritmos, potencias, factoriales, constantes (`π`, `e`), memoria (`MC`/`MR`/`M+`/`M-`), historial clicable y conversión hexadecimal/binario/octal.
   - Nuevo IDE y runtime de extensiones avanzadas **`fendev://extension`** estilo Firefox/Chrome WebExtensions: editor de código JS/CSS/Manifest, inyección real de widgets DOM, botones flotantes, estilos y observadores sobre sitios web reales dentro de Controlled Frame (`fennec.createEl`, `fennec.mountWidget`, `fennec.addStyle`, `fennec.observe`, `fennec.onCleanup`, `chrome.storage.local`, `browser.runtime.getManifest()`), importación de `manifest.json` MV3/JS/`.fcx`, exportación `.fcx`/`.js` y consola de pruebas en vivo.
 
+Versión 1.1.81 (Code Name: Mountain):
+- **Omnibox estilo Chrome** renovado para mostrar toda la experiencia completa de búsqueda:
+  - Corrección del autocompletado de DuckDuckGo (`type=list`) y motor multiproveedor con respaldo CORS-safe (Wikipedia OpenSearch + entidades enriquecidas con miniatura y descripción, Google `chrome-omni`, YouTube, Bing y repositorios de GitHub) con caché LRU instantánea desde la primera letra.
+  - **Historial de búsquedas recientes** persistente (icono `🕒`) con borrado individual (`✕` o `Shift+Supr`) y borrado rápido, visible al enfocar tanto la barra superior como el buscador de nueva pestaña.
+  - **Tarjetas de entidad enriquecidas** (miniatura 36×36, título y descripción), **sufijo completado en negrita** estilo Chrome, botón **`↖`** para insertar y refinar búsquedas, favicons reales en sitios/marcadores/pestañas y respuestas instantáneas de conversor de unidades (`100 km a millas`, `30 c a f`), color `#hex`, hora/fecha y calculadora.
+
