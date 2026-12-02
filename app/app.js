@@ -1,10 +1,32 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.84';
+const APP_VERSION = '1.1.85';
 const APP_CODENAME = 'Mountain';
 const BUILD_UPDATE_CHANNEL = 'mountain';
 const FENDEV_VERSION = '1.3.0';
+const FONT_PRESETS = Object.freeze({
+  'google-sans': {
+    id: 'google-sans',
+    label: 'Google Sans',
+    stack: '"Google Sans", "Google Sans Text", "Inter", "Segoe UI", Arial, sans-serif'
+  },
+  inter: {
+    id: 'inter',
+    label: 'Inter',
+    stack: '"Inter", "Google Sans", "Segoe UI", Arial, sans-serif'
+  },
+  roboto: {
+    id: 'roboto',
+    label: 'Roboto',
+    stack: '"Roboto", "Segoe UI", Arial, sans-serif'
+  },
+  arial: {
+    id: 'arial',
+    label: 'Arial',
+    stack: 'Arial, "Helvetica Neue", Helvetica, "Liberation Sans", sans-serif'
+  }
+});
 const UPDATE_CHANNELS = Object.freeze({
   mountain: Object.freeze({
     id: 'mountain',
@@ -209,7 +231,7 @@ const defaultSettings = {
   focusAddressOnNewTab: false, openPopupInCurrentTab: false,
   openUnsupportedInChrome: true, keyboardShortcuts: true, rememberSiteNames: true,
   blockAds: true, blockTrackers: true, cursorPreset: 'arrow', tabsPosition: 'top',
-  updateChannel: BUILD_UPDATE_CHANNEL
+  fontPreset: 'google-sans', updateChannel: BUILD_UPDATE_CHANNEL
 };
 
 const state = {
@@ -237,8 +259,12 @@ const state = {
 };
 if (!['es', 'en', 'fr', 'pt'].includes(state.settings.language)) state.settings.language = 'es';
 if (!['default', 'arrow', 'nova', 'tennis-ball', 'fennec'].includes(state.settings.cursorPreset)) state.settings.cursorPreset = 'arrow';
+if (!Object.hasOwn(FONT_PRESETS, state.settings.fontPreset)) state.settings.fontPreset = 'google-sans';
 if (!['mountain', 'beta'].includes(state.settings.updateChannel)) state.settings.updateChannel = BUILD_UPDATE_CHANNEL;
 document.body.dataset.tabsPosition = ['top', 'bottom'].includes(state.settings.tabsPosition) ? state.settings.tabsPosition : 'top';
+document.documentElement.dataset.font = state.settings.fontPreset;
+document.body.dataset.font = state.settings.fontPreset;
+document.documentElement.style.setProperty('--fennec-font', FONT_PRESETS[state.settings.fontPreset].stack);
 const strip = $('#tabStrip');
 const frames = $('#frames');
 const startPage = $('#startPage');
@@ -5843,6 +5869,7 @@ function applySettings() {
   document.body.dataset.tabsPosition = state.settings.tabsPosition;
   if ($('#tabsPosition')) $('#tabsPosition').value = state.settings.tabsPosition;
   if ($('#tabsPositionSettings')) $('#tabsPositionSettings').value = state.settings.tabsPosition;
+  applyFontPreset(state.settings.fontPreset);
   if ($('#uiLanguage')) $('#uiLanguage').value = validLang;
   applyHomepageAppearance();
   const search = $('#search');
@@ -5880,6 +5907,30 @@ function persistSettings() {
 function saveSettings() {
   persistSettings();
   applySettings();
+}
+
+function applyFontPreset(preset = state.settings.fontPreset) {
+  const valid = Object.hasOwn(FONT_PRESETS, preset) ? preset : 'google-sans';
+  state.settings.fontPreset = valid;
+  const info = FONT_PRESETS[valid];
+  document.documentElement.dataset.font = valid;
+  document.body.dataset.font = valid;
+  document.documentElement.style.setProperty('--fennec-font', info.stack);
+  if ($('#fontPreset')) $('#fontPreset').value = valid;
+  if ($('#fontPresetSettings')) $('#fontPresetSettings').value = valid;
+  const preview = $('#fontPreviewSample');
+  if (preview) {
+    preview.textContent = `Vista previa activa: Fennec usa ${info.label} en pestañas, barras y menús.`;
+  }
+}
+
+function setFontPreset(preset, notify = true) {
+  applyFontPreset(preset);
+  persistSettings();
+  if (notify) {
+    const info = FONT_PRESETS[state.settings.fontPreset] || FONT_PRESETS['google-sans'];
+    toast(`Tipografía cambiada a ${info.label}.`);
+  }
 }
 
 function setTabsPosition(pos, notify = true) {
@@ -7357,6 +7408,9 @@ function hydrateStateFromLocalStorage() {
   state.settings = { ...defaultSettings, ...readSaved('settings', {}) };
   if (!['arrow', 'nova', 'tennis-ball', 'fennec', 'default'].includes(state.settings.cursorPreset)) {
     state.settings.cursorPreset = 'arrow';
+  }
+  if (!Object.hasOwn(FONT_PRESETS, state.settings.fontPreset)) {
+    state.settings.fontPreset = 'google-sans';
   }
   if (!['mountain', 'beta'].includes(state.settings.updateChannel)) {
     state.settings.updateChannel = BUILD_UPDATE_CHANNEL;
@@ -8860,6 +8914,12 @@ $('#tabsPosition')?.addEventListener('change', event => {
 });
 $('#tabsPositionSettings')?.addEventListener('change', event => {
   setTabsPosition(event.target.value);
+});
+$('#fontPreset')?.addEventListener('change', event => {
+  setFontPreset(event.target.value);
+});
+$('#fontPresetSettings')?.addEventListener('change', event => {
+  setFontPreset(event.target.value);
 });
 $('#compactMode').addEventListener('change', event => {
   state.settings.compact = event.target.checked;

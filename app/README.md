@@ -215,3 +215,8 @@ Versión 1.1.84 (Code Name: Mountain):
   - Captura síncrona mediante caché en página (`window.__fennecFaviconCache`) + re-consulta automática para convertir `<link rel="icon">` a `data:image/png` sin sufrir serialización vacía de `Promise`.
   - Incorporación prioritaria de `t0.gstatic.com/faviconV2` con cabecera `Cross-Origin-Resource-Policy: cross-origin` directa (compatible con aislamiento COEP de ChromeOS IWA sin salto 301) y corrección CSS de `[hidden]` sobre `.shortcut-icon`, `.library-favicon` y `.brand-mark`.
 
+Versión 1.1.85 (Code Name: Mountain):
+- **Selector de tipografía de Fennec**:
+  - Ahora puedes cambiar la fuente de toda la interfaz (pestañas, barra de direcciones, inicio, widgets, diálogos y herramientas `fendev://`) entre **Google Sans (predeterminado)**, **Inter**, **Roboto** y **Arial** desde **Extensiones y temas** y **Configuración**.
+  - Incluye fuentes variables `.woff2` integradas localmente para **Inter** y **Roboto** junto a **Google Sans** en `/fonts/` y `/local-fonts.css`, 100% compatibles sin conexión y con el CSP de IWA (`font-src 'self'`).
+
