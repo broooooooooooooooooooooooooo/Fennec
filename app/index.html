@@ -910,7 +910,7 @@
                 <details class="theme-advanced-details">
                   <summary>Avanzado: editar código <code>&lt;svg&gt;</code> o <code>@keyframes</code> CSS para iconos</summary>
                   <div class="theme-advanced-body">
-                    <label class="ext-desc-label">Código <code>&lt;svg&gt;...&lt;/svg&gt;</code> o URL del slot activo<textarea id="tsSlotValue" class="ext-code-area theme-small-code" rows="3" spellcheck="false" placeholder='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle class="ic-bg" cx="12" cy="12" r="8"/><path class="ic-accent" d="m12 6 2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/></svg>'></textarea></label>
+                    <label class="ext-desc-label">Código <code>&lt;svg&gt;...&lt;/svg&gt;</code> o URL del slot activo<textarea id="tsSlotValue" class="ext-code-area theme-small-code" rows="3" spellcheck="false" placeholder='&lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"&gt;&lt;circle class="ic-bg" cx="12" cy="12" r="8"/&gt;&lt;path class="ic-accent" d="m12 6 2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/&gt;&lt;/svg&gt;'></textarea></label>
                     <div class="theme-bg-upload-row"><button id="tsSlotSaveBtn" class="secondary-button" type="button">Aplicar código SVG al slot</button></div>
                     <label class="ext-desc-label">CSS / <code>@keyframes</code> propios para animar iconos<textarea id="tsIconCss" class="ext-code-area theme-small-code" rows="3" spellcheck="false" placeholder="/* Ejemplo: .toolbar button:hover .fsvg-ui { filter: drop-shadow(0 0 12px var(--accent)); } */"></textarea></label>
                   </div>
@@ -1195,8 +1195,6 @@
       <button class="google-account-action" data-google-url="https://accounts.google.com/AccountChooser?continue=https%3A%2F%2Fmyaccount.google.com%2F"><span><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><b>Añadir o elegir cuenta</b><small>Selecciona otra cuenta o añade una</small></button>
       <button class="google-account-action" data-google-url="https://myaccount.google.com/"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg></span><b>Administrar cuenta</b><small>Edita los datos y la seguridad</small></button>
     </div>
-    <p class="panel-footnote">Google puede limitar el inicio de sesión dentro de navegadores integrados. Las cuentas de Chrome y las de Fennec tienen sesiones separadas.</p>
-  </dialog>
     <p class="panel-footnote">Google puede limitar el inicio de sesión dentro de navegadores integrados. Las cuentas de Chrome y las de Fennec tienen sesiones separadas.</p>
   </dialog>
   <dialog id="firstRunSetupDialog" class="panel-dialog setup-dialog" aria-labelledby="setupStepTitle">

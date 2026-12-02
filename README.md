@@ -249,3 +249,8 @@ Versión 1.1.89 (Code Name: Mountain):
 - **Nuevo estilo unificado de pestañas en todos los temas**:
   - Pestaña activa conectada sin costuras a la barra inferior/superior con bordes superiores redondeados, línea luminosa de acento superior y cápsulas limpias sin doble recuadro para pestañas inactivas en los 15 temas integrados y paquetes `.fct`.
 
+Versión 1.1.90 (Code Name: Mountain):
+- **Corrección de bugs críticos visual y de pestañas**:
+  - Eliminado un fragmento HTML duplicado fuera de `#googleAccountsDialog` que hacía visible la nota de inicio de sesión de Google en la parte superior del navegador.
+  - Reforzado el ciclo de vida de pestañas (`activeTab`, `ensureActiveTab`, `activate`, `navigate`, `closeTab`, `restoreSession`, grupos plegables y arranque) para impedir estados sin pestañas activas o bloqueos al escribir/navegar desde la Omnibox o el buscador.
+
