@@ -30,6 +30,8 @@ Un tema `.fct` define colores de la interfaz de Fennec. `name` (o `id`) y los co
 
 Guarda el ejemplo como `mi-tema.fct`. Al importarlo, el tema se activa al instante y aparece como tarjeta seleccionable directamente en la cuadrícula de **Temas** además de en la lista de paquetes instalados.
 
+> **Nuevo en `.fct` v2 (`fendev://theme`)**: también puedes crear temas desde **Fendev Hub → `fendev://theme`** con `version: 2`, añadiendo `"colorScheme"`, `"fontPreset"`, `"radius"`, `"blur"`, `"surfaceAlpha"`, `"background"` (`animation`, `animationSpeed`, `gradientColors`, `image`, `imageSize`, `imageOpacity`, `applyToChrome`), `"icons"` (slots `back`, `forward`, `reload`, `home`, `newTab`, `tabGroups`, `bookmark`, `extensions`, `menu`, `lock`, `search`, `homeHero` con SVG sanitizado o `data:image/`), `"iconAnimation"` (`idle`, `hover`, `loading`, `speed`, `glowColor`, `css`) y `"uiCss"`. Por el CSP de ChromeOS IWA y la firma del bundle, el icono de instalación de la app en el sistema no puede modificarse.
+
 ## Extensiones `.fcx`
 
 Usa JSON corto: pon un nombre y una o varias funciones. Guarda el archivo como `mi-extension.fcx` e impórtalo en **Menú → Extensiones y temas** o desde el botón de extensiones (icono de pieza de puzle en la barra superior).

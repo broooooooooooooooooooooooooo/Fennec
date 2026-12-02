@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.85';
+const APP_VERSION = '1.1.86';
 const APP_CODENAME = 'Mountain';
 const BUILD_UPDATE_CHANNEL = 'mountain';
 const FENDEV_VERSION = '1.3.0';
@@ -59,6 +59,10 @@ const INTERNAL_PAGE_URLS = Object.freeze({
   extension: 'fendev://extension',
   extensions: 'fendev://extension',
   extensiones: 'fendev://extension',
+  theme: 'fendev://theme',
+  themes: 'fendev://theme',
+  tema: 'fendev://theme',
+  temas: 'fendev://theme',
   'easter-egg': EASTER_EGG_URL,
   chat: 'fendev://chat',
   about: 'fendev://about',
@@ -72,6 +76,7 @@ const INTERNAL_PAGE_TITLES = Object.freeze({
   home: 'Fendev Hub', hub: 'Fendev Hub',
   calc: 'Calculadora', calculator: 'Calculadora', calculadora: 'Calculadora',
   extension: 'Estudio de Extensiones', extensions: 'Estudio de Extensiones', extensiones: 'Estudio de Extensiones',
+  theme: 'Estudio de Temas Externos', themes: 'Estudio de Temas Externos', tema: 'Estudio de Temas Externos', temas: 'Estudio de Temas Externos',
   'easter-egg': 'Easter egg', chat: 'Chat de Fennec', about: 'Acerca de Fennec',
   readme: 'README.md', viewer: 'Visor de archivos', audio: 'Reproductor de audio',
   vault: 'Carpeta cifrada', 'carpeta-cifrada': 'Carpeta cifrada'
@@ -85,6 +90,10 @@ const INTERNAL_PAGE_PALETTES = Object.freeze({
   extension: { topBar: '#221738', canvas: '#160e26', accent: '#ff7b54' },
   extensions: { topBar: '#221738', canvas: '#160e26', accent: '#ff7b54' },
   extensiones: { topBar: '#221738', canvas: '#160e26', accent: '#ff7b54' },
+  theme: { topBar: '#211338', canvas: '#120a24', accent: '#e879f9' },
+  themes: { topBar: '#211338', canvas: '#120a24', accent: '#e879f9' },
+  tema: { topBar: '#211338', canvas: '#120a24', accent: '#e879f9' },
+  temas: { topBar: '#211338', canvas: '#120a24', accent: '#e879f9' },
   'easter-egg': { topBar: '#26182c', canvas: '#1c1222', accent: '#e45e68' },
   chat: { topBar: '#142936', canvas: '#0f1f29', accent: '#39d0c3' },
   about: { topBar: '#1b2038', canvas: '#131729', accent: '#7c8aff' },
@@ -705,7 +714,7 @@ function createSvgIcon(data, { filled = false, strokeWidth = '2' } = {}) {
 }
 
 const FENNEC_SVG_ICON_NAMES = new Set([
-  'calc', 'extension', 'vault', 'chat', 'audio', 'viewer', 'readme', 'about', 'fox',
+  'calc', 'extension', 'theme', 'vault', 'chat', 'audio', 'viewer', 'readme', 'about', 'fox',
   'shield', 'moon', 'sparkles', 'link', 'arrow-up', 'type', 'video', 'notes', 'chart',
   'inspector', 'search', 'clock', 'tabs', 'bookmark', 'command', 'globe', 'unit',
   'file-image', 'file-pdf'
@@ -713,7 +722,7 @@ const FENNEC_SVG_ICON_NAMES = new Set([
 
 const FENNEC_ICON_ALIAS_MAP = Object.freeze({
   '🛡️': 'shield', '🛡': 'shield', '🌙': 'moon', '✨': 'sparkles', '🔗': 'link',
-  '⬆️': 'arrow-up', '⬆': 'arrow-up', 'Aa': 'type', '🧩': 'extension',
+  '⬆️': 'arrow-up', '⬆': 'arrow-up', 'Aa': 'type', '🧩': 'extension', '🎨': 'theme',
   '🎬': 'video', '📝': 'notes', '📊': 'chart', '🔍': 'inspector', '🔒': 'vault',
   '∑': 'calc', '=': 'calc', '💬': 'chat', '🎵': 'audio', '📄': 'viewer',
   '📖': 'readme', 'ℹ': 'about', 'ℹ️': 'about', '🦊': 'fox', '🕒': 'clock',
@@ -894,6 +903,10 @@ const INTERNAL_PAGE_ICON_MAP = Object.freeze({
   extension: 'extension',
   extensions: 'extension',
   extensiones: 'extension',
+  theme: 'theme',
+  themes: 'theme',
+  tema: 'theme',
+  temas: 'theme',
   vault: 'vault',
   chat: 'chat',
   audio: 'audio',
@@ -2117,6 +2130,7 @@ function activate(id) {
   if (internalKey === 'home') renderFendevHubPage();
   if (internalKey === 'calc') renderCalcPage();
   if (internalKey === 'extension') renderExtensionStudio();
+  if (internalKey === 'theme') renderThemeStudio();
   if (internalKey === 'about') renderAboutPage();
   if (internalKey === 'readme') loadReadme();
   if (internalKey === 'vault' || internalKey === 'carpeta-cifrada') renderVaultPage();
@@ -2925,6 +2939,225 @@ function applyPageZoom(frame) {
   zoomModeReady.then(() => frame.setZoom(Number(state.settings.pageZoom || 100) / 100)).catch(() => {});
 }
 
+const THEME_ICON_SLOTS = Object.freeze({
+  back: '#back',
+  forward: '#forward',
+  reload: '#reload',
+  home: '#home',
+  newTab: '#newTab',
+  tabGroups: '#tabGroupsButton',
+  bookmark: '#bookmark',
+  extensions: '#extensionsButton',
+  menu: '#menuButton',
+  lock: '.site-lock',
+  search: '#searchForm > span',
+  homeHero: '.home-brand-logo'
+});
+
+const ALLOWED_SVG_TAGS = new Set([
+  'svg', 'g', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon',
+  'ellipse', 'defs', 'lineargradient', 'radialgradient', 'stop', 'title', 'desc'
+]);
+
+const ALLOWED_SVG_ATTRS = new Set([
+  'viewbox', 'width', 'height', 'fill', 'fill-opacity', 'fill-rule', 'clip-rule',
+  'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray',
+  'stroke-dashoffset', 'stroke-opacity', 'opacity', 'd', 'cx', 'cy', 'r', 'rx', 'ry',
+  'x', 'y', 'x1', 'y1', 'x2', 'y2', 'points', 'transform', 'class', 'id', 'offset',
+  'stop-color', 'stop-opacity', 'gradientunits', 'gradienttransform', 'spreadmethod',
+  'xmlns', 'aria-hidden'
+]);
+
+const defaultUiIconSnapshots = new Map();
+
+function captureDefaultUiIcons() {
+  if (defaultUiIconSnapshots.size > 0) return;
+  Object.entries(THEME_ICON_SLOTS).forEach(([slot, selector]) => {
+    const el = $(selector);
+    if (!el) return;
+    if (el.tagName === 'IMG') {
+      defaultUiIconSnapshots.set(slot, { kind: 'img', src: el.getAttribute('src') || '/icon.svg', className: el.className });
+      return;
+    }
+    const svg = el.querySelector('svg');
+    if (svg) {
+      defaultUiIconSnapshots.set(slot, { kind: 'svg', node: svg.cloneNode(true) });
+    }
+  });
+}
+
+function cloneSafeSvgNode(sourceNode) {
+  if (!sourceNode || sourceNode.nodeType !== 1) return null;
+  const tagLower = sourceNode.tagName.toLowerCase();
+  if (!ALLOWED_SVG_TAGS.has(tagLower)) return null;
+  const canonicalTag = tagLower === 'lineargradient' ? 'linearGradient' : (tagLower === 'radialgradient' ? 'radialGradient' : tagLower);
+  const target = document.createElementNS('http://www.w3.org/2000/svg', canonicalTag);
+  for (const attr of [...sourceNode.attributes]) {
+    const nameLower = attr.name.toLowerCase();
+    if (nameLower.startsWith('on')) continue;
+    const val = String(attr.value || '').trim();
+    if (/javascript:|vbscript:|expression\s*\(|data:text\/html/i.test(val)) continue;
+    if ((nameLower === 'href' || nameLower === 'xlink:href') && !val.startsWith('#')) continue;
+    if (nameLower === 'style' && /url\s*\(|expression\s*\(/i.test(val)) continue;
+    if (ALLOWED_SVG_ATTRS.has(nameLower) || nameLower === 'style') {
+      target.setAttribute(attr.name, val);
+    }
+  }
+  for (const child of [...sourceNode.children]) {
+    const clonedChild = cloneSafeSvgNode(child);
+    if (clonedChild) target.append(clonedChild);
+  }
+  return target;
+}
+
+function buildSafeSvgElementFromMarkup(rawSvg, extraClass = 'fsvg-ui fct-custom-svg') {
+  try {
+    const doc = new DOMParser().parseFromString(String(rawSvg || ''), 'image/svg+xml');
+    const root = doc.documentElement;
+    if (!root || root.tagName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) return null;
+    const safeSvg = cloneSafeSvgNode(root);
+    if (!safeSvg) return null;
+    if (!safeSvg.getAttribute('viewBox')) safeSvg.setAttribute('viewBox', '0 0 24 24');
+    safeSvg.setAttribute('aria-hidden', 'true');
+    const existingClass = safeSvg.getAttribute('class') || '';
+    const mergedClass = [...new Set([...existingClass.split(/\s+/), ...extraClass.split(/\s+/)].filter(Boolean))].join(' ');
+    safeSvg.setAttribute('class', mergedClass);
+    return safeSvg;
+  } catch {
+    return null;
+  }
+}
+
+function sanitizeFennecSvgMarkup(rawSvg) {
+  const el = buildSafeSvgElementFromMarkup(rawSvg, 'fsvg-ui fct-custom-svg');
+  if (!el) return '';
+  try {
+    el.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    return new XMLSerializer().serializeToString(el);
+  } catch {
+    return '';
+  }
+}
+
+function createThemeIconVisualNode(rawValue, { imgClass = 'fct-custom-icon-img', svgClass = 'fsvg-ui fct-custom-svg' } = {}) {
+  const val = String(rawValue || '').trim();
+  if (!val) return null;
+  if (val.startsWith('<svg')) {
+    const svgEl = buildSafeSvgElementFromMarkup(val, svgClass);
+    if (svgEl) return svgEl;
+  }
+  const svgName = resolveFennecSvgName(val, '');
+  const src = svgName
+    ? `/icons/${encodeURIComponent(svgName)}.svg`
+    : ((val.startsWith('/icons/') && /^\/icons\/[a-z0-9-]+\.svg$/i.test(val)) || /^(?:https:|data:image\/)/i.test(val) ? val : '');
+  if (!src) return null;
+  const img = document.createElement('img');
+  img.src = src;
+  img.alt = '';
+  img.className = imgClass;
+  img.decoding = 'async';
+  img.setAttribute('aria-hidden', 'true');
+  return img;
+}
+
+function applyThemeUiIcons(iconsMap = {}) {
+  captureDefaultUiIcons();
+  Object.entries(THEME_ICON_SLOTS).forEach(([slot, selector]) => {
+    const host = $(selector);
+    const snap = defaultUiIconSnapshots.get(slot);
+    if (!host || !snap) return;
+    const rawCustom = iconsMap?.[slot];
+    if (snap.kind === 'img') {
+      const val = String(rawCustom || '').trim();
+      if (!val) {
+        host.src = snap.src;
+        host.className = snap.className;
+        return;
+      }
+      if (val.startsWith('<svg')) {
+        const cleanSvg = sanitizeFennecSvgMarkup(val);
+        if (cleanSvg) {
+          host.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cleanSvg)}`;
+          host.className = `${snap.className} fct-custom-icon-img`;
+          return;
+        }
+      }
+      const svgName = resolveFennecSvgName(val, '');
+      const src = svgName ? `/icons/${encodeURIComponent(svgName)}.svg` : (/^(?:\/icons\/[a-z0-9-]+\.svg|https:|data:image\/)/i.test(val) ? val : '');
+      if (src) {
+        host.src = src;
+        host.className = `${snap.className} fct-custom-icon-img`;
+      } else {
+        host.src = snap.src;
+        host.className = snap.className;
+      }
+      return;
+    }
+    const existingIcon = host.querySelector('.fsvg-ui, .fct-custom-svg, .fct-custom-icon-img, svg');
+    const customNode = rawCustom ? createThemeIconVisualNode(rawCustom) : null;
+    const replacement = customNode || snap.node.cloneNode(true);
+    if (existingIcon) existingIcon.replaceWith(replacement);
+    else host.prepend(replacement);
+  });
+}
+
+function restoreDefaultUiIcons() {
+  applyThemeUiIcons({});
+}
+
+function sanitizeFennecThemeCss(rawCss, maxLen = 16000) {
+  const clean = String(rawCss || '').trim().slice(0, maxLen);
+  if (!clean) return '';
+  if (/[<>]/.test(clean)) return '';
+  return clean
+    .replace(/@import\b[^;]*;?/gi, '')
+    .replace(/expression\s*\(/gi, 'invalid(')
+    .replace(/javascript\s*:/gi, 'invalid:')
+    .replace(/-moz-binding\s*:/gi, 'invalid:')
+    .replace(/behavior\s*:/gi, 'invalid:')
+    .replace(/url\(\s*(?!['"]?\s*(?:https:|data:image\/|\/icons\/|\/fonts\/))[^)]+\)/gi, 'none');
+}
+
+function ensureFctDynamicThemeStyleEl() {
+  let el = $('#fctDynamicThemeStyle');
+  if (!el) {
+    el = document.createElement('style');
+    el.id = 'fctDynamicThemeStyle';
+    document.head.append(el);
+  }
+  return el;
+}
+
+function buildFctThemeDynamicCss(imported, derived) {
+  if (!imported) return '';
+  const chunks = [];
+  const colors = imported.colors || {};
+  const alpha = Math.min(1, Math.max(0.45, Number(imported.surfaceAlpha ?? 1)));
+  if (alpha < 0.99) {
+    const pct = Math.round(alpha * 100);
+    chunks.push(
+      `body[data-fct-custom=true] .panel-dialog,body[data-fct-custom=true] .browser-menu,body[data-fct-custom=true] .omnibox-dropdown,body[data-fct-custom=true] .shortcut,body[data-fct-custom=true] .home-brand-card,body[data-fct-custom=true] .home-widgets-section,body[data-fct-custom=true] .shortcuts-section{background:color-mix(in srgb,var(--surface) ${pct}%,transparent)!important;}`
+    );
+  }
+  if (colors.chromeBg) {
+    chunks.push(`body[data-fct-custom=true] .chrome{background:${colors.chromeBg}!important;}`);
+  }
+  if (colors.toolbarBg) {
+    chunks.push(`body[data-fct-custom=true] .toolbar{background:${colors.toolbarBg}!important;}`);
+  }
+  if (colors.omniboxBg) {
+    chunks.push(`body[data-fct-custom=true] .address-wrap{background:${colors.omniboxBg}!important;}`);
+  }
+  if (colors.cardBg) {
+    chunks.push(`body[data-fct-custom=true] .shortcut,body[data-fct-custom=true] .home-brand-card,body[data-fct-custom=true] .home-widget,body[data-fct-custom=true] .fendev-hub-card{background:${colors.cardBg}!important;}`);
+  }
+  if (imported.background?.css) chunks.push(sanitizeFennecThemeCss(imported.background.css, 8000));
+  if (imported.iconAnimation?.css) chunks.push(sanitizeFennecThemeCss(imported.iconAnimation.css, 8000));
+  if (imported.uiCss) chunks.push(sanitizeFennecThemeCss(imported.uiCss, 16000));
+  if (imported.pageCss) chunks.push(sanitizeFennecThemeCss(imported.pageCss, 8000));
+  return chunks.filter(Boolean).join('\n');
+}
+
 function renderThemeGrid() {
   const grid = $('#themeGrid');
   if (!grid) return;
@@ -2942,11 +3175,20 @@ function renderThemeGrid() {
     const pageCol = item.colors?.page || '#171321';
     const surfaceCol = item.colors?.surface || pageCol;
     const accentCol = item.colors?.accent || '#ff7139';
-    swatch.style.background = `linear-gradient(120deg, ${pageCol} 0%, ${surfaceCol} 46%, ${accentCol} 47%, ${accentCol} 100%)`;
+    const g1 = item.background?.gradientColors?.[0] || accentCol;
+    const g2 = item.background?.gradientColors?.[1] || surfaceCol;
+    swatch.style.background = item.background?.image
+      ? `linear-gradient(125deg, ${pageCol}88, ${accentCol}77), url("${item.background.image.replace(/"/g, '')}") center/cover no-repeat`
+      : `linear-gradient(120deg, ${pageCol} 0%, ${g2} 45%, ${g1} 72%, ${accentCol} 100%)`;
     const title = document.createElement('b');
     title.textContent = item.name;
     const subtitle = document.createElement('small');
-    subtitle.textContent = item.description ? item.description.slice(0, 26) : 'Tema .fct';
+    const customBadges = [];
+    if (item.background?.animation && item.background.animation !== 'none') customBadges.push('Animado');
+    if (item.icons && Object.keys(item.icons).length) customBadges.push('Iconos');
+    subtitle.textContent = item.description
+      ? item.description.slice(0, 26)
+      : (customBadges.length ? `Tema .fct · ${customBadges.join('+')}` : 'Tema .fct');
     button.append(swatch, title, subtitle);
     if (customCard) grid.insertBefore(button, customCard);
     else grid.append(button);
@@ -3041,6 +3283,24 @@ function syncAeroInteractiveBubbles(activeTheme) {
   }
 }
 
+function clearCustomFctPresentation() {
+  delete document.body.dataset.fctCustom;
+  delete document.body.dataset.fctBgAnim;
+  delete document.body.dataset.fctChromeFx;
+  delete document.body.dataset.fctIconIdle;
+  delete document.body.dataset.fctIconHover;
+  delete document.body.dataset.fctIconLoad;
+  [
+    '--fct-radius', '--fct-blur', '--fct-surface-alpha', '--fct-bg-speed',
+    '--fct-g1', '--fct-g2', '--fct-g3', '--fct-user-bg-img', '--fct-bg-size',
+    '--fct-bg-position', '--fct-bg-opacity', '--fct-icon-speed', '--fct-icon-color',
+    '--fct-icon-glow'
+  ].forEach(prop => document.body.style.removeProperty(prop));
+  const styleEl = $('#fctDynamicThemeStyle');
+  if (styleEl) styleEl.textContent = '';
+  restoreDefaultUiIcons();
+}
+
 function setTheme(theme, { preserveCursor = false } = {}) {
   const previousTheme = state.theme;
   const previousPageColor = getComputedStyle(document.body).getPropertyValue('--page').trim();
@@ -3055,6 +3315,7 @@ function setTheme(theme, { preserveCursor = false } = {}) {
   ['--custom-accent', '--accent', '--accent-soft', '--page', '--surface', '--surface-2', '--line', '--text', '--muted', '--tab', '--selected']
     .forEach(property => document.body.style.removeProperty(property));
   document.body.style.removeProperty('color-scheme');
+  clearCustomFctPresentation();
   const wasSpaceTheme = previousTheme === 'space' || previousTheme === 'fct:espacio';
   const isSpaceTheme = theme === 'space' || imported?.id === 'espacio';
   document.body.dataset.theme = isSpaceTheme ? 'space' : (imported ? 'custom' : theme);
@@ -3081,7 +3342,8 @@ function setTheme(theme, { preserveCursor = false } = {}) {
     const palette = imported.colors || {};
     const pageColor = parsePageColor(palette.page) || { r: 23, g: 19, b: 33, a: 1 };
     const surfaceColor = parsePageColor(palette.surface) || mixPageColors(pageColor, { r: 255, g: 255, b: 255, a: 1 }, 0.08);
-    const isLight = relativeLuminance(pageColor) > 0.35;
+    const forcedScheme = imported.colorScheme === 'light' ? true : (imported.colorScheme === 'dark' ? false : null);
+    const isLight = forcedScheme !== null ? forcedScheme : relativeLuminance(pageColor) > 0.35;
     const textColor = parsePageColor(palette.text) || (isLight ? { r: 26, g: 24, b: 33, a: 1 } : { r: 245, g: 247, b: 250, a: 1 });
     const accentColor = parsePageColor(palette.accent) || { r: 255, g: 113, b: 57, a: 1 };
     const surface2Color = parsePageColor(palette.surface2) || mixPageColors(surfaceColor, textColor, 0.11);
@@ -3106,26 +3368,64 @@ function setTheme(theme, { preserveCursor = false } = {}) {
       '--selected': colorHex(selectedColor)
     };
     Object.entries(derived).forEach(([property, value]) => document.body.style.setProperty(property, value));
-    updateMetaThemeColor(derived['--surface']);
-  } else if (theme === 'custom') {
-    document.body.style.setProperty('--custom-accent', state.accent);
-    document.body.style.colorScheme = 'dark';
-    updateMetaThemeColor('#241d31');
-  } else if (theme === 'automatic') {
-    if (previousTheme !== 'automatic' && parsePageColor(previousPageColor)) {
-      state.automaticFallback = colorHex(parsePageColor(previousPageColor));
-      localStorage.setItem('automaticFallback', state.automaticFallback);
+    updateMetaThemeColor(palette.chromeBg || derived['--surface']);
+
+    if (imported.fontPreset && Object.hasOwn(FONT_PRESETS, imported.fontPreset)) {
+      const info = FONT_PRESETS[imported.fontPreset];
+      document.documentElement.dataset.font = info.id;
+      document.body.dataset.font = info.id;
+      document.documentElement.style.setProperty('--fennec-font', info.stack);
+    } else if (typeof applyFontPreset === 'function') {
+      applyFontPreset(state.settings.fontPreset);
     }
-    applyAutomaticTheme(activeTab());
-    const current = activeTab();
-    if (current?.url && !internalPageKey(current.url)) updatePageMetadata(current);
-    monitorActivePageMetadata();
+
+    document.body.dataset.fctCustom = 'true';
+    const bg = imported.background || {};
+    const iconAnim = imported.iconAnimation || {};
+    document.body.dataset.fctBgAnim = bg.animation || 'none';
+    document.body.dataset.fctChromeFx = bg.applyToChrome === false ? 'false' : 'true';
+    document.body.dataset.fctIconIdle = iconAnim.idle || 'none';
+    document.body.dataset.fctIconHover = iconAnim.hover || 'default';
+    document.body.dataset.fctIconLoad = iconAnim.loading || 'default';
+
+    document.body.style.setProperty('--fct-radius', `${Math.max(0, Math.min(28, Number(imported.radius ?? 14)))}px`);
+    document.body.style.setProperty('--fct-blur', `${Math.max(0, Math.min(32, Number(imported.blur ?? 0)))}px`);
+    document.body.style.setProperty('--fct-bg-speed', `${Math.max(2, Math.min(30, Number(bg.animationSpeed || 10)))}s`);
+    document.body.style.setProperty('--fct-g1', bg.gradientColors?.[0] || derived['--accent']);
+    document.body.style.setProperty('--fct-g2', bg.gradientColors?.[1] || derived['--accent-soft']);
+    document.body.style.setProperty('--fct-g3', bg.gradientColors?.[2] || derived['--surface']);
+    document.body.style.setProperty('--fct-user-bg-img', bg.image ? `url("${bg.image.replace(/"/g, '%22')}")` : 'none');
+    document.body.style.setProperty('--fct-bg-size', bg.imageSize || 'cover');
+    document.body.style.setProperty('--fct-bg-position', bg.imagePosition || 'center center');
+    document.body.style.setProperty('--fct-bg-opacity', String(Math.max(0.1, Math.min(1, Number(bg.imageOpacity ?? 0.9)))));
+    document.body.style.setProperty('--fct-icon-speed', String(Math.max(0.4, Math.min(3, Number(iconAnim.speed || 1)))));
+    if (palette.iconColor) document.body.style.setProperty('--fct-icon-color', palette.iconColor);
+    if (palette.iconAccent || iconAnim.glowColor) document.body.style.setProperty('--fct-icon-glow', iconAnim.glowColor || palette.iconAccent);
+
+    ensureFctDynamicThemeStyleEl().textContent = buildFctThemeDynamicCss(imported, derived);
+    applyThemeUiIcons(imported.icons || {});
   } else {
-    document.body.style.colorScheme = ['light', 'frutiger-aero', 'sakura'].includes(theme) ? 'light' : 'dark';
-    requestAnimationFrame(() => {
-      const surfaceHex = getComputedStyle(document.body).getPropertyValue('--surface').trim();
-      if (surfaceHex) updateMetaThemeColor(surfaceHex);
-    });
+    if (typeof applyFontPreset === 'function') applyFontPreset(state.settings.fontPreset);
+    if (theme === 'custom') {
+      document.body.style.setProperty('--custom-accent', state.accent);
+      document.body.style.colorScheme = 'dark';
+      updateMetaThemeColor('#241d31');
+    } else if (theme === 'automatic') {
+      if (previousTheme !== 'automatic' && parsePageColor(previousPageColor)) {
+        state.automaticFallback = colorHex(parsePageColor(previousPageColor));
+        localStorage.setItem('automaticFallback', state.automaticFallback);
+      }
+      applyAutomaticTheme(activeTab());
+      const current = activeTab();
+      if (current?.url && !internalPageKey(current.url)) updatePageMetadata(current);
+      monitorActivePageMetadata();
+    } else {
+      document.body.style.colorScheme = ['light', 'frutiger-aero', 'sakura'].includes(theme) ? 'light' : 'dark';
+      requestAnimationFrame(() => {
+        const surfaceHex = getComputedStyle(document.body).getPropertyValue('--surface').trim();
+        if (surfaceHex) updateMetaThemeColor(surfaceHex);
+      });
+    }
   }
   syncAeroInteractiveBubbles(document.body.dataset.theme);
   renderThemeGrid();
@@ -3238,7 +3538,7 @@ function parseFennecThemePackage(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('El archivo de tema debe ser un objeto JSON.');
   if (data.theme?.colors && typeof data.theme.colors === 'object') data = convertExternalThemeManifest(data);
   if (data.format && data.format !== 'fennec-theme') throw new Error('Formato de tema no compatible.');
-  if (data.version !== undefined && data.version !== 1) throw new Error('Versión de tema no compatible.');
+  if (data.version !== undefined && ![1, 2].includes(data.version)) throw new Error('Versión de tema no compatible.');
   if (typeof data.name !== 'string' || !data.name.trim() || data.name.length > 60) throw new Error('El tema necesita un nombre de hasta 60 caracteres.');
   const generatedId = data.name.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
   const id = data.id || generatedId;
@@ -3254,7 +3554,13 @@ function parseFennecThemePackage(data) {
     muted: ['muted', 'secondaryText'],
     tab: ['tab'],
     selected: ['selected'],
-    accentSoft: ['accentSoft', 'accent-soft', 'accent_soft']
+    accentSoft: ['accentSoft', 'accent-soft', 'accent_soft'],
+    chromeBg: ['chromeBg', 'chrome', 'chrome_bg'],
+    toolbarBg: ['toolbarBg', 'toolbar_bg'],
+    omniboxBg: ['omniboxBg', 'omnibox_bg'],
+    cardBg: ['cardBg', 'card_bg'],
+    iconColor: ['iconColor', 'icon_color'],
+    iconAccent: ['iconAccent', 'icon_accent']
   };
   const colors = {};
   Object.entries(keyAliases).forEach(([canonicalKey, aliases]) => {
@@ -3272,14 +3578,102 @@ function parseFennecThemePackage(data) {
     const textCol = parsePageColor(colors.text);
     colors.surface = colorHex(mixPageColors(pageCol, textCol, 0.09));
   }
-  const pageCss = typeof data.pageCss === 'string' && data.pageCss.length <= 4000 && !/[<>]/.test(data.pageCss)
-    ? data.pageCss.trim()
-    : '';
+
+  const colorScheme = ['auto', 'dark', 'light'].includes(data.colorScheme) ? data.colorScheme : 'auto';
+  const fontPreset = typeof data.fontPreset === 'string' && Object.hasOwn(FONT_PRESETS, data.fontPreset) ? data.fontPreset : '';
+  const radius = data.radius !== undefined ? Math.max(0, Math.min(28, Number(data.radius) || 0)) : undefined;
+  const blur = data.blur !== undefined ? Math.max(0, Math.min(32, Number(data.blur) || 0)) : undefined;
+  const surfaceAlpha = data.surfaceAlpha !== undefined ? Math.max(0.45, Math.min(1, Number(data.surfaceAlpha) || 1)) : undefined;
+
+  let background;
+  if (data.background && typeof data.background === 'object' && !Array.isArray(data.background)) {
+    const rawBg = data.background;
+    const validAnims = ['none', 'gradient-wave', 'aurora-drift', 'synth-grid', 'starfield', 'neon-pulse', 'custom'];
+    const animation = validAnims.includes(rawBg.animation) ? rawBg.animation : 'none';
+    const animationSpeed = Math.max(2, Math.min(30, Number(rawBg.animationSpeed) || 10));
+    const gradientColors = Array.isArray(rawBg.gradientColors)
+      ? rawBg.gradientColors.slice(0, 4).map(c => parsePageColor(c)).filter(Boolean).map(c => colorHex(c))
+      : [];
+    const rawImg = String(rawBg.image || '').trim();
+    const image = (/^(?:https:|data:image\/)/i.test(rawImg) && rawImg.length <= 1800000) ? rawImg : '';
+    const imageSize = ['cover', 'contain', 'auto', '100% 100%'].includes(rawBg.imageSize) ? rawBg.imageSize : 'cover';
+    const imagePosition = typeof rawBg.imagePosition === 'string' ? rawBg.imagePosition.replace(/[;<>{}]/g, '').slice(0, 40) : 'center center';
+    const imageOpacity = rawBg.imageOpacity !== undefined ? Math.max(0.1, Math.min(1, Number(rawBg.imageOpacity) || 0.9)) : 0.9;
+    const bgCss = typeof rawBg.css === 'string' ? sanitizeFennecThemeCss(rawBg.css, 8000) : '';
+    background = {
+      animation,
+      animationSpeed,
+      ...(gradientColors.length ? { gradientColors } : {}),
+      ...(image ? { image } : {}),
+      imageSize,
+      imagePosition: imagePosition || 'center center',
+      imageOpacity,
+      applyToChrome: rawBg.applyToChrome !== false,
+      ...(bgCss ? { css: bgCss } : {})
+    };
+  }
+
+  let icons;
+  if (data.icons && typeof data.icons === 'object' && !Array.isArray(data.icons)) {
+    const parsedIcons = {};
+    Object.entries(data.icons).forEach(([slot, rawVal]) => {
+      if (!Object.hasOwn(THEME_ICON_SLOTS, slot)) return;
+      const val = String(rawVal || '').trim();
+      if (!val || val.length > 64000) return;
+      if (val.startsWith('<svg')) {
+        const cleanSvg = sanitizeFennecSvgMarkup(val);
+        if (cleanSvg) parsedIcons[slot] = cleanSvg;
+        return;
+      }
+      const svgName = resolveFennecSvgName(val, '');
+      if (svgName) {
+        parsedIcons[slot] = svgName;
+        return;
+      }
+      if (/^(?:\/icons\/[a-z0-9-]+\.svg|https:|data:image\/)/i.test(val)) {
+        parsedIcons[slot] = val;
+      }
+    });
+    if (Object.keys(parsedIcons).length) icons = parsedIcons;
+  }
+
+  let iconAnimation;
+  if (data.iconAnimation && typeof data.iconAnimation === 'object' && !Array.isArray(data.iconAnimation)) {
+    const ia = data.iconAnimation;
+    const idle = ['none', 'pulse', 'float', 'glow-breathe', 'swing', 'spin-slow', 'neon-flicker'].includes(ia.idle) ? ia.idle : 'none';
+    const hover = ['default', 'scale-pop', 'bounce', 'spin-360', 'wobble', 'shake-fun', 'neon-burst', 'flip-y'].includes(ia.hover) ? ia.hover : 'default';
+    const loading = ['default', 'spin', 'pulse-fast', 'bounce'].includes(ia.loading) ? ia.loading : 'default';
+    const speed = Math.max(0.4, Math.min(3, Number(ia.speed) || 1));
+    const glowParsed = ia.glowColor ? parsePageColor(ia.glowColor) : null;
+    const css = typeof ia.css === 'string' ? sanitizeFennecThemeCss(ia.css, 8000) : '';
+    iconAnimation = {
+      idle,
+      hover,
+      loading,
+      speed,
+      ...(glowParsed ? { glowColor: colorHex(glowParsed) } : {}),
+      ...(css ? { css } : {})
+    };
+  }
+
+  const pageCss = typeof data.pageCss === 'string' ? sanitizeFennecThemeCss(data.pageCss, 8000) : '';
+  const uiCss = typeof data.uiCss === 'string' ? sanitizeFennecThemeCss(data.uiCss, 16000) : '';
+
   return {
     id,
+    version: data.version === 2 || background || icons || iconAnimation || uiCss || fontPreset ? 2 : 1,
     name: data.name.trim(),
     description: String(data.description || '').slice(0, 180),
+    colorScheme,
+    ...(fontPreset ? { fontPreset } : {}),
+    ...(radius !== undefined ? { radius } : {}),
+    ...(blur !== undefined ? { blur } : {}),
+    ...(surfaceAlpha !== undefined ? { surfaceAlpha } : {}),
     colors,
+    ...(background ? { background } : {}),
+    ...(icons ? { icons } : {}),
+    ...(iconAnimation ? { iconAnimation } : {}),
+    ...(uiCss ? { uiCss } : {}),
     ...(pageCss ? { pageCss } : {})
   };
 }
@@ -3525,7 +3919,8 @@ async function importFennecPackages(files) {
     const lower = file.name.toLowerCase();
     if (hasManifest && /\.(js|css)$/i.test(lower)) continue;
     try {
-      if (file.size > 256 * 1024) throw new Error('El archivo supera el límite de 256 KB.');
+      const maxBytes = lower.endsWith('.fct') || lower.endsWith('.fct.json') ? 2 * 1024 * 1024 : 256 * 1024;
+      if (file.size > maxBytes) throw new Error(`El archivo supera el límite de ${maxBytes >= 1024 * 1024 ? '2 MB' : '256 KB'}.`);
       const text = await file.text();
       if (!hasManifest && lower.endsWith('.js')) {
         const cleanName = file.name.replace(/\.js$/i, '').slice(0, 60) || 'Script WebExtension';
@@ -3553,10 +3948,12 @@ async function importFennecPackages(files) {
   renderExtensionCatalog();
   renderUserPackages();
   renderExtensionStudio?.();
+  renderThemeStudio?.();
   renderThemeGrid();
   renderToolbarExtensions();
   if ($('#fennecPackageFiles')) $('#fennecPackageFiles').value = '';
   if ($('#extStudioImportFiles')) $('#extStudioImportFiles').value = '';
+  if ($('#themeStudioImportFile')) $('#themeStudioImportFile').value = '';
   if (failures.length) toast(failures[0]);
   else if (imported === 1) toast(`Paquete «${lastImportedName}» importado y activado.`);
   else if (imported > 1) toast(`${imported} paquetes importados y activados.`);
@@ -3663,6 +4060,58 @@ function openExtensionInStudio(packageId = '') {
   }
 }
 
+let pendingThemeStudioEditId = '';
+function openThemeInStudio(themeId = '') {
+  pendingThemeStudioEditId = themeId || '';
+  $('#customizeDialog')?.close?.();
+  const existingStudioTab = state.tabs.find(tab => internalPageKey(tab.url) === 'theme');
+  const tab = existingStudioTab || (activeTab()?.url ? makeTab() : activeTab());
+  if (tab) {
+    if (tab.url !== INTERNAL_PAGE_URLS.theme) navigate(tab, INTERNAL_PAGE_URLS.theme);
+    else {
+      activate(tab.id);
+      renderThemeStudio?.();
+    }
+  }
+}
+
+function buildExportableThemeObject(theme) {
+  return {
+    format: 'fennec-theme',
+    version: theme.version || 2,
+    id: theme.id,
+    name: theme.name,
+    description: theme.description || '',
+    colorScheme: theme.colorScheme || 'auto',
+    ...(theme.fontPreset ? { fontPreset: theme.fontPreset } : {}),
+    ...(theme.radius !== undefined ? { radius: theme.radius } : {}),
+    ...(theme.blur !== undefined ? { blur: theme.blur } : {}),
+    ...(theme.surfaceAlpha !== undefined ? { surfaceAlpha: theme.surfaceAlpha } : {}),
+    colors: theme.colors || {},
+    ...(theme.background ? { background: theme.background } : {}),
+    ...(theme.icons && Object.keys(theme.icons).length ? { icons: theme.icons } : {}),
+    ...(theme.iconAnimation ? { iconAnimation: theme.iconAnimation } : {}),
+    ...(theme.uiCss ? { uiCss: theme.uiCss } : {}),
+    ...(theme.pageCss ? { pageCss: theme.pageCss } : {})
+  };
+}
+
+function exportUserTheme(themeId) {
+  const theme = state.userThemes.find(item => item.id === themeId);
+  if (!theme) return;
+  const exported = buildExportableThemeObject(theme);
+  const blob = new Blob([JSON.stringify(exported, null, 2) + '\n'], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${theme.id}.fct`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast(`Archivo ${theme.id}.fct exportado.`);
+}
+
 function editExtensionInBuilder(packageId) {
   openExtensionInStudio(packageId);
 }
@@ -3751,7 +4200,7 @@ function renderUserPackages() {
     name.className = 'user-package-title-row';
     const iconBadge = document.createElement('span');
     iconBadge.className = 'fsvg-inline-badge';
-    appendFennecIcon(iconBadge, item.packageType === 'theme' ? 'sparkles' : item.icon, item.packageType === 'theme' ? 'sparkles' : 'extension');
+    appendFennecIcon(iconBadge, item.packageType === 'theme' ? 'theme' : item.icon, item.packageType === 'theme' ? 'theme' : 'extension');
     name.append(iconBadge, document.createTextNode(item.name));
     const detail = document.createElement('small');
     const siteInfo = item.packageType === 'extension' && item.sites?.length ? ` · Sitios: ${item.sites.join(', ')}` : '';
@@ -3773,6 +4222,8 @@ function renderUserPackages() {
     };
     if (item.packageType === 'theme') {
       makeAction('apply-theme', state.theme === `fct:${item.id}` ? 'Aplicado' : 'Usar tema', state.theme === `fct:${item.id}`);
+      makeAction('edit-theme', 'Editar');
+      makeAction('export-theme', 'Exportar .fct');
     } else {
       makeAction('toggle-extension', item.enabled ? 'Activada' : 'Desactivada', item.enabled);
       if (item.enabled && item.features?.summarize && (!item.sites?.length || extensionMatchesHost(item, currentHost))) {
@@ -4250,6 +4701,7 @@ const OMNIBOX_COMMANDS = Object.freeze([
   { id: 'fendev-home', label: 'Fendev Hub (fendev://)', detail: 'fendev://home · Todas las herramientas internas', url: INTERNAL_PAGE_URLS.home, keywords: 'fendev hub home tools herramientas' },
   { id: 'calc', label: 'Calculadora Científica y Programador', detail: 'fendev://calc · Trigonometría, bases HEX/BIN y conversor', url: INTERNAL_PAGE_URLS.calc, keywords: 'calc calculadora cientifica matematicas hex bin conversor' },
   { id: 'extension-studio', label: 'Estudio de Extensiones Reales (MV3)', detail: 'fendev://extension · Crear/importar scripts JS y widgets DOM', url: INTERNAL_PAGE_URLS.extension, keywords: 'extension extensiones studio js manifest chrome firefox script' },
+  { id: 'theme-studio', label: 'Estudio de Temas Externos (.fct v2)', detail: 'fendev://theme · Crear temas con animaciones, fondo e iconos SVG propios', url: INTERNAL_PAGE_URLS.theme, keywords: 'tema temas theme fct animaciones fondo iconos studio' },
   { id: 'about', label: 'Acerca de Fennec', detail: 'fendev://about · Versión, canal e IWA', url: INTERNAL_PAGE_URLS.about, keywords: 'about acerca version iwa mountain beta' },
   { id: 'vault', label: 'Carpeta cifrada', detail: 'fendev://vault · Bóveda local protegida', url: INTERNAL_PAGE_URLS.vault, keywords: 'vault boveda cifrada privada archivos' },
   { id: 'chat', label: 'Chat de Fennec', detail: 'fendev://chat · WebRTC directo', url: INTERNAL_PAGE_URLS.chat, keywords: 'chat webrtc mensajes' },
@@ -8868,6 +9320,11 @@ $('#userPackageList').addEventListener('click', event => {
   if (action === 'apply-theme') {
     setTheme(`fct:${packageId}`);
     renderUserPackages();
+    renderThemeStudio?.();
+  } else if (action === 'edit-theme') {
+    openThemeInStudio(packageId);
+  } else if (action === 'export-theme') {
+    exportUserTheme(packageId);
   } else if (action === 'toggle-extension') {
     const extension = state.userExtensions.find(item => item.id === packageId);
     if (!extension) return;
@@ -8891,8 +9348,11 @@ $('#userPackageList').addEventListener('click', event => {
     persistUserPackages();
     if (isTheme && state.theme === `fct:${packageId}`) setTheme('firefox');
     if (isExtension) refreshActivePageExtensions();
+    renderThemeGrid();
     renderUserPackages();
     renderExtensionCatalog();
+    renderThemeStudio?.();
+    renderExtensionStudio?.();
     toast('Paquete eliminado.');
   }
 });
@@ -9305,14 +9765,18 @@ $('#extensionCatalogGrid')?.addEventListener('click', event => {
 $('#openExtensionStudioBtn')?.addEventListener('click', () => {
   openExtensionInStudio('');
 });
+$('#openThemeStudioBtn')?.addEventListener('click', () => {
+  openThemeInStudio('');
+});
 
 function renderFendevHubPage() {
   const grid = $('#fendevHubGrid');
   if (!grid) return;
   grid.replaceChildren();
   const cards = [
-    { icon: 'calc', title: 'Calculadora Científica', url: 'fendev://calc', desc: 'Expresiones científicas, trigonometría, bases HEX/DEC/BIN, conversor e historial.' },
+    { icon: 'theme', title: 'Estudio de Temas Externos', url: 'fendev://theme', desc: 'Crea temas .fct animados con fondo customizado, iconos SVG propios, animaciones y CSS total.' },
     { icon: 'extension', title: 'Estudio de Extensiones', url: 'fendev://extension', desc: 'Crea e importa extensiones reales estilo Firefox/Chrome con JS, DOM y Manifest V3.' },
+    { icon: 'calc', title: 'Calculadora Científica', url: 'fendev://calc', desc: 'Expresiones científicas, trigonometría, bases HEX/DEC/BIN, conversor e historial.' },
     { icon: 'vault', title: 'Carpeta Cifrada', url: 'fendev://vault', desc: 'Bóveda local AES-GCM de 256 bits para guardar notas secretas y archivos.' },
     { icon: 'chat', title: 'Chat de Fennec', url: 'fendev://chat', desc: 'Mensajería directa P2P mediante invitaciones WebRTC sin servidores centrales.' },
     { icon: 'audio', title: 'Reproductor de Audio', url: 'fendev://audio', desc: 'Escucha archivos .mp3, .ogg y .wav locales con Web Audio sin salir de Fennec.' },
@@ -10077,6 +10541,731 @@ function initExtensionStudio() {
   });
 }
 
+/* fendev://theme External Theme Studio */
+const THEME_STUDIO_TEMPLATES = Object.freeze({
+  'cyber-neon': {
+    name: 'Cyber Neon Wave',
+    description: 'Neón cian y magenta animado con iconos brillantes e interfaz futurista',
+    colorScheme: 'dark',
+    fontPreset: 'inter',
+    radius: 16,
+    blur: 14,
+    surfaceAlpha: 0.84,
+    colors: {
+      accent: '#00f5ff',
+      page: '#070514',
+      surface: '#110a26',
+      surface2: '#1d123d',
+      tab: '#150d30',
+      selected: '#0a061c',
+      line: '#3a226e',
+      text: '#f5f9ff',
+      muted: '#a2add6',
+      chromeBg: '#0c071e',
+      iconColor: '#bdf7ff',
+      iconAccent: '#ff00a8'
+    },
+    background: {
+      animation: 'gradient-wave',
+      animationSpeed: 8,
+      gradientColors: ['#ff00a8', '#00f5ff', '#3c096c'],
+      imageSize: 'cover',
+      imageOpacity: 0.88,
+      applyToChrome: true
+    },
+    icons: {
+      back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path class="ic-accent" d="M19 12H6"/><path class="ic-main" d="m11 6-6 6 6 6"/><circle class="ic-bg" cx="12" cy="12" r="9"/></svg>',
+      forward: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path class="ic-accent" d="M5 12h13"/><path class="ic-main" d="m13 6 6 6-6 6"/><circle class="ic-bg" cx="12" cy="12" r="9"/></svg>',
+      bookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon class="ic-accent" points="12 3 15 9.5 22 10.5 17 15.2 18.2 22 12 18.7 5.8 22 7 15.2 2 10.5 9 9.5"/></svg>',
+      extensions: 'sparkles'
+    },
+    iconAnimation: {
+      idle: 'glow-breathe',
+      hover: 'neon-burst',
+      loading: 'pulse-fast',
+      speed: 1.2,
+      glowColor: '#00f5ff',
+      css: '.tab.active { border: 1px solid #00f5ff !important; box-shadow: 0 0 14px rgba(0,245,255,.32) !important; }'
+    },
+    uiCss: '.address-wrap { border: 1px solid rgba(0,245,255,.45) !important; box-shadow: 0 0 14px rgba(255,0,168,.18); }\n.home-brand-card, .shortcut { border-color: rgba(0,245,255,.34) !important; }'
+  },
+  'aurora-flux': {
+    name: 'Aurora Cósmica SVG',
+    description: 'Aurora boreal en movimiento con flotación suave e iconos celestiales',
+    colorScheme: 'dark',
+    fontPreset: 'google-sans',
+    radius: 18,
+    blur: 16,
+    surfaceAlpha: 0.8,
+    colors: {
+      accent: '#4cf5c7',
+      page: '#07141f',
+      surface: '#0e2233',
+      surface2: '#16344a',
+      tab: '#10293d',
+      selected: '#091826',
+      line: '#28526e',
+      text: '#effcf9',
+      muted: '#9bc4cf',
+      chromeBg: '#0b1d2b',
+      iconColor: '#cef7ed',
+      iconAccent: '#7dd3fc'
+    },
+    background: {
+      animation: 'aurora-drift',
+      animationSpeed: 12,
+      gradientColors: ['#2af598', '#009efd', '#4f46e5'],
+      imageSize: 'cover',
+      imageOpacity: 0.9,
+      applyToChrome: true
+    },
+    icons: {
+      home: 'moon',
+      extensions: 'theme',
+      search: 'sparkles'
+    },
+    iconAnimation: {
+      idle: 'float',
+      hover: 'scale-pop',
+      loading: 'spin',
+      speed: 1.0,
+      glowColor: '#4cf5c7'
+    },
+    uiCss: '.home-brand-card { box-shadow: 0 16px 42px rgba(0, 210, 170, .18) !important; }'
+  },
+  'vapor-grid': {
+    name: 'Vaporwave Synth Grid',
+    description: 'Rejilla retro 80s en movimiento continuo con iconos rebotando',
+    colorScheme: 'dark',
+    fontPreset: 'roboto',
+    radius: 10,
+    blur: 8,
+    surfaceAlpha: 0.88,
+    colors: {
+      accent: '#ff70c8',
+      page: '#120721',
+      surface: '#200c38',
+      surface2: '#311452',
+      tab: '#260f42',
+      selected: '#160829',
+      line: '#6e288f',
+      text: '#fff0fb',
+      muted: '#d8a6dc',
+      chromeBg: '#1b0930',
+      iconColor: '#ffd4f3',
+      iconAccent: '#00f0ff'
+    },
+    background: {
+      animation: 'synth-grid',
+      animationSpeed: 7,
+      gradientColors: ['#ff3cac', '#00f0ff', '#2b0948'],
+      imageSize: 'cover',
+      imageOpacity: 0.94,
+      applyToChrome: true
+    },
+    icons: {
+      newTab: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect class="ic-bg" x="4" y="4" width="16" height="16" rx="4"/><path class="ic-accent" d="M12 7v10M7 12h10"/></svg>',
+      menu: 'command'
+    },
+    iconAnimation: {
+      idle: 'swing',
+      hover: 'bounce',
+      loading: 'bounce',
+      speed: 1.3,
+      glowColor: '#ff70c8'
+    },
+    uiCss: '.toolbar { border-bottom: 2px solid #ff70c8 !important; }\n.tab.active { box-shadow: inset 0 -2px 0 #00f0ff !important; }'
+  },
+  'ice-glass': {
+    name: 'Crystal Ice Glass',
+    description: 'Vidrio translúcido polar claro con desenfoque y giro elegante',
+    colorScheme: 'light',
+    fontPreset: 'inter',
+    radius: 20,
+    blur: 20,
+    surfaceAlpha: 0.72,
+    colors: {
+      accent: '#2563eb',
+      page: '#e8f3ff',
+      surface: '#f5faff',
+      surface2: '#dbeafe',
+      tab: '#e0eeff',
+      selected: '#ffffff',
+      line: '#b4d0f5',
+      text: '#10223d',
+      muted: '#4d6a91',
+      chromeBg: '#edf5ff',
+      iconColor: '#1e40af',
+      iconAccent: '#38bdf8'
+    },
+    background: {
+      animation: 'gradient-wave',
+      animationSpeed: 14,
+      gradientColors: ['#93c5fd', '#c4b5fd', '#bae6fd'],
+      imageSize: 'cover',
+      imageOpacity: 0.75,
+      applyToChrome: true
+    },
+    icons: {
+      lock: 'shield',
+      home: 'globe'
+    },
+    iconAnimation: {
+      idle: 'pulse',
+      hover: 'spin-360',
+      loading: 'spin',
+      speed: 0.9,
+      glowColor: '#38bdf8'
+    },
+    uiCss: '.primary-button { color: #ffffff !important; }'
+  }
+});
+
+let themeDraftIcons = {};
+
+function renderThemeSlotBadges() {
+  const host = $('#themeStudioSlotBadges');
+  if (!host) return;
+  host.replaceChildren();
+  const entries = Object.entries(themeDraftIcons);
+  if (!entries.length) {
+    const empty = document.createElement('small');
+    empty.textContent = 'Sin slots de icono sobrescritos todavía (usando los iconos SVG por defecto de Fennec).';
+    host.append(empty);
+    return;
+  }
+  entries.forEach(([slot, val]) => {
+    const badge = document.createElement('button');
+    badge.type = 'button';
+    badge.className = 'theme-slot-badge';
+    badge.title = 'Clic para editar este slot';
+    const previewNode = createThemeIconVisualNode(val, { imgClass: 'fsvg-img', svgClass: 'fsvg-ui fct-custom-svg' });
+    if (previewNode) {
+      previewNode.style.width = '14px';
+      previewNode.style.height = '14px';
+      badge.append(previewNode);
+    }
+    const label = document.createElement('span');
+    label.textContent = `${slot}`;
+    badge.append(label);
+    badge.addEventListener('click', () => {
+      if ($('#tsIconSlotSelect')) $('#tsIconSlotSelect').value = slot;
+      if ($('#tsSlotValue')) $('#tsSlotValue').value = val;
+    });
+    host.append(badge);
+  });
+}
+
+function buildThemePayloadFromStudio() {
+  const editingId = $('#themeStudioEditingId')?.value.trim() || '';
+  const customId = $('#themeStudioId')?.value.trim() || '';
+  const bgImg = $('#tsBgImageUrl')?.value.trim() || '';
+  const bgAnim = $('#tsBgAnim')?.value || 'none';
+  const payload = {
+    format: 'fennec-theme',
+    version: 2,
+    ...(editingId || customId ? { id: editingId || customId } : {}),
+    name: ($('#themeStudioName')?.value || '').trim() || 'Mi tema externo',
+    description: ($('#themeStudioDesc')?.value || '').trim(),
+    colorScheme: $('#themeStudioScheme')?.value || 'auto',
+    ...(($('#themeStudioFont')?.value || '') ? { fontPreset: $('#themeStudioFont').value } : {}),
+    radius: Number($('#tsRadius')?.value ?? 14),
+    blur: Number($('#tsBlur')?.value ?? 12),
+    surfaceAlpha: Number($('#tsAlpha')?.value ?? 88) / 100,
+    colors: {
+      accent: $('#tsColAccent')?.value || '#ff7139',
+      page: $('#tsColPage')?.value || '#120d1d',
+      surface: $('#tsColSurface')?.value || '#1d1530',
+      surface2: $('#tsColSurface2')?.value || '#2a1f44',
+      tab: $('#tsColTab')?.value || '#241a3a',
+      selected: $('#tsColSelected')?.value || '#150f24',
+      line: $('#tsColLine')?.value || '#48366e',
+      text: $('#tsColText')?.value || '#f7f3ff',
+      muted: $('#tsColMuted')?.value || '#b9add4',
+      chromeBg: $('#tsColChrome')?.value || '#19122b',
+      iconColor: $('#tsColIcon')?.value || '#e9e1ff',
+      iconAccent: $('#tsColIconAccent')?.value || '#00f0ff'
+    },
+    background: {
+      animation: bgAnim,
+      animationSpeed: Number($('#tsBgSpeed')?.value ?? 10),
+      gradientColors: [
+        $('#tsGrad1')?.value || '#ff0099',
+        $('#tsGrad2')?.value || '#00f0ff',
+        $('#tsGrad3')?.value || '#6b21a8'
+      ],
+      ...(bgImg ? { image: bgImg } : {}),
+      imageSize: $('#tsBgSize')?.value || 'cover',
+      imageOpacity: Number($('#tsBgOpacity')?.value ?? 85) / 100,
+      applyToChrome: Boolean($('#tsBgApplyChrome')?.checked)
+    },
+    ...(Object.keys(themeDraftIcons).length ? { icons: { ...themeDraftIcons } } : {}),
+    iconAnimation: {
+      idle: $('#tsIconIdle')?.value || 'none',
+      hover: $('#tsIconHover')?.value || 'scale-pop',
+      loading: $('#tsIconLoad')?.value || 'spin',
+      speed: Number($('#tsIconSpeed')?.value ?? 10) / 10,
+      glowColor: $('#tsColIconAccent')?.value || '#00f0ff',
+      ...(($('#tsIconCss')?.value || '').trim() ? { css: $('#tsIconCss').value } : {})
+    },
+    ...(($('#tsUiCss')?.value || '').trim() ? { uiCss: $('#tsUiCss').value } : {})
+  };
+  return payload;
+}
+
+function updateThemeStudioLivePreview() {
+  const radiusVal = $('#tsRadius')?.value ?? '14';
+  const blurVal = $('#tsBlur')?.value ?? '12';
+  const alphaVal = $('#tsAlpha')?.value ?? '88';
+  const bgSpeedVal = $('#tsBgSpeed')?.value ?? '10';
+  const bgOpacityVal = $('#tsBgOpacity')?.value ?? '85';
+  const iconSpeedVal = ((Number($('#tsIconSpeed')?.value ?? 10)) / 10).toFixed(1);
+  if ($('#tsRadiusVal')) $('#tsRadiusVal').textContent = `${radiusVal}px`;
+  if ($('#tsBlurVal')) $('#tsBlurVal').textContent = `${blurVal}px`;
+  if ($('#tsAlphaVal')) $('#tsAlphaVal').textContent = `${alphaVal}%`;
+  if ($('#tsBgSpeedVal')) $('#tsBgSpeedVal').textContent = `${bgSpeedVal}s`;
+  if ($('#tsBgOpacityVal')) $('#tsBgOpacityVal').textContent = `${bgOpacityVal}%`;
+  if ($('#tsIconSpeedVal')) $('#tsIconSpeedVal').textContent = `${iconSpeedVal}x`;
+
+  const payload = buildThemePayloadFromStudio();
+  if ($('#themeStudioJsonPreview')) {
+    const previewJson = { ...payload };
+    if (previewJson.background?.image?.length > 180) {
+      previewJson.background = {
+        ...previewJson.background,
+        image: `${previewJson.background.image.slice(0, 64)}... (${previewJson.background.image.length} chars)`
+      };
+    }
+    $('#themeStudioJsonPreview').textContent = JSON.stringify(previewJson, null, 2);
+  }
+
+  const stage = $('#themeStudioPreviewCard');
+  if (!stage) return;
+  const col = payload.colors || {};
+  stage.style.setProperty('--accent', col.accent || '#ff7139');
+  stage.style.setProperty('--page', col.page || '#120d1d');
+  stage.style.setProperty('--surface', col.surface || '#1d1530');
+  stage.style.setProperty('--surface-2', col.surface2 || '#2a1f44');
+  stage.style.setProperty('--tab', col.tab || '#241a3a');
+  stage.style.setProperty('--selected', col.selected || '#150f24');
+  stage.style.setProperty('--line', col.line || '#48366e');
+  stage.style.setProperty('--text', col.text || '#f7f3ff');
+  stage.style.setProperty('--muted', col.muted || '#b9add4');
+  stage.style.setProperty('--fct-g1', payload.background?.gradientColors?.[0] || col.accent);
+  stage.style.setProperty('--fct-g2', payload.background?.gradientColors?.[1] || col.iconAccent);
+  stage.style.setProperty('--fct-g3', payload.background?.gradientColors?.[2] || col.surface);
+  stage.style.setProperty('--fct-bg-speed', `${payload.background?.animationSpeed || 10}s`);
+  stage.style.setProperty('--fct-bg-size', payload.background?.imageSize || 'cover');
+  stage.style.setProperty(
+    '--fct-user-bg-img',
+    payload.background?.image ? `url("${payload.background.image.replace(/"/g, '%22')}")` : 'none'
+  );
+  stage.style.borderRadius = `${payload.radius ?? 14}px`;
+  stage.dataset.fctBgAnim = payload.background?.animation || 'none';
+  if (payload.fontPreset && Object.hasOwn(FONT_PRESETS, payload.fontPreset)) {
+    stage.style.fontFamily = FONT_PRESETS[payload.fontPreset].stack;
+  } else {
+    stage.style.removeProperty('font-family');
+  }
+
+  if ($('#themePreviewName')) $('#themePreviewName').textContent = payload.name || 'Tema externo';
+  if ($('#themePreviewSummary')) {
+    const iconCount = Object.keys(themeDraftIcons).length;
+    $('#themePreviewSummary').textContent =
+      `Fondo: ${payload.background?.animation || 'none'} · Iconos: ${iconCount ? `${iconCount} custom` : 'nativos'} (${payload.iconAnimation?.idle || 'none'} / hover: ${payload.iconAnimation?.hover || 'default'})`;
+  }
+
+  const iconsRow = $('#themePreviewIconsRow');
+  if (iconsRow) {
+    iconsRow.replaceChildren();
+    iconsRow.dataset.iconIdle = payload.iconAnimation?.idle || 'none';
+    iconsRow.dataset.iconHover = payload.iconAnimation?.hover || 'default';
+    iconsRow.style.setProperty('--fct-icon-speed', String(payload.iconAnimation?.speed || 1));
+    iconsRow.style.setProperty('--fct-icon-color', col.iconColor || col.text || '#fff');
+    iconsRow.style.setProperty('--fct-icon-glow', col.iconAccent || col.accent || '#00f0ff');
+    ['back', 'forward', 'reload', 'home', 'bookmark', 'extensions'].forEach(slot => {
+      const chip = document.createElement('span');
+      chip.title = slot;
+      const customVal = themeDraftIcons[slot];
+      const customNode = customVal ? createThemeIconVisualNode(customVal) : null;
+      if (customNode) {
+        chip.append(customNode);
+      } else {
+        const snap = defaultUiIconSnapshots.get(slot);
+        if (snap?.kind === 'svg') chip.append(snap.node.cloneNode(true));
+        else chip.append(createCustomSvgImg('sparkles'));
+      }
+      iconsRow.append(chip);
+    });
+  }
+}
+
+function loadThemeIntoStudioEditor(theme) {
+  const t = theme || {
+    id: '',
+    name: '',
+    description: '',
+    colorScheme: 'auto',
+    fontPreset: '',
+    radius: 14,
+    blur: 12,
+    surfaceAlpha: 0.88,
+    colors: {
+      accent: '#ff7139', page: '#120d1d', surface: '#1d1530', surface2: '#2a1f44',
+      tab: '#241a3a', selected: '#150f24', line: '#48366e', text: '#f7f3ff',
+      muted: '#b9add4', chromeBg: '#19122b', iconColor: '#e9e1ff', iconAccent: '#00f0ff'
+    },
+    background: {
+      animation: 'gradient-wave', animationSpeed: 10,
+      gradientColors: ['#ff0099', '#00f0ff', '#6b21a8'],
+      image: '', imageSize: 'cover', imageOpacity: 0.85, applyToChrome: true
+    },
+    icons: {},
+    iconAnimation: { idle: 'pulse', hover: 'scale-pop', loading: 'spin', speed: 1, glowColor: '#00f0ff', css: '' },
+    uiCss: ''
+  };
+  if ($('#themeStudioEditingId')) $('#themeStudioEditingId').value = t.id || '';
+  if ($('#themeStudioId')) $('#themeStudioId').value = t.id || '';
+  if ($('#themeStudioName')) $('#themeStudioName').value = t.name || '';
+  if ($('#themeStudioDesc')) $('#themeStudioDesc').value = t.description || '';
+  if ($('#themeStudioScheme')) $('#themeStudioScheme').value = t.colorScheme || 'auto';
+  if ($('#themeStudioFont')) $('#themeStudioFont').value = t.fontPreset || '';
+  if ($('#tsRadius')) $('#tsRadius').value = String(t.radius ?? 14);
+  if ($('#tsBlur')) $('#tsBlur').value = String(t.blur ?? 12);
+  if ($('#tsAlpha')) $('#tsAlpha').value = String(Math.round((t.surfaceAlpha ?? 0.88) * 100));
+
+  const c = t.colors || {};
+  if ($('#tsColAccent')) $('#tsColAccent').value = c.accent || '#ff7139';
+  if ($('#tsColPage')) $('#tsColPage').value = c.page || '#120d1d';
+  if ($('#tsColSurface')) $('#tsColSurface').value = c.surface || '#1d1530';
+  if ($('#tsColSurface2')) $('#tsColSurface2').value = c.surface2 || c.surface || '#2a1f44';
+  if ($('#tsColTab')) $('#tsColTab').value = c.tab || c.surface2 || '#241a3a';
+  if ($('#tsColSelected')) $('#tsColSelected').value = c.selected || c.page || '#150f24';
+  if ($('#tsColLine')) $('#tsColLine').value = c.line || '#48366e';
+  if ($('#tsColText')) $('#tsColText').value = c.text || '#f7f3ff';
+  if ($('#tsColMuted')) $('#tsColMuted').value = c.muted || '#b9add4';
+  if ($('#tsColChrome')) $('#tsColChrome').value = c.chromeBg || c.surface || '#19122b';
+  if ($('#tsColIcon')) $('#tsColIcon').value = c.iconColor || c.text || '#e9e1ff';
+  if ($('#tsColIconAccent')) $('#tsColIconAccent').value = c.iconAccent || t.iconAnimation?.glowColor || c.accent || '#00f0ff';
+
+  const bg = t.background || {};
+  if ($('#tsBgAnim')) $('#tsBgAnim').value = bg.animation || 'gradient-wave';
+  if ($('#tsBgSpeed')) $('#tsBgSpeed').value = String(bg.animationSpeed || 10);
+  if ($('#tsGrad1')) $('#tsGrad1').value = bg.gradientColors?.[0] || c.accent || '#ff0099';
+  if ($('#tsGrad2')) $('#tsGrad2').value = bg.gradientColors?.[1] || '#00f0ff';
+  if ($('#tsGrad3')) $('#tsGrad3').value = bg.gradientColors?.[2] || '#6b21a8';
+  if ($('#tsBgApplyChrome')) $('#tsBgApplyChrome').checked = bg.applyToChrome !== false;
+  if ($('#tsBgImageUrl')) $('#tsBgImageUrl').value = bg.image || '';
+  if ($('#tsBgSize')) $('#tsBgSize').value = bg.imageSize || 'cover';
+  if ($('#tsBgOpacity')) $('#tsBgOpacity').value = String(Math.round((bg.imageOpacity ?? 0.85) * 100));
+
+  themeDraftIcons = { ...(t.icons || {}) };
+  const activeSlot = $('#tsIconSlotSelect')?.value || 'back';
+  if ($('#tsSlotValue')) $('#tsSlotValue').value = themeDraftIcons[activeSlot] || '';
+  renderThemeSlotBadges();
+
+  const ia = t.iconAnimation || {};
+  if ($('#tsIconIdle')) $('#tsIconIdle').value = ia.idle || 'none';
+  if ($('#tsIconHover')) $('#tsIconHover').value = ia.hover || 'scale-pop';
+  if ($('#tsIconLoad')) $('#tsIconLoad').value = ia.loading || 'spin';
+  if ($('#tsIconSpeed')) $('#tsIconSpeed').value = String(Math.round((ia.speed || 1) * 10));
+  if ($('#tsIconCss')) $('#tsIconCss').value = ia.css || '';
+  if ($('#tsUiCss')) $('#tsUiCss').value = t.uiCss || t.pageCss || '';
+
+  if ($('#themeStudioDeleteBtn')) $('#themeStudioDeleteBtn').hidden = !t.id;
+  updateThemeStudioLivePreview();
+}
+
+function renderThemeStudio() {
+  captureDefaultUiIcons();
+  const list = $('#themeStudioList');
+  if (!list) return;
+  if (pendingThemeStudioEditId) {
+    const target = state.userThemes.find(item => item.id === pendingThemeStudioEditId);
+    pendingThemeStudioEditId = '';
+    if (target) loadThemeIntoStudioEditor(target);
+  }
+  const activeEditId = $('#themeStudioEditingId')?.value.trim();
+  if ($('#themeStudioCount')) $('#themeStudioCount').textContent = String(state.userThemes.length);
+  list.replaceChildren();
+  if (!state.userThemes.length) {
+    const empty = document.createElement('p');
+    empty.className = 'chat-empty';
+    empty.textContent = 'No hay temas externos aún. Usa una plantilla animada o crea el tuyo.';
+    list.append(empty);
+  }
+  state.userThemes.forEach(item => {
+    const card = document.createElement('div');
+    card.className = `ext-studio-item${activeEditId === item.id ? ' selected' : ''}`;
+    const head = document.createElement('div');
+    head.className = 'ext-studio-item-head';
+    const dot = document.createElement('span');
+    dot.className = 'fsvg-inline-badge';
+    dot.style.background = item.colors?.accent || 'var(--accent)';
+    appendFennecIcon(dot, 'theme', 'theme');
+    const b = document.createElement('b');
+    b.textContent = item.name;
+    head.append(dot, b);
+
+    const meta = document.createElement('small');
+    const iconCount = item.icons ? Object.keys(item.icons).length : 0;
+    meta.textContent = `.fct v${item.version || 1} · ${item.background?.animation || 'estático'} · ${iconCount} iconos`;
+
+    const actions = document.createElement('div');
+    actions.className = 'ext-studio-item-actions';
+    const isApplied = state.theme === `fct:${item.id}`;
+    const applyBtn = document.createElement('button');
+    applyBtn.type = 'button';
+    applyBtn.className = isApplied ? 'is-on' : '';
+    applyBtn.textContent = isApplied ? 'Aplicado ✓' : 'Aplicar';
+    applyBtn.addEventListener('click', () => {
+      setTheme(`fct:${item.id}`);
+      renderThemeStudio();
+      renderUserPackages();
+    });
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.textContent = 'Editar';
+    editBtn.addEventListener('click', () => {
+      loadThemeIntoStudioEditor(item);
+      renderThemeStudio();
+    });
+    const expBtn = document.createElement('button');
+    expBtn.type = 'button';
+    expBtn.textContent = '.fct';
+    expBtn.addEventListener('click', () => exportUserTheme(item.id));
+    actions.append(applyBtn, editBtn, expBtn);
+
+    card.append(head, meta, actions);
+    list.append(card);
+  });
+  updateThemeStudioLivePreview();
+}
+
+function initThemeStudio() {
+  captureDefaultUiIcons();
+  const form = $('#themeStudioForm');
+  if (!form) return;
+
+  $$('[data-theme-tab]').forEach(tabBtn => {
+    tabBtn.addEventListener('click', () => {
+      const target = tabBtn.dataset.themeTab;
+      $$('[data-theme-tab]').forEach(btn => {
+        const active = btn.dataset.themeTab === target;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+      $('#themePaneColors').hidden = target !== 'colors';
+      $('#themePaneBackground').hidden = target !== 'background';
+      $('#themePaneIcons').hidden = target !== 'icons';
+      $('#themePaneCss').hidden = target !== 'css';
+      updateThemeStudioLivePreview();
+    });
+  });
+
+  $$('#themeStudioForm input, #themeStudioForm select, #themeStudioForm textarea').forEach(el => {
+    if (el.type === 'file' || el.id === 'tsSlotValue' || el.id === 'tsIconSlotSelect' || el.id === 'tsIconPresetPick') return;
+    el.addEventListener('input', updateThemeStudioLivePreview);
+    el.addEventListener('change', updateThemeStudioLivePreview);
+  });
+
+  $$('[data-theme-template]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tpl = THEME_STUDIO_TEMPLATES[btn.dataset.themeTemplate];
+      if (!tpl) return;
+      loadThemeIntoStudioEditor({ ...tpl, id: '' });
+      toast(`Plantilla «${tpl.name}» cargada. Pulsa «Guardar y aplicar en vivo» para verla en todo Fennec.`);
+    });
+  });
+
+  $('#themeStudioNewBtn')?.addEventListener('click', () => {
+    loadThemeIntoStudioEditor(null);
+    renderThemeStudio();
+  });
+
+  $('#themeStudioImportFile')?.addEventListener('change', event => {
+    if (event.target.files?.length) importFennecPackages(event.target.files);
+  });
+
+  $('#tsBgImageFile')?.addEventListener('change', async event => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
+        const raw = await file.text();
+        if (raw.length > 260000) throw new Error('El SVG supera 260 KB.');
+        const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(raw)}`;
+        $('#tsBgImageUrl').value = dataUrl;
+      } else {
+        if (file.size > 6 * 1024 * 1024) throw new Error('Elige una imagen de hasta 6 MB.');
+        const bitmap = await createImageBitmap(file);
+        const scale = Math.min(1, 1600 / bitmap.width, 1000 / bitmap.height);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close();
+        const dataUrl = canvas.toDataURL('image/webp', 0.8);
+        if (dataUrl.length > 1400000) throw new Error('La imagen optimizada sigue siendo demasiado grande.');
+        $('#tsBgImageUrl').value = dataUrl;
+      }
+      updateThemeStudioLivePreview();
+      toast('Fondo customizado cargado en el tema.');
+    } catch (err) {
+      toast(err.message || 'No se pudo cargar ese fondo.');
+    }
+  });
+
+  $('#tsBgClearImageBtn')?.addEventListener('click', () => {
+    if ($('#tsBgImageUrl')) $('#tsBgImageUrl').value = '';
+    updateThemeStudioLivePreview();
+  });
+
+  $('#tsIconSlotSelect')?.addEventListener('change', () => {
+    const slot = $('#tsIconSlotSelect').value;
+    if ($('#tsSlotValue')) $('#tsSlotValue').value = themeDraftIcons[slot] || '';
+    if ($('#tsIconPresetPick')) $('#tsIconPresetPick').value = '';
+  });
+
+  $('#tsIconPresetPick')?.addEventListener('change', event => {
+    const picked = event.target.value;
+    if (!picked) return;
+    const slot = $('#tsIconSlotSelect')?.value || 'back';
+    if ($('#tsSlotValue')) $('#tsSlotValue').value = picked;
+    themeDraftIcons[slot] = picked;
+    renderThemeSlotBadges();
+    updateThemeStudioLivePreview();
+  });
+
+  $('#tsSlotIconFile')?.addEventListener('change', async event => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const slot = $('#tsIconSlotSelect')?.value || 'back';
+      if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
+        const cleanSvg = sanitizeFennecSvgMarkup(await file.text());
+        if (!cleanSvg) throw new Error('SVG no válido o vacío.');
+        if ($('#tsSlotValue')) $('#tsSlotValue').value = cleanSvg;
+        themeDraftIcons[slot] = cleanSvg;
+      } else {
+        const bitmap = await createImageBitmap(file);
+        const size = Math.min(96, Math.max(24, Math.max(bitmap.width, bitmap.height)));
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, size, size);
+        bitmap.close();
+        const dataUrl = canvas.toDataURL('image/png');
+        if (dataUrl.length > 64000) throw new Error('El icono es demasiado pesado.');
+        if ($('#tsSlotValue')) $('#tsSlotValue').value = dataUrl;
+        themeDraftIcons[slot] = dataUrl;
+      }
+      renderThemeSlotBadges();
+      updateThemeStudioLivePreview();
+      toast(`Icono personalizado cargado en «${slot}».`);
+    } catch (err) {
+      toast(err.message || 'No se pudo cargar ese icono.');
+    }
+  });
+
+  $('#tsSlotSaveBtn')?.addEventListener('click', () => {
+    const slot = $('#tsIconSlotSelect')?.value || 'back';
+    const raw = ($('#tsSlotValue')?.value || '').trim();
+    if (!raw) {
+      delete themeDraftIcons[slot];
+    } else if (raw.startsWith('<svg')) {
+      const clean = sanitizeFennecSvgMarkup(raw);
+      if (!clean) return toast('El código SVG no es válido.');
+      themeDraftIcons[slot] = clean;
+      $('#tsSlotValue').value = clean;
+    } else {
+      themeDraftIcons[slot] = raw;
+    }
+    renderThemeSlotBadges();
+    updateThemeStudioLivePreview();
+    toast(`Slot «${slot}» actualizado.`);
+  });
+
+  $('#tsSlotResetBtn')?.addEventListener('click', () => {
+    const slot = $('#tsIconSlotSelect')?.value || 'back';
+    delete themeDraftIcons[slot];
+    if ($('#tsSlotValue')) $('#tsSlotValue').value = '';
+    renderThemeSlotBadges();
+    updateThemeStudioLivePreview();
+    toast(`Slot «${slot}» restaurado al original.`);
+  });
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    try {
+      const slot = $('#tsIconSlotSelect')?.value;
+      const pendingSlotText = ($('#tsSlotValue')?.value || '').trim();
+      if (slot && pendingSlotText) {
+        if (pendingSlotText.startsWith('<svg')) {
+          const clean = sanitizeFennecSvgMarkup(pendingSlotText);
+          if (clean) themeDraftIcons[slot] = clean;
+        } else {
+          themeDraftIcons[slot] = pendingSlotText;
+        }
+      }
+      const theme = parseFennecThemePackage(buildThemePayloadFromStudio());
+      if (state.userExtensions.some(item => item.id === theme.id)) {
+        throw new Error('Ese ID ya pertenece a una extensión .fcx.');
+      }
+      state.userThemes = [...state.userThemes.filter(item => item.id !== theme.id), theme];
+      persistUserPackages();
+      setTheme(`fct:${theme.id}`);
+      loadThemeIntoStudioEditor(theme);
+      renderThemeStudio();
+      renderUserPackages();
+      toast(`Tema «${theme.name}» aplicado en vivo y guardado.`);
+    } catch (err) {
+      toast(err.message || 'Revisa los datos del tema.');
+    }
+  });
+
+  $('#themeStudioExportBtn')?.addEventListener('click', () => {
+    try {
+      const theme = parseFennecThemePackage(buildThemePayloadFromStudio());
+      const exported = buildExportableThemeObject(theme);
+      const blob = new Blob([JSON.stringify(exported, null, 2) + '\n'], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${theme.id}.fct`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast(`Paquete ${theme.id}.fct exportado.`);
+    } catch (err) {
+      toast(err.message || 'Completa el nombre y colores antes de exportar.');
+    }
+  });
+
+  $('#themeStudioResetDefaultBtn')?.addEventListener('click', () => {
+    setTheme('firefox');
+    renderThemeStudio();
+    renderUserPackages();
+    toast('Tema predeterminado Firefox restaurado.');
+  });
+
+  $('#themeStudioDeleteBtn')?.addEventListener('click', () => {
+    const id = $('#themeStudioEditingId')?.value.trim();
+    if (!id) return;
+    state.userThemes = state.userThemes.filter(item => item.id !== id);
+    persistUserPackages();
+    if (state.theme === `fct:${id}`) setTheme('firefox');
+    loadThemeIntoStudioEditor(null);
+    renderThemeStudio();
+    renderThemeGrid();
+    renderUserPackages();
+    toast('Tema externo eliminado.');
+  });
+}
+
 function setUpdateChannel(channelId) {
   const valid = ['mountain', 'beta'].includes(channelId) ? channelId : BUILD_UPDATE_CHANNEL;
   state.settings.updateChannel = valid;
@@ -10111,6 +11300,7 @@ try {
 initVaultUI();
 initCalcPage();
 initExtensionStudio();
+initThemeStudio();
 initFirstRunSetup();
 restoreSession();
 seedDefaultPackages();

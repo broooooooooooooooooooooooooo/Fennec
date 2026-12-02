@@ -220,3 +220,10 @@ Versión 1.1.85 (Code Name: Mountain):
   - Ahora puedes cambiar la fuente de toda la interfaz (pestañas, barra de direcciones, inicio, widgets, diálogos y herramientas `fendev://`) entre **Google Sans (predeterminado)**, **Inter**, **Roboto** y **Arial** desde **Extensiones y temas** y **Configuración**.
   - Incluye fuentes variables `.woff2` integradas localmente para **Inter** y **Roboto** junto a **Google Sans** en `/fonts/` y `/local-fonts.css`, 100% compatibles sin conexión y con el CSP de IWA (`font-src 'self'`).
 
+Versión 1.1.86 (Code Name: Mountain):
+- **Estudio de Temas Externos (`fendev://theme`) y formato `.fct` v2**:
+  - Nueva herramienta visual e interactiva **`fendev://theme`** para diseñar, previsualizar en vivo, importar y exportar temas externos `.fct` con **personalización total de la interfaz** (paleta extendida, radios de bordes, desenfoque cristalino, opacidad de paneles, tipografía opcional y CSS libre `uiCss`).
+  - **Fondo animado y customizado**: elige entre animaciones integradas (`gradient-wave`, `aurora-drift`, `synth-grid`, `starfield`, `neon-pulse`) o sube tu propia imagen/SVG (`PNG/JPG/WebP/GIF/SVG`) o URL `https:`/`data:image/`.
+  - **Iconos customizados y animaciones para iconos**: reemplaza cada slot de icono de la barra y buscador (`back`, `forward`, `reload`, `home`, `newTab`, `tabGroups`, `bookmark`, `extensions`, `menu`, `lock`, `search`, `homeHero`) mediante `<svg>` sanitizado (100% compatible con Trusted Types), biblioteca `/icons/*.svg` o imagen, con animaciones independientes de reposo (`pulse`, `float`, `glow-breathe`, `swing`, `spin-slow`, `neon-flicker`), *hover* (`scale-pop`, `bounce`, `spin-360`, `wobble`, `shake-fun`, `neon-burst`, `flip-y`), carga y `@keyframes` CSS propios.
+  - Respeta las restricciones del CSP de Chrome IWA: el icono de instalación de la app ChromeOS en el lanzador se mantiene fijo por seguridad del Web Bundle firmado.
+

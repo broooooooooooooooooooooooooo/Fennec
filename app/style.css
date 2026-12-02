@@ -1128,5 +1128,128 @@ body[data-tabs-position=bottom] .omnibox-dropdown{top:auto;bottom:calc(100% + 8p
 .ext-console-head{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;color:var(--muted)}
 .ext-studio-console{margin:0;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10.5px;line-height:1.45;color:#9ef7c8;max-height:140px;overflow:auto;white-space:pre-wrap}
 
+/* External .fct v2 Theme Engine: Animated backgrounds, full UI styling, custom icons & icon animations */
+body[data-fct-custom=true] .panel-dialog,
+body[data-fct-custom=true] .browser-menu,
+body[data-fct-custom=true] .omnibox-dropdown,
+body[data-fct-custom=true] .shortcut,
+body[data-fct-custom=true] .home-brand-card,
+body[data-fct-custom=true] .home-widgets-section,
+body[data-fct-custom=true] .shortcuts-section,
+body[data-fct-custom=true] .search-box{border-radius:var(--fct-radius,14px);backdrop-filter:blur(var(--fct-blur,0px))}
+body[data-fct-custom=true] .tab{border-radius:min(14px,var(--fct-radius,10px))}
+body[data-fct-custom=true] .address-wrap{border-radius:calc(var(--fct-radius,14px) + 6px)}
+body[data-fct-custom=true] .start-page{position:relative;isolation:isolate}
+body[data-fct-custom=true] .start-page::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var(--fct-bg-opacity,.9);background-color:var(--page);background-image:var(--fct-bg-layer,none);background-size:var(--fct-bg-size,cover);background-position:var(--fct-bg-position,center);background-repeat:no-repeat;will-change:background-position,transform,opacity}
+body[data-fct-custom=true][data-fct-chrome-fx=true] .chrome{position:relative;overflow:hidden}
+body[data-fct-custom=true][data-fct-chrome-fx=true] .chrome::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.34;background:linear-gradient(120deg,var(--fct-g1,var(--accent)),var(--fct-g2,var(--accent-soft)),var(--fct-g3,var(--surface)));background-size:240% 240%;animation:fct-gradient-wave var(--fct-bg-speed,10s) ease-in-out infinite alternate}
+body[data-fct-custom=true][data-fct-chrome-fx=true] .chrome>*{position:relative;z-index:1}
 
+body[data-fct-bg-anim=gradient-wave] .start-page::before,
+.theme-preview-stage[data-fct-bg-anim=gradient-wave]{background-image:var(--fct-user-bg-img,none),linear-gradient(130deg,var(--fct-g1,#ff0099),var(--fct-g2,#00f0ff),var(--fct-g3,#6b21a8),var(--fct-g1,#ff0099));background-size:var(--fct-bg-size,cover),280% 280%;animation:fct-gradient-wave var(--fct-bg-speed,10s) ease-in-out infinite alternate}
+body[data-fct-bg-anim=aurora-drift] .start-page::before,
+.theme-preview-stage[data-fct-bg-anim=aurora-drift]{background-image:var(--fct-user-bg-img,none),radial-gradient(ellipse 72% 48% at 22% 18%,var(--fct-g1,#00f0ff) 0%,transparent 65%),radial-gradient(ellipse 68% 52% at 80% 78%,var(--fct-g2,#ff4fd8) 0%,transparent 65%),radial-gradient(ellipse 80% 55% at 50% 50%,var(--fct-g3,#3b1d70) 0%,transparent 75%);background-size:var(--fct-bg-size,cover),145% 145%,150% 150%,130% 130%;animation:fct-aurora-drift var(--fct-bg-speed,12s) ease-in-out infinite alternate}
+body[data-fct-bg-anim=synth-grid] .start-page::before,
+.theme-preview-stage[data-fct-bg-anim=synth-grid]{background-image:var(--fct-user-bg-img,none),linear-gradient(color-mix(in srgb,var(--fct-g2,#00f0ff),transparent 74%) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--fct-g1,#ff0099),transparent 76%) 1px,transparent 1px),radial-gradient(ellipse 70% 50% at 50% 8%,color-mix(in srgb,var(--fct-g1,#ff0099),transparent 42%) 0%,transparent 66%),linear-gradient(180deg,var(--page,#090514) 0%,var(--fct-g3,#1e0b3b) 100%);background-size:var(--fct-bg-size,cover),44px 44px,44px 44px,100% 100%,100% 100%;animation:fct-synth-grid var(--fct-bg-speed,8s) linear infinite}
+body[data-fct-bg-anim=starfield] .start-page::before,
+.theme-preview-stage[data-fct-bg-anim=starfield]{background-image:var(--fct-user-bg-img,none),radial-gradient(2px 2px at 42px 64px,#fff 100%,transparent 0),radial-gradient(1.8px 1.8px at 164px 128px,var(--fct-g2,#00f0ff) 100%,transparent 0),radial-gradient(2.2px 2.2px at 268px 46px,var(--fct-g1,#ff9be4) 100%,transparent 0),radial-gradient(1.5px 1.5px at 98px 210px,#fff 100%,transparent 0),radial-gradient(ellipse 70% 45% at 50% 0%,color-mix(in srgb,var(--fct-g3,#4c1d95),transparent 45%) 0%,transparent 70%);background-size:var(--fct-bg-size,cover),320px 260px,280px 220px,360px 280px,240px 240px,100% 100%;animation:fct-starfield var(--fct-bg-speed,14s) linear infinite}
+body[data-fct-bg-anim=neon-pulse] .start-page::before,
+.theme-preview-stage[data-fct-bg-anim=neon-pulse]{background-image:var(--fct-user-bg-img,none),radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--fct-g1,#ff0099),transparent 38%) 0%,transparent 52%),radial-gradient(circle at 75% 75%,color-mix(in srgb,var(--fct-g2,#00f0ff),transparent 40%) 0%,transparent 54%),linear-gradient(160deg,var(--page,#10081c) 0%,var(--fct-g3,#220f3d) 100%);animation:fct-neon-pulse var(--fct-bg-speed,6s) ease-in-out infinite alternate}
+body[data-fct-bg-anim=none] .start-page::before,
+.theme-preview-stage[data-fct-bg-anim=none]{background-image:var(--fct-user-bg-img,none)}
 
+@keyframes fct-gradient-wave{0%{background-position:center,0% 50%}50%{background-position:center,100% 50%}100%{background-position:center,0% 50%}}
+@keyframes fct-aurora-drift{0%{background-position:center,0% 10%,100% 90%,50% 50%}100%{background-position:center,85% 35%,15% 65%,55% 40%}}
+@keyframes fct-synth-grid{from{background-position:center,0 0,0 0,center,center}to{background-position:center,0 44px,44px 0,center,center}}
+@keyframes fct-starfield{from{background-position:center,0 0,0 0,0 0,0 0,center}to{background-position:center,320px -260px,-280px -220px,360px -280px,-240px -240px,center}}
+@keyframes fct-neon-pulse{0%{filter:saturate(1) brightness(.94)}100%{filter:saturate(1.28) brightness(1.1)}}
+
+/* Custom UI Icon Styling & Animations for .fct Themes */
+.fct-custom-svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.fct-custom-icon-img{width:20px;height:20px;display:block;object-fit:contain;flex:none;pointer-events:none;transition:transform .24s cubic-bezier(.2,.8,.25,1),filter .24s ease}
+.home-brand-logo.fct-custom-svg,.home-brand-logo.fct-custom-icon-img{width:54px;height:54px}
+body[data-fct-custom=true] .toolbar svg,
+body[data-fct-custom=true] .icon-button svg,
+body[data-fct-custom=true] .browser-menu button svg,
+body[data-fct-custom=true] .site-lock svg,
+body[data-fct-custom=true] .search-box>span svg,
+body[data-fct-custom=true] .fct-custom-icon-img,
+.theme-preview-icons-row svg,
+.theme-preview-icons-row img{color:var(--fct-icon-color,currentColor);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--fct-icon-glow,transparent),transparent 35%));transition:transform .26s cubic-bezier(.2,.8,.25,1),filter .24s ease,color .2s ease}
+
+/* Icon Idle Animations */
+body[data-fct-icon-idle=pulse] .fsvg-ui,body[data-fct-icon-idle=pulse] .fct-custom-icon-img,.theme-preview-icons-row[data-icon-idle=pulse] svg,.theme-preview-icons-row[data-icon-idle=pulse] img{animation:fct-ic-pulse calc(2.4s / var(--fct-icon-speed,1)) ease-in-out infinite}
+body[data-fct-icon-idle=float] .fsvg-ui,body[data-fct-icon-idle=float] .fct-custom-icon-img,.theme-preview-icons-row[data-icon-idle=float] svg,.theme-preview-icons-row[data-icon-idle=float] img{animation:fct-ic-float calc(2.6s / var(--fct-icon-speed,1)) ease-in-out infinite}
+body[data-fct-icon-idle=glow-breathe] .fsvg-ui,body[data-fct-icon-idle=glow-breathe] .fct-custom-icon-img,.theme-preview-icons-row[data-icon-idle=glow-breathe] svg,.theme-preview-icons-row[data-icon-idle=glow-breathe] img{animation:fct-ic-glow calc(2.6s / var(--fct-icon-speed,1)) ease-in-out infinite}
+body[data-fct-icon-idle=swing] .fsvg-ui,body[data-fct-icon-idle=swing] .fct-custom-icon-img,.theme-preview-icons-row[data-icon-idle=swing] svg,.theme-preview-icons-row[data-icon-idle=swing] img{animation:fct-ic-swing calc(2.8s / var(--fct-icon-speed,1)) ease-in-out infinite}
+body[data-fct-icon-idle=spin-slow] .fsvg-ui,body[data-fct-icon-idle=spin-slow] .fct-custom-icon-img,.theme-preview-icons-row[data-icon-idle=spin-slow] svg,.theme-preview-icons-row[data-icon-idle=spin-slow] img{animation:icon-reload-continuous calc(7s / var(--fct-icon-speed,1)) linear infinite}
+body[data-fct-icon-idle=neon-flicker] .fsvg-ui,body[data-fct-icon-idle=neon-flicker] .fct-custom-icon-img,.theme-preview-icons-row[data-icon-idle=neon-flicker] svg,.theme-preview-icons-row[data-icon-idle=neon-flicker] img{animation:fct-ic-flicker calc(3.4s / var(--fct-icon-speed,1)) linear infinite}
+
+/* Icon Hover Animations */
+body[data-fct-icon-hover=scale-pop] button:hover svg,body[data-fct-icon-hover=scale-pop] button:hover .fct-custom-icon-img,body[data-fct-icon-hover=scale-pop] .search-box:hover>span svg,.theme-preview-icons-row[data-icon-hover=scale-pop] span:hover svg,.theme-preview-icons-row[data-icon-hover=scale-pop] span:hover img{transform:scale(1.22) translateY(-2px)!important}
+body[data-fct-icon-hover=spin-360] button:hover svg,body[data-fct-icon-hover=spin-360] button:hover .fct-custom-icon-img,.theme-preview-icons-row[data-icon-hover=spin-360] span:hover svg,.theme-preview-icons-row[data-icon-hover=spin-360] span:hover img{transform:rotate(360deg) scale(1.12)!important;transition-duration:calc(.55s / var(--fct-icon-speed,1))!important}
+body[data-fct-icon-hover=bounce] button:hover svg,body[data-fct-icon-hover=bounce] button:hover .fct-custom-icon-img,.theme-preview-icons-row[data-icon-hover=bounce] span:hover svg,.theme-preview-icons-row[data-icon-hover=bounce] span:hover img{animation:fct-ic-bounce calc(.58s / var(--fct-icon-speed,1)) ease both!important}
+body[data-fct-icon-hover=wobble] button:hover svg,body[data-fct-icon-hover=wobble] button:hover .fct-custom-icon-img,.theme-preview-icons-row[data-icon-hover=wobble] span:hover svg,.theme-preview-icons-row[data-icon-hover=wobble] span:hover img{animation:fct-ic-wobble calc(.6s / var(--fct-icon-speed,1)) ease both!important}
+body[data-fct-icon-hover=shake-fun] button:hover svg,body[data-fct-icon-hover=shake-fun] button:hover .fct-custom-icon-img,.theme-preview-icons-row[data-icon-hover=shake-fun] span:hover svg,.theme-preview-icons-row[data-icon-hover=shake-fun] span:hover img{animation:fct-ic-shake calc(.45s / var(--fct-icon-speed,1)) ease both!important}
+body[data-fct-icon-hover=neon-burst] button:hover svg,body[data-fct-icon-hover=neon-burst] button:hover .fct-custom-icon-img,.theme-preview-icons-row[data-icon-hover=neon-burst] span:hover svg,.theme-preview-icons-row[data-icon-hover=neon-burst] span:hover img{transform:scale(1.18)!important;color:var(--fct-icon-glow,var(--accent))!important;filter:drop-shadow(0 0 12px var(--fct-icon-glow,var(--accent))) drop-shadow(0 0 22px var(--accent))!important}
+body[data-fct-icon-hover=flip-y] button:hover svg,body[data-fct-icon-hover=flip-y] button:hover .fct-custom-icon-img,.theme-preview-icons-row[data-icon-hover=flip-y] span:hover svg,.theme-preview-icons-row[data-icon-hover=flip-y] span:hover img{transform:rotateY(180deg) scale(1.12)!important}
+
+/* Icon Loading Animations */
+body[data-loading=true][data-fct-icon-load=pulse-fast] #reload svg,body[data-loading=true][data-fct-icon-load=pulse-fast] #reload .fct-custom-icon-img{animation:fct-ic-pulse calc(.6s / var(--fct-icon-speed,1)) ease-in-out infinite!important}
+body[data-loading=true][data-fct-icon-load=bounce] #reload svg,body[data-loading=true][data-fct-icon-load=bounce] #reload .fct-custom-icon-img{animation:fct-ic-bounce calc(.65s / var(--fct-icon-speed,1)) ease-in-out infinite!important}
+
+@keyframes fct-ic-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+@keyframes fct-ic-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes fct-ic-glow{0%,100%{filter:drop-shadow(0 0 3px var(--fct-icon-glow,var(--accent)))}50%{filter:drop-shadow(0 0 13px var(--fct-icon-glow,var(--accent)))}}
+@keyframes fct-ic-swing{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+@keyframes fct-ic-flicker{0%,19%,21%,23%,25%,54%,56%,100%{opacity:1}20%,24%,55%{opacity:.45}}
+@keyframes fct-ic-bounce{0%,100%{transform:translateY(0) scale(1)}35%{transform:translateY(-5px) scale(1.14)}65%{transform:translateY(1px) scale(.96)}}
+@keyframes fct-ic-wobble{0%{transform:rotate(0)}25%{transform:rotate(-14deg) scale(1.12)}50%{transform:rotate(12deg) scale(1.14)}75%{transform:rotate(-7deg)}100%{transform:rotate(0) scale(1.08)}}
+@keyframes fct-ic-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-2px)}}
+
+body[data-reduce-motion=true] .start-page::before,
+body[data-reduce-motion=true] .chrome::after,
+body[data-reduce-motion=true] .fct-custom-svg *,
+body[data-reduce-motion=true] .fct-custom-icon-img{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){
+  body[data-fct-custom=true] .start-page::before,
+  body[data-fct-custom=true] .chrome::after,
+  .fct-custom-svg *,
+  .fct-custom-icon-img{animation:none!important;transition:none!important}
+}
+
+/* fendev://theme External Theme Studio */
+.theme-studio-document{max-width:1200px!important}
+.theme-studio-launcher{margin:12px 0 6px}
+.theme-csp-banner{display:flex;align-items:center;gap:12px;padding:11px 14px;border:1px solid color-mix(in srgb,var(--accent),transparent 58%);border-radius:12px;background:color-mix(in srgb,var(--accent-soft),var(--selected) 60%);margin-bottom:12px;font-size:11px;line-height:1.45;color:var(--text)}
+.theme-csp-banner .fsvg-img{width:28px;height:28px;flex:none}
+.theme-studio-layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.theme-studio-layout{grid-template-columns:1fr}}
+.theme-preview-stage{border:1px solid var(--line);border-radius:16px;overflow:hidden;background-color:var(--page);background-size:cover;background-position:center;box-shadow:0 12px 32px rgba(0,0,0,.28);display:grid}
+.theme-preview-chrome{background:var(--surface);border-bottom:1px solid var(--line);padding:8px 10px;display:grid;gap:7px}
+.theme-preview-tabs{display:flex;gap:6px}
+.theme-preview-tab{padding:5px 10px;border-radius:8px;font-size:10.5px;color:var(--muted);background:var(--tab)}
+.theme-preview-tab.active{background:var(--selected);color:var(--text);font-weight:650;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent),transparent 55%)}
+.theme-preview-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.theme-preview-icons-row{display:flex;align-items:center;gap:6px}
+.theme-preview-icons-row span{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--surface-2),transparent 25%);border:1px solid color-mix(in srgb,var(--line),transparent 30%);cursor:pointer}
+.theme-preview-omnibox{flex:1;min-width:160px;padding:6px 12px;border-radius:999px;background:var(--selected);border:1px solid var(--line);color:var(--muted);font-size:11px}
+.theme-preview-body{padding:18px 16px;display:grid;gap:4px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.18))}
+.theme-preview-pill{width:fit-content;font-size:9px;font-weight:800;letter-spacing:1.2px;padding:3px 8px;border-radius:999px;background:var(--accent);color:#1d0d22}
+.theme-preview-body b{font-size:15px}
+.theme-preview-body small{font-size:11px;color:var(--muted)}
+.theme-editor-pane{display:grid;gap:12px}
+.theme-editor-pane[hidden]{display:none!important}
+.theme-color-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.theme-color-field{display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px!important;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:10.5px!important}
+.theme-color-field input[type=color]{width:34px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:transparent;cursor:pointer}
+.theme-sliders-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.theme-sliders-grid input[type=range],.theme-editor-pane input[type=range]{width:100%;accent-color:var(--accent);padding:0;border:0;background:transparent}
+.theme-toggle-check{display:flex!important;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:11px!important;color:var(--text)!important}
+.theme-toggle-check input{width:16px;height:16px;flex:none;accent-color:var(--accent)}
+.theme-bg-upload-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.theme-slot-editor{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:grid;gap:10px}
+.theme-small-code{min-height:92px!important;font-size:11px!important}
+.theme-slot-badges{display:flex;gap:6px;flex-wrap:wrap}
+.theme-slot-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent),transparent 52%);color:var(--text);font-size:10px;cursor:pointer}
+.theme-slot-badge:hover{border-color:var(--accent)}
