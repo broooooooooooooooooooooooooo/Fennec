@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.82';
+const APP_VERSION = '1.1.83';
 const APP_CODENAME = 'Mountain';
 const BUILD_UPDATE_CHANNEL = 'mountain';
 const FENDEV_VERSION = '1.3.0';
@@ -859,15 +859,77 @@ function openInChrome(url) {
   toast('Abriendo la página en Chrome.');
 }
 
-function siteIconUrl(url, attempt = 0) {
+const INTERNAL_PAGE_ICON_MAP = Object.freeze({
+  home: 'fox',
+  hub: 'fox',
+  calc: 'calc',
+  calculator: 'calc',
+  calculadora: 'calc',
+  extension: 'extension',
+  extensions: 'extension',
+  extensiones: 'extension',
+  vault: 'vault',
+  chat: 'chat',
+  audio: 'audio',
+  viewer: 'viewer',
+  readme: 'readme',
+  about: 'about',
+  'easter-egg': 'fox'
+});
+
+function getTabFallbackLetter(url) {
+  if (!url) return '';
+  try {
+    const host = new URL(url).hostname.replace(/^www\./i, '');
+    return host ? host.slice(0, 1).toUpperCase() : '';
+  } catch {
+    return String(url).slice(0, 1).toUpperCase();
+  }
+}
+
+function getFaviconCandidates(url) {
+  const candidates = [];
+  const push = candidate => {
+    const clean = String(candidate || '').trim();
+    if (!clean || candidates.includes(clean)) return;
+    if (/^(?:https:|data:image\/)/i.test(clean)) candidates.push(clean);
+  };
   try {
     const parsed = new URL(url);
-    const cached = state.siteMetadata[parsed.origin]?.icon;
-    if (attempt === 0 && cached) return cached;
-    if (attempt === 0) return new URL('/favicon.ico', parsed.origin).href;
-    if (attempt === 1) return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(parsed.hostname)}&sz=64`;
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return candidates;
+    const meta = state.siteMetadata?.[parsed.origin] || state.siteMetadata?.[parsed.hostname];
+    if (meta?.iconData) push(meta.iconData);
+    if (meta?.icon) {
+      const upgraded = meta.icon.startsWith('http://') ? meta.icon.replace(/^http:\/\//i, 'https://') : meta.icon;
+      push(upgraded);
+    }
+    const host = parsed.hostname;
+    if (host && host !== 'localhost' && !/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) {
+      push(`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`);
+      push(`https://icons.duckduckgo.com/ip3/${encodeURIComponent(host)}.ico`);
+    }
+    const directOrigin = parsed.protocol === 'https:' ? parsed.origin : `https://${parsed.host}`;
+    push(`${directOrigin}/favicon.ico`);
   } catch {}
-  return '';
+  return candidates;
+}
+
+function siteIconUrl(url, attempt = 0) {
+  const candidates = getFaviconCandidates(url);
+  return candidates[attempt] || '';
+}
+
+function getFaviconRenderKey(url) {
+  if (!url) return 'empty';
+  const internalKey = internalPageKey(url);
+  if (internalKey) return `internal:${internalKey}`;
+  try {
+    const parsed = new URL(url);
+    const meta = state.siteMetadata?.[parsed.origin];
+    return `${parsed.origin}|${meta?.iconData ? 'data:' + meta.iconData.length : ''}|${meta?.icon || ''}`;
+  } catch {
+    return String(url);
+  }
 }
 
 function localBrandMark(url) {
@@ -879,36 +941,66 @@ function localBrandMark(url) {
 }
 
 function attachFavicon(container, url, fallbackClass, letter) {
+  container.replaceChildren();
+  container.dataset.faviconKey = getFaviconRenderKey(url);
+  const internalKey = internalPageKey(url);
+  if (internalKey) {
+    const iconName = INTERNAL_PAGE_ICON_MAP[internalKey] || 'fox';
+    const img = createCustomSvgImg(iconName, fallbackClass + ' fsvg-img');
+    container.append(img);
+    return;
+  }
+  if (!url) {
+    if (fallbackClass.includes('tab-favicon')) {
+      const img = document.createElement('img');
+      img.src = '/icon.svg';
+      img.alt = '';
+      img.className = fallbackClass + ' site-favicon';
+      img.setAttribute('aria-hidden', 'true');
+      container.append(img);
+    }
+    return;
+  }
+
   const brand = localBrandMark(url);
   const fallback = document.createElement('span');
   fallback.className = fallbackClass + (brand ? ' brand-mark' : '');
-  fallback.textContent = brand?.[0] || letter;
+  fallback.textContent = brand?.[0] || letter || getTabFallbackLetter(url);
   if (brand) {
     fallback.style.setProperty('--brand-bg', brand[1]);
     fallback.style.setProperty('--brand-fg', brand[2]);
   }
   fallback.setAttribute('aria-hidden', 'true');
   container.append(fallback);
-  if (!url || !/^https?:/i.test(url)) {
-    return;
-  }
+
+  const candidates = getFaviconCandidates(url);
+  if (!candidates.length) return;
+
+  let attemptIdx = 0;
   const image = document.createElement('img');
   image.className = fallbackClass + ' site-favicon';
   image.alt = '';
+  image.hidden = true;
+  image.decoding = 'async';
   image.referrerPolicy = 'no-referrer';
-  image.src = siteIconUrl(url, 0);
-  image.addEventListener('load', () => {
-    if (image.naturalWidth > 0) fallback.hidden = true;
-  });
-  image.addEventListener('error', () => {
-    const next = image.dataset.attempt === '1' ? '' : siteIconUrl(url, 1);
-    if (next) {
-      image.dataset.attempt = '1';
-      image.src = next;
+  const tryNext = () => {
+    attemptIdx += 1;
+    if (attemptIdx < candidates.length) {
+      image.src = candidates[attemptIdx];
     } else {
       image.remove();
     }
+  };
+  image.addEventListener('load', () => {
+    if (image.naturalWidth > 0 && image.naturalHeight > 0) {
+      fallback.hidden = true;
+      image.hidden = false;
+    } else {
+      tryNext();
+    }
   });
+  image.addEventListener('error', tryNext);
+  image.src = candidates[0];
   container.append(image);
 }
 
@@ -1058,10 +1150,42 @@ function updatePageMetadata(tab) {
     }
     const docScheme = (getComputedStyle(document.documentElement).colorScheme || getComputedStyle(document.body || document.documentElement).colorScheme || '').toLowerCase();
     const prefersDark = docScheme.includes('dark') && !docScheme.includes('light');
+    const pickBestIcon = () => {
+      const links = [...document.querySelectorAll('link[rel*="icon" i]')];
+      let bestHref = '';
+      let bestScore = -1;
+      for (const link of links) {
+        const href = (link.href || link.getAttribute('href') || '').trim();
+        if (!href) continue;
+        const rel = (link.rel || '').toLowerCase();
+        const type = (link.type || '').toLowerCase();
+        const sizes = (link.getAttribute('sizes') || '').toLowerCase();
+        let score = 10;
+        if (rel.includes('mask-icon')) score -= 6;
+        if (rel.includes('apple-touch-icon')) score += 2;
+        if (rel.includes('icon')) score += 4;
+        if (type.includes('svg') || href.toLowerCase().includes('.svg')) score += 8;
+        if (type.includes('png') || href.toLowerCase().includes('.png')) score += 5;
+        const sizeMatch = sizes.match(/(\d+)\s*x\s*(\d+)/);
+        if (sizeMatch) {
+          const px = parseInt(sizeMatch[1], 10);
+          if (px >= 32 && px <= 192) score += 6;
+          else if (px > 192) score += 3;
+        }
+        if (score > bestScore) {
+          bestScore = score;
+          bestHref = href;
+        }
+      }
+      if (bestHref) {
+        try { return new URL(bestHref, location.href).href; } catch { return bestHref; }
+      }
+      try { return new URL('/favicon.ico', location.href).href; } catch { return ''; }
+    };
     return JSON.stringify({
       url: location.href,
       title: (document.title || document.querySelector('meta[name="application-name"]')?.content || document.querySelector('meta[property="og:site_name"]')?.content || '').trim(),
-      icon: document.querySelector('link[rel~="icon" i],link[rel~="shortcut icon" i]')?.href || new URL('/favicon.ico', location.href).href,
+      icon: pickBestIcon(),
       background: effectiveBackground(document.body),
       rootBackground: effectiveBackground(document.documentElement),
       topBarColor,
@@ -1100,20 +1224,26 @@ function updatePageMetadata(tab) {
     const title = state.settings.rememberSiteNames ? String(metadata.title || '').trim().slice(0, 100) : '';
     const icon = String(metadata.icon || '').trim();
     let changed = false;
+    let originForFavicon = '';
+    let shouldInlineFavicon = false;
     try {
       const origin = new URL(activeUrl).origin;
+      originForFavicon = origin;
       const previous = state.siteMetadata[origin] || {};
+      const inlineReady = icon.startsWith('data:image/') && icon.length <= 24000 ? icon : '';
       const next = {
         ...previous,
         ...(title ? { title } : {}),
         ...(icon ? { icon } : {}),
+        ...(inlineReady ? { iconData: inlineReady, iconDataSrc: icon } : {}),
         pageColors: tab.pageColors
       };
-      if (next.title !== previous.title || next.icon !== previous.icon || JSON.stringify(next.pageColors) !== JSON.stringify(previous.pageColors)) {
+      shouldInlineFavicon = Boolean(icon && !inlineReady && previous.iconDataSrc !== icon);
+      if (next.title !== previous.title || next.icon !== previous.icon || next.iconData !== previous.iconData || JSON.stringify(next.pageColors) !== JSON.stringify(previous.pageColors)) {
         state.siteMetadata[origin] = next;
-        const entries = Object.entries(state.siteMetadata).slice(-150);
+        const entries = Object.entries(state.siteMetadata).slice(-120);
         state.siteMetadata = Object.fromEntries(entries);
-        localStorage.setItem('siteMetadata', JSON.stringify(state.siteMetadata));
+        try { localStorage.setItem('siteMetadata', JSON.stringify(state.siteMetadata)); } catch {}
         changed = true;
       }
     } catch {}
@@ -1134,7 +1264,79 @@ function updatePageMetadata(tab) {
       if (historyItem && $('#historyDialog').open) renderHistory();
     }
     if (changed) updateTabInStrip(tab);
+    if (shouldInlineFavicon && originForFavicon) {
+      extractFaviconDataUrl(tab, originForFavicon, icon);
+    }
   }).finally(() => { tab.metadataRequestPending = false; });
+}
+
+const pendingFaviconInlines = new Set();
+
+function extractFaviconDataUrl(tab, origin, iconUrl) {
+  const key = `${origin}|${iconUrl}`;
+  if (!tab?.frame || !origin || !iconUrl || pendingFaviconInlines.has(key)) return;
+  pendingFaviconInlines.add(key);
+  const inlineCode = `(async () => {
+    try {
+      const target = ${JSON.stringify(iconUrl)};
+      const res = await fetch(target, { credentials: 'include' });
+      if (!res.ok) return '';
+      const blob = await res.blob();
+      if (!blob || blob.size === 0 || blob.size > 524288) return '';
+      const mime = (blob.type || '').toLowerCase();
+      if (mime.includes('svg') && blob.size <= 16384) {
+        return await new Promise(resolve => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+          reader.onerror = () => resolve('');
+          reader.readAsDataURL(blob);
+        });
+      }
+      const objUrl = URL.createObjectURL(blob);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = reject;
+          el.src = objUrl;
+        });
+        const w = img.naturalWidth || 32;
+        const h = img.naturalHeight || 32;
+        const size = Math.min(64, Math.max(16, Math.max(w, h)));
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return '';
+        ctx.drawImage(img, 0, 0, size, size);
+        const png = canvas.toDataURL('image/png');
+        return png.length <= 24000 ? png : '';
+      } finally {
+        URL.revokeObjectURL(objUrl);
+      }
+    } catch {
+      return '';
+    }
+  })()`;
+  runFrameScript(tab.frame, inlineCode).then(dataUrl => {
+    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/') || dataUrl.length > 24000) return;
+    const prev = state.siteMetadata[origin] || {};
+    state.siteMetadata[origin] = { ...prev, icon: iconUrl, iconData: dataUrl, iconDataSrc: iconUrl };
+    try {
+      const entries = Object.entries(state.siteMetadata).slice(-120);
+      state.siteMetadata = Object.fromEntries(entries);
+      localStorage.setItem('siteMetadata', JSON.stringify(state.siteMetadata));
+    } catch {}
+    state.tabs.forEach(t => {
+      try {
+        if (t.url && new URL(t.url).origin === origin) updateTabInStrip(t);
+      } catch {}
+    });
+    if ($('#bookmarksDialog')?.open) renderBookmarks();
+    if ($('#historyDialog')?.open) renderHistory();
+  }).finally(() => {
+    setTimeout(() => pendingFaviconInlines.delete(key), 15000);
+  });
 }
 
 function updateTabInStrip(tab) {
@@ -1143,6 +1345,13 @@ function updateTabInStrip(tab) {
   if (!button) {
     renderTabs();
     return;
+  }
+  const iconWrap = $('.tab-favicon-wrap', button);
+  if (iconWrap) {
+    const nextKey = getFaviconRenderKey(tab.url);
+    if (iconWrap.dataset.faviconKey !== nextKey) {
+      attachFavicon(iconWrap, tab.url, 'tab-favicon', getTabFallbackLetter(tab.url));
+    }
   }
   const title = $('.tab-title', button);
   if (title && title.textContent !== tab.title) title.textContent = tab.title;
@@ -2140,7 +2349,7 @@ function renderTabs() {
     button.title = tab.title || tab.url || 'Nueva pestaña';
     const icon = document.createElement('span');
     icon.className = 'tab-favicon-wrap';
-    attachFavicon(icon, tab.url, 'tab-favicon', tab.url ? new URL(tab.url).hostname.slice(0, 1).toUpperCase() : '');
+    attachFavicon(icon, tab.url, 'tab-favicon', getTabFallbackLetter(tab.url));
     const title = document.createElement('span');
     title.className = 'tab-title';
     title.textContent = tab.title;
@@ -4573,15 +4782,7 @@ async function fetchOmniboxRemoteBundle(query, engineOverride = '', signal) {
 }
 
 function getOmniboxFaviconUrl(url) {
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
-    const cached = state.siteMetadata?.[parsed.origin]?.icon || state.siteMetadata?.[parsed.hostname]?.icon;
-    if (cached && /^https?:\/\//i.test(cached)) return cached;
-    return `https://www.google.com/s2/favicons?sz=32&domain=${encodeURIComponent(parsed.hostname)}`;
-  } catch {
-    return '';
-  }
+  return getFaviconCandidates(url)[0] || '';
 }
 
 function buildOmniboxItems(rawInput, remoteData = null, { zeroQuery = false } = {}) {

@@ -51,7 +51,7 @@ dialog[open]{animation:dialog-in .2s ease-out both}dialog::backdrop{animation:ba
 .permission-prompt-actions .permission-remember{background:var(--surface-2)}
 @media(max-width:520px){.site-permission-row{align-items:flex-start;flex-direction:column}.site-permission-actions{width:100%;justify-content:flex-end}.permission-prompt-dialog{padding:19px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
-.tab-favicon-wrap,.shortcut-icon-wrap{display:inline-grid;place-items:center;flex:none}.site-favicon{object-fit:contain;background:#fff}.site-favicon.tab-favicon{width:15px;height:15px;border-radius:4px}.site-favicon.shortcut-icon{width:36px;height:36px;padding:5px;border-radius:12px}
+.tab-favicon-wrap,.shortcut-icon-wrap{display:inline-grid;place-items:center;flex:none}.site-favicon{object-fit:contain;background:transparent}.site-favicon.tab-favicon{width:16px;height:16px;border-radius:4px}.site-favicon.shortcut-icon{width:36px;height:36px;padding:4px;border-radius:12px;background:color-mix(in srgb,var(--surface-2),#fff 12%)}.tab-favicon-wrap .fsvg-img{width:16px;height:16px;filter:none}
 
 /* Curated animated themes: Frutiger Aero, Cyberpunk, Sakura, Magma */
 .aero-glass-top{display:none!important}

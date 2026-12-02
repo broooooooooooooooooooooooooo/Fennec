@@ -202,3 +202,9 @@ Versión 1.1.82 (Code Name: Mountain):
   - Rediseño de barra de herramientas, menú principal y buscador con SVGs multicapa animables (`.ic-bg`, `.ic-main`, `.ic-accent`) y efectos de micro-interacción.
   - Integración completa en `fendev://` Hub, Omnibox, Tienda y Estudio de Extensiones, barra de extensiones y Bóveda cifrada.
 
+Versión 1.1.83 (Code Name: Mountain):
+- **Soporte completo de favicons de páginas web**:
+  - Extracción priorizada de `<link rel="icon">`, `apple-touch-icon`, SVG y PNG dentro de Controlled Frame, con captura y almacenamiento en caché `data:image/png` / `data:image/svg+xml` desde el propio origen de la página para evitar bloqueos COEP/CORP/CORS.
+  - Actualización en vivo de los favicons en la barra de pestañas (`updateTabInStrip`), sin parpadeo ni doble icono, con cadena de respaldo multiproveedor (`iconData` → `<link>` → Google S2 → DuckDuckGo IP3 → `/favicon.ico`).
+  - Iconos `.svg` animados para pestañas internas `fendev://` y logo de Fennec en pestañas nuevas, además de favicons unificados en Omnibox, marcadores, historial y accesos rápidos.
+
