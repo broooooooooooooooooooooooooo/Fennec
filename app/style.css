@@ -1508,9 +1508,14 @@ body[data-taskbar-pinned-labels=true] .taskbar-pinned-label{display:inline}
 .toolbar>[hidden],.chrome>[hidden]{display:none!important}
 .toolbar-context-menu span[data-ctx-check]{display:inline-grid;place-items:center;width:16px;color:var(--accent);font-weight:800}
 
-/* Taskbar Customizer Modal UI */
-.taskbar-dialog{width:min(700px,calc(100vw - 28px))!important;margin:auto;z-index:20}
-.taskbar-dialog[open]{display:block!important;opacity:1}
+/* Taskbar Customizer Full-Page Studio (fendev://taskbar) */
+.taskbar-studio-document{width:min(1120px,100%)!important}
+.taskbar-page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.taskbar-page-head-actions{display:flex;gap:8px;align-items:center;padding-top:6px}
+.taskbar-page-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.taskbar-page-card{display:grid;align-content:start;gap:12px;min-width:0;padding:18px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--surface) 76%,var(--selected))}
+.taskbar-page-card h3{margin:0;font-size:13px;color:var(--text)}
+.taskbar-page-card-wide{grid-column:1 / -1}
 .taskbar-settings-launch-btn{width:100%;margin-top:4px;margin-bottom:6px;text-align:left;padding:10px 12px;border:1px solid var(--line)}
 .taskbar-grid-controls{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
 .taskbar-grid-controls .setting-select{margin:0}
@@ -1524,17 +1529,17 @@ body[data-taskbar-pinned-labels=true] .taskbar-pinned-label{display:inline}
 .taskbar-order-actions button,.taskbar-custom-pin-row button{padding:5px 9px;border-radius:7px;background:var(--surface-2);color:var(--text);font-size:10.5px;border:1px solid var(--line)}
 .taskbar-order-actions button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
 .taskbar-order-actions button:disabled{opacity:.35;cursor:default}
-.taskbar-order-card{display:grid;gap:8px;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--selected)}
-.taskbar-pinned-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:7px;margin:10px 0}
+.taskbar-order-card{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--selected)}
+.taskbar-pinned-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:7px;margin:6px 0}
 .taskbar-pin-chip{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--selected);color:var(--text);font-size:11px;font-weight:600;text-align:left;transition:border-color .14s,background .14s,transform .12s}
 .taskbar-pin-chip:hover{border-color:var(--accent);transform:translateY(-1px)}
 .taskbar-pin-chip.pinned{border-color:var(--accent);background:color-mix(in srgb,var(--accent-soft),var(--selected) 52%);color:var(--accent)}
 .taskbar-pin-chip img{width:17px;height:17px;flex:none}
 .taskbar-pin-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.taskbar-pin-form{margin:12px 0 8px}
-.taskbar-custom-pins-list{display:grid;gap:6px;margin-bottom:10px}
+.taskbar-pin-form{margin:8px 0 4px}
+.taskbar-custom-pins-list{display:grid;gap:6px}
 .taskbar-custom-pin-info{display:grid;gap:2px;min-width:0;flex:1}
 .taskbar-custom-pin-info small{font-size:9.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.taskbar-dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+@media(max-width:860px){.taskbar-page-grid{grid-template-columns:1fr}}
 @media(max-width:650px){.taskbar-pinned-bar{max-width:30vw}.taskbar-grid-controls{grid-template-columns:1fr}}
 

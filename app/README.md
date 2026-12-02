@@ -260,3 +260,9 @@ Versión 1.1.91 (Code Name: Mountain):
   - Añadida la ruta interna `fendev://taskbar` (`fendev://barra-de-tareas`), acceso en Fendev Hub (`fendev://home`) y comando rápido en la Omnibox.
 - **Zona de Créditos en `fendev://about`**:
   - Añadida sección **Créditos** visible en `fendev://about` con `Hecho por: Nicolás García Solano (Tartita1637254835)`.
+
+Versión 1.1.92 (Code Name: Mountain):
+- **Corrección definitiva de Barra de tareas (TDZ + página completa `fendev://taskbar`)**:
+  - Solucionado un error `ReferenceError: Cannot access 'TASKBAR_PIN_TOOLS' before initialization` al iniciar con accesos fijados guardados (movidas las constantes de barra de tareas antes de la inicialización).
+  - Convertido el editor de **Barra de tareas** en una página completa dedicada (`fendev://taskbar`) sin `<dialog>` modal, para que todos los accesos (Menú, *Extensiones y temas*, *Configuración*, clic derecho, Fendev Hub y Omnibox) abran siempre de forma instantánea y permitan ver los cambios en vivo sobre la barra real.
+
