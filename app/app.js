@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.97';
+const APP_VERSION = '1.1.98';
 const APP_CODENAME = 'Mountain';
 const BUILD_UPDATE_CHANNEL = 'mountain';
 const FENDEV_VERSION = '1.3.1';
@@ -14659,9 +14659,12 @@ function initAirCastPage() {
  * fendev://missingno · Oculto: oculta toda la UI hasta reiniciar y reproduce video
  * ============================================================================ */
 let missingnoLocked = false;
+let missingnoGlitchActive = false;
 let missingnoVideoBlobUrl = '';
 let missingnoVideoLoadPromise = null;
 let missingnoWatchdog = null;
+let missingnoGlitchRaf = 0;
+let missingnoGlitchAudioTimer = null;
 
 function ensureMissingnoVideoUrl() {
   if (missingnoVideoBlobUrl) return Promise.resolve(missingnoVideoBlobUrl);
@@ -14681,10 +14684,139 @@ function ensureMissingnoVideoUrl() {
   return missingnoVideoLoadPromise;
 }
 
+function requestMissingnoFullscreen() {
+  try {
+    if (document.fullscreenElement) return;
+    const target = $('#missingnoPage') || document.documentElement;
+    const req = target.requestFullscreen || target.webkitRequestFullscreen;
+    if (typeof req === 'function') {
+      const res = req.call(target);
+      if (res && typeof res.catch === 'function') res.catch(() => {});
+    }
+  } catch {}
+}
+
+function playMissingnoGlitchBurst() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = audioContext || new Ctx();
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const dur = 0.08 + Math.random() * 0.11;
+    const sampleRate = ctx.sampleRate || 44100;
+    const buf = ctx.createBuffer(1, Math.floor(sampleRate * dur), sampleRate);
+    const ch = buf.getChannelData(0);
+    const step = 4 + Math.floor(Math.random() * 28);
+    let hold = 0;
+    for (let i = 0; i < ch.length; i++) {
+      if (i % step === 0) hold = (Math.random() * 2 - 1) * 0.16;
+      ch[i] = hold;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.start();
+  } catch {}
+}
+
+function startMissingnoGlitchLoop() {
+  const canvas = $('#missingnoGlitchCanvas');
+  const scan = $('#missingnoScanlines');
+  const video = $('#missingnoVideo');
+  if (scan) scan.hidden = false;
+  if (!canvas) return;
+  canvas.hidden = false;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const drawFrame = () => {
+    if (!missingnoGlitchActive) return;
+    const w = Math.max(320, Math.floor(window.innerWidth / 2));
+    const h = Math.max(180, Math.floor(window.innerHeight / 2));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    ctx.clearRect(0, 0, w, h);
+
+    if (video && video.readyState >= 2) {
+      try {
+        ctx.globalAlpha = 0.55;
+        ctx.drawImage(video, (Math.random() - 0.5) * 18, (Math.random() - 0.5) * 10, w, h);
+        const slices = 7 + Math.floor(Math.random() * 10);
+        for (let i = 0; i < slices; i++) {
+          const sy = Math.floor(Math.random() * (video.videoHeight || 240));
+          const sh = Math.max(4, Math.floor(Math.random() * 42));
+          const dy = Math.floor((sy / Math.max(1, video.videoHeight || 240)) * h);
+          const dh = Math.max(4, Math.floor((sh / Math.max(1, video.videoHeight || 240)) * h));
+          const dx = Math.floor((Math.random() - 0.5) * 90);
+          ctx.globalAlpha = 0.85;
+          ctx.drawImage(video, 0, sy, video.videoWidth || 320, sh, dx, dy, w, dh);
+        }
+      } catch {}
+    }
+
+    // Classic MissingNo. pixel block corruption
+    const palette = ['#000000', '#ffffff', '#00ffff', '#ff00ff', '#ff2a6d', '#9ca3af', '#18181b'];
+    const blocks = 18 + Math.floor(Math.random() * 26);
+    for (let i = 0; i < blocks; i++) {
+      ctx.globalAlpha = 0.45 + Math.random() * 0.5;
+      ctx.fillStyle = palette[Math.floor(Math.random() * palette.length)];
+      const bw = 8 + Math.floor(Math.random() * 72);
+      const bh = 4 + Math.floor(Math.random() * 28);
+      const bx = Math.floor(Math.random() * w);
+      const by = Math.floor(Math.random() * h);
+      ctx.fillRect(bx, by, bw, bh);
+    }
+
+    // Horizontal chromatic tear bars
+    const bars = 4 + Math.floor(Math.random() * 7);
+    for (let i = 0; i < bars; i++) {
+      ctx.globalAlpha = 0.35 + Math.random() * 0.4;
+      ctx.fillStyle = Math.random() > 0.5 ? '#00f5ff' : '#ff0099';
+      ctx.fillRect(0, Math.floor(Math.random() * h), w, 1 + Math.floor(Math.random() * 5));
+    }
+
+    // Glitchy MissingNo. glyphs
+    ctx.globalAlpha = 0.85;
+    ctx.font = 'bold 14px monospace';
+    const tags = ['MISSINGNO.', '0x00FF', 'ERR_MEM', '▓▓░░██', 'GLITCH'];
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = palette[Math.floor(Math.random() * 4) + 1];
+      ctx.fillText(tags[Math.floor(Math.random() * tags.length)], Math.random() * (w - 80), 20 + Math.random() * (h - 24));
+    }
+
+    missingnoGlitchRaf = requestAnimationFrame(drawFrame);
+  };
+
+  if (missingnoGlitchRaf) cancelAnimationFrame(missingnoGlitchRaf);
+  missingnoGlitchRaf = requestAnimationFrame(drawFrame);
+
+  if (missingnoGlitchAudioTimer) clearInterval(missingnoGlitchAudioTimer);
+  playMissingnoGlitchBurst();
+  missingnoGlitchAudioTimer = setInterval(() => {
+    if (!missingnoGlitchActive) {
+      clearInterval(missingnoGlitchAudioTimer);
+      missingnoGlitchAudioTimer = null;
+      return;
+    }
+    if (Math.random() > 0.35) playMissingnoGlitchBurst();
+  }, 190);
+}
+
+function enterMissingnoGlitchMode() {
+  if (!missingnoLocked || missingnoGlitchActive) return;
+  missingnoGlitchActive = true;
+  document.body.dataset.missingnoGlitch = 'true';
+  requestMissingnoFullscreen();
+  startMissingnoGlitchLoop();
+}
+
 function attemptPlayMissingno(video, { forceMuted = false } = {}) {
   if (!video || !missingnoLocked) return;
   video.autoplay = true;
-  video.loop = true;
+  video.loop = false;
+  video.removeAttribute('loop');
   video.playsInline = true;
   video.muted = forceMuted;
   const p = video.play();
@@ -14699,6 +14831,10 @@ function attemptPlayMissingno(video, { forceMuted = false } = {}) {
 
 async function triggerMissingnoMode() {
   missingnoLocked = true;
+  missingnoGlitchActive = false;
+  delete document.body.dataset.missingnoGlitch;
+  if ($('#missingnoGlitchCanvas')) $('#missingnoGlitchCanvas').hidden = true;
+  if ($('#missingnoScanlines')) $('#missingnoScanlines').hidden = true;
   document.body.dataset.missingno = 'true';
   try { hideMenu(); } catch {}
   try { closeOmniboxSuggestions?.(); } catch {}
@@ -14708,10 +14844,10 @@ async function triggerMissingnoMode() {
   if (!video) return;
 
   video.autoplay = true;
-  video.loop = true;
+  video.loop = false;
+  video.removeAttribute('loop');
   video.playsInline = true;
   video.setAttribute('autoplay', '');
-  video.setAttribute('loop', '');
   video.setAttribute('playsinline', '');
 
   const srcUrl = await ensureMissingnoVideoUrl();
@@ -14720,11 +14856,13 @@ async function triggerMissingnoMode() {
   if (video.src !== srcUrl) {
     video.src = srcUrl;
     video.load();
+  } else {
+    try { video.currentTime = 0; } catch {}
   }
   attemptPlayMissingno(video, { forceMuted: false });
 
   const onReady = () => {
-    if (missingnoLocked && video.paused) attemptPlayMissingno(video, { forceMuted: false });
+    if (missingnoLocked && !missingnoGlitchActive && video.paused) attemptPlayMissingno(video, { forceMuted: false });
   };
   video.addEventListener('loadeddata', onReady, { once: true });
   video.addEventListener('canplay', onReady, { once: true });
@@ -14732,7 +14870,7 @@ async function triggerMissingnoMode() {
   if (missingnoWatchdog) clearInterval(missingnoWatchdog);
   let tries = 0;
   missingnoWatchdog = setInterval(() => {
-    if (!missingnoLocked || (!video.paused && video.currentTime > 0.1) || tries++ > 25) {
+    if (!missingnoLocked || missingnoGlitchActive || (!video.paused && video.currentTime > 0.1) || tries++ > 25) {
       clearInterval(missingnoWatchdog);
       missingnoWatchdog = null;
       return;
@@ -14742,18 +14880,26 @@ async function triggerMissingnoMode() {
 }
 
 function initMissingno() {
-  const unmuteIfNeeded = () => {
+  const video = $('#missingnoVideo');
+  video?.addEventListener('ended', () => {
+    enterMissingnoGlitchMode();
+  });
+  const handleInteraction = () => {
     if (!missingnoLocked) return;
-    const video = $('#missingnoVideo');
-    if (video) {
-      if (video.muted) video.muted = false;
-      if (video.paused) video.play().catch(() => {});
+    if (missingnoGlitchActive) {
+      requestMissingnoFullscreen();
+      return;
+    }
+    const v = $('#missingnoVideo');
+    if (v) {
+      if (v.muted) v.muted = false;
+      if (v.paused && !v.ended) v.play().catch(() => {});
     }
   };
-  document.addEventListener('pointerdown', unmuteIfNeeded, { capture: true });
+  document.addEventListener('pointerdown', handleInteraction, { capture: true });
   window.addEventListener('keydown', event => {
     if (!missingnoLocked) return;
-    unmuteIfNeeded();
+    handleInteraction();
     event.preventDefault();
     event.stopImmediatePropagation();
   }, { capture: true });

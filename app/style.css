@@ -1769,5 +1769,19 @@ body[data-missingno=true] .start-page,
 body[data-missingno=true] .frames,
 body[data-missingno=true] .internal-page:not([data-internal-page=missingno]){display:none!important}
 .missingno-page{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;padding:0!important;margin:0!important;background:#000!important;display:grid!important;place-items:center!important;overflow:hidden!important;z-index:99999;animation:none!important}
+.missingno-page:fullscreen,.missingno-page:-webkit-full-screen{width:100vw!important;height:100vh!important;background:#000!important}
 .missingno-page[hidden]{display:none!important}
 .missingno-video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.missingno-glitch-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;image-rendering:pixelated;image-rendering:crisp-edges}
+.missingno-scanlines{position:fixed;inset:0;pointer-events:none;z-index:3;background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.38) 2px 4px);animation:missingno-scan-flicker .14s steps(2,end) infinite}
+.missingno-glitch-canvas[hidden],.missingno-scanlines[hidden]{display:none!important}
+body[data-missingno-glitch=true] .missingno-video{animation:missingno-video-glitch .16s steps(2,end) infinite!important;will-change:transform,filter}
+@keyframes missingno-video-glitch{
+  0%{transform:translate(0,0) scale(1);filter:contrast(1.35) saturate(1.8)}
+  25%{transform:translate(-6px,3px) skewX(3deg) scale(1.02);filter:hue-rotate(95deg) contrast(1.8) saturate(2.4)}
+  50%{transform:translate(5px,-4px) skewX(-4deg) scale(1.01);filter:invert(1) contrast(1.9)}
+  75%{transform:translate(-3px,-2px) skewY(1.5deg) scale(1.03);filter:hue-rotate(240deg) contrast(1.6) saturate(2.2)}
+  100%{transform:translate(4px,2px) scale(1);filter:contrast(1.4)}
+}
+@keyframes missingno-scan-flicker{0%{opacity:.55}50%{opacity:.92}100%{opacity:.65}}
+
