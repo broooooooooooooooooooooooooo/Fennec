@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.94.1';
+const APP_VERSION = '1.1.95.1';
 const APP_CODENAME = 'Beta';
 const BUILD_UPDATE_CHANNEL = 'beta';
 const FENDEV_VERSION = '1.3.1';
@@ -66,6 +66,7 @@ const INTERNAL_PAGE_URLS = Object.freeze({
   taskbar: 'fendev://taskbar',
   'barra-de-tareas': 'fendev://taskbar',
   'easter-egg': EASTER_EGG_URL,
+  missingno: 'fendev://missingno',
   chat: 'fendev://chat',
   aircast: 'fendev://aircast',
   airplay: 'fendev://aircast',
@@ -83,7 +84,7 @@ const INTERNAL_PAGE_TITLES = Object.freeze({
   extension: 'Estudio de Extensiones', extensions: 'Estudio de Extensiones', extensiones: 'Estudio de Extensiones',
   theme: 'Estudio de Temas Externos', themes: 'Estudio de Temas Externos', tema: 'Estudio de Temas Externos', temas: 'Estudio de Temas Externos',
   taskbar: 'Barra de tareas', 'barra-de-tareas': 'Barra de tareas',
-  'easter-egg': 'Easter egg', chat: 'Chat Directo de Fennec',
+  'easter-egg': 'Easter egg', missingno: 'MissingNo.', chat: 'Chat Directo de Fennec',
   aircast: 'AirCast · Apple TV', airplay: 'AirCast · Apple TV', cast: 'AirCast · Apple TV',
   about: 'Acerca de Fennec',
   readme: 'README.md', viewer: 'Visor de archivos', audio: 'Reproductor de audio',
@@ -105,6 +106,7 @@ const INTERNAL_PAGE_PALETTES = Object.freeze({
   taskbar: { topBar: '#1b2038', canvas: '#12172a', accent: '#ff7139' },
   'barra-de-tareas': { topBar: '#1b2038', canvas: '#12172a', accent: '#ff7139' },
   'easter-egg': { topBar: '#26182c', canvas: '#1c1222', accent: '#e45e68' },
+  missingno: { topBar: '#000000', canvas: '#000000', accent: '#ffffff' },
   chat: { topBar: '#142936', canvas: '#0f1f29', accent: '#39d0c3' },
   aircast: { topBar: '#141a38', canvas: '#0c1024', accent: '#60efff' },
   airplay: { topBar: '#141a38', canvas: '#0c1024', accent: '#60efff' },
@@ -783,7 +785,14 @@ function saveSession() {
   queueMicrotask(() => {
     saveSessionScheduled = false;
     if (restoringSession) return;
-    const tabs = state.tabs.map(tab => ({ url: tab.url || '', title: tab.title || 'Nueva pestaña', groupId: tab.groupId || '' }));
+    const tabs = state.tabs.map(tab => {
+      const isHiddenMissingno = internalPageKey(tab.url) === 'missingno';
+      return {
+        url: isHiddenMissingno ? '' : (tab.url || ''),
+        title: isHiddenMissingno ? 'Nueva pestaña' : (tab.title || 'Nueva pestaña'),
+        groupId: tab.groupId || ''
+      };
+    });
     try {
       localStorage.setItem('session', JSON.stringify({
         tabs,
@@ -1060,7 +1069,8 @@ const INTERNAL_PAGE_ICON_MAP = Object.freeze({
   viewer: 'viewer',
   readme: 'readme',
   about: 'about',
-  'easter-egg': 'fox'
+  'easter-egg': 'fox',
+  missingno: 'video'
 });
 
 function getTabFallbackLetter(url) {
@@ -2300,6 +2310,7 @@ function activate(id) {
     if (internalKey === 'vault' || internalKey === 'carpeta-cifrada') renderVaultPage();
     if (internalKey === 'chat' && typeof refreshDirectSocketsChatUI === 'function') refreshDirectSocketsChatUI();
     if ((internalKey === 'aircast' || internalKey === 'airplay' || internalKey === 'cast') && typeof renderAirCastPage === 'function') renderAirCastPage();
+    if (internalKey === 'missingno' && typeof triggerMissingnoMode === 'function') triggerMissingnoMode();
     if (typeof updateStartPagePulse === 'function') updateStartPagePulse();
   } catch (err) {
     console.error('Error al renderizar página interna:', err);
@@ -6664,7 +6675,7 @@ function renderAboutPage() {
     ['Datos de sitios', 'persist:fennec-iwa', 'Partición persistente compartida por las pestañas de Fennec.'],
     ['Origen de esta IWA', location.origin, 'Identificador de origen del bundle instalado.'],
     ['Visor de archivos', 'Imágenes, SVG, PDF, vídeo, audio y texto', 'Los archivos se abren localmente y el código HTML se muestra como texto.'],
-    ['Páginas Fendev', Object.values(INTERNAL_PAGE_URLS).join(' · '), 'Escribe una dirección interna en la barra de Fennec.'],
+    ['Páginas Fendev', Object.values(INTERNAL_PAGE_URLS).filter(u => u !== 'fendev://missingno').join(' · '), 'Escribe una dirección interna en la barra de Fennec.'],
     ['User agent', userAgent, 'Identificación que entrega el entorno de Chromium.']
   ];
   rows.forEach(([label, value, description], index) => {
@@ -8760,7 +8771,7 @@ function restoreSession() {
       if (!state.tabs.length) makeTab();
     } else {
       const saved = state.session && Array.isArray(state.session.tabs) ? state.session.tabs : [];
-      const tabs = saved.slice(0, 20).filter(item => item && (!item.url || internalPageKey(item.url) || canonicalWebsite(item.url)));
+      const tabs = saved.slice(0, 20).filter(item => item && (!item.url || (internalPageKey(item.url) && internalPageKey(item.url) !== 'missingno') || canonicalWebsite(item.url)));
       if (tabs.length) {
         tabs.forEach(item => {
           try {
@@ -14644,6 +14655,48 @@ function initAirCastPage() {
   $('#aircastClearLogBtn')?.addEventListener('click', () => $('#aircastLog')?.replaceChildren());
 }
 
+/* ============================================================================
+ * fendev://missingno · Oculto: oculta toda la UI hasta reiniciar y reproduce video
+ * ============================================================================ */
+let missingnoLocked = false;
+function triggerMissingnoMode() {
+  missingnoLocked = true;
+  document.body.dataset.missingno = 'true';
+  try { hideMenu(); } catch {}
+  try { closeOmniboxSuggestions?.(); } catch {}
+  try { document.querySelectorAll('dialog[open]').forEach(d => d.close?.()); } catch {}
+  try { document.activeElement?.blur?.(); } catch {}
+  const video = $('#missingnoVideo');
+  if (video) {
+    video.currentTime = 0;
+    video.muted = false;
+    const p = video.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        video.muted = true;
+        video.play().catch(() => {});
+      });
+    }
+  }
+}
+
+function initMissingno() {
+  const unmuteIfNeeded = () => {
+    if (!missingnoLocked) return;
+    const video = $('#missingnoVideo');
+    if (video) {
+      if (video.muted) video.muted = false;
+      if (video.paused) video.play().catch(() => {});
+    }
+  };
+  document.addEventListener('pointerdown', unmuteIfNeeded, { capture: true });
+  window.addEventListener('keydown', event => {
+    if (!missingnoLocked) return;
+    unmuteIfNeeded();
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, { capture: true });
+}
 
 [
   ['VaultUI', initVaultUI],
@@ -14654,6 +14707,7 @@ function initAirCastPage() {
   ['StartPageEnhancements', initStartPageEnhancements],
   ['DirectSocketsChat', initDirectSocketsChat],
   ['AirCastPage', initAirCastPage],
+  ['Missingno', initMissingno],
   ['FirstRunSetup', initFirstRunSetup]
 ].forEach(([label, fn]) => {
   try { fn(); }

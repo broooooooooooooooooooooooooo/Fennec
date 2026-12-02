@@ -1749,3 +1749,25 @@ body[data-theme=dune] .primary-button{background:linear-gradient(135deg,#ffc25c 
 @media(max-width:650px){.home-brand-top{flex-wrap:wrap}.aircast-settings-grid,.aircast-host-grid,.chat-connect-row{grid-template-columns:1fr}.home-pulse-bar{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){body[data-theme=firefox] .start-page,body[data-theme=abyss] .start-page,body[data-theme=emerald] .start-page,body[data-theme=obsidian] .chrome,body[data-theme=dune] .start-page,.home-brand-logo,.aircast-live-pill.live{animation:none!important}}
 
+/* fendev://missingno · texto oculto copiable en fendev://hub y modo sin UI hasta reiniciar */
+.missingno-secret-hint{position:fixed;left:12px;bottom:10px;z-index:6;font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:transparent;background:transparent;text-shadow:none;user-select:text;-webkit-user-select:text;cursor:text;padding:2px 4px;border-radius:4px;line-height:1.2}
+.missingno-secret-hint::selection{color:#f8fafc;background:color-mix(in srgb,var(--accent) 52%,rgba(120,80,255,.45))}
+body[data-tabs-position=bottom] .missingno-secret-hint{bottom:calc(var(--chrome-h,44px) + var(--toolbar-h,58px) + var(--tb-extra,0px) + 10px)}
+body[data-missingno=true]{background:#000!important;overflow:hidden!important}
+body[data-missingno=true] .chrome,
+body[data-missingno=true] .toolbar,
+body[data-missingno=true] .browser-menu,
+body[data-missingno=true] .tab-context-menu,
+body[data-missingno=true] .update-banner,
+body[data-missingno=true] .loading-bar,
+body[data-missingno=true] .toast,
+body[data-missingno=true] .blocked-page,
+body[data-missingno=true] .aurora-pointer-light,
+body[data-missingno=true] dialog{display:none!important}
+body[data-missingno=true] .stage{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-height:none!important;z-index:99999!important;background:#000!important}
+body[data-missingno=true] .start-page,
+body[data-missingno=true] .frames,
+body[data-missingno=true] .internal-page:not([data-internal-page=missingno]){display:none!important}
+.missingno-page{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;padding:0!important;margin:0!important;background:#000!important;display:grid!important;place-items:center!important;overflow:hidden!important;z-index:99999;animation:none!important}
+.missingno-page[hidden]{display:none!important}
+.missingno-video{width:100%;height:100%;object-fit:contain;display:block;background:#000}

@@ -278,3 +278,6 @@ Versión 1.1.92 (Code Name: Mountain):
 - **Pantalla de inicio y UI renovadas**: Launchpad rápido hacia herramientas `fendev://`, saludo dinámico, atajo `/` de búsqueda, barra de estado en tiempo real y transiciones suaves.
 - **Chat con Direct Sockets (`fendev://chat`)**: Salas TCP locales (`TCPServerSocket` + `TCPSocket`), autodescubrimiento LAN por UDP Multicast (`UDPSocket` `239.255.70.69:45870`), indicador de escritura, latencia RTT y respaldo WebRTC.
 - **AirCast para Apple TV (`fendev://aircast`)**: Descubrimiento Bonjour/mDNS (`_airplay._tcp.local`), solicitud y verificación criptográfica de código PIN de 4 dígitos en pantalla (`SRP-6a` HomeKit HAP TLV8 + ChaCha20-Poly1305, Legacy SRP-6a `bplist` y Digest) y duplicación de pantalla en directo de Fennec a Apple TV.
+
+## Versión 1.1.95 (Code Name: Mountain)
+- **Easter egg oculto**: Añadida una página interna secreta oculta en `fendev://hub` (sin listado visible, con texto oculto copiable en la esquina inferior izquierda) que oculta la interfaz hasta reiniciar Fennec.
