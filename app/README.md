@@ -287,3 +287,6 @@ Versión 1.1.92 (Code Name: Mountain):
 
 ## Versión 1.1.97 (Code Name: Mountain)
 - **Reproducción automática reforzada en vídeo interno**: Añadido atributo `autoplay`, inicio inmediato tras asignar la fuente, reintento automático con respaldo silenciado si el sistema bloquea autoplay con audio y desbloqueo de sonido al interactuar.
+
+## Versión 1.1.98 (Code Name: Mountain)
+- **Pantalla completa y modo glitch al finalizar en `fendev://missingno`**: Al terminar el vídeo, la página solicita pantalla completa (`requestFullscreen`) y activa un modo glitch continuo sobre el último fotograma mediante `<canvas>` 2D, líneas de escaneo CRT, aberración cromática y ráfagas sonoras Web Audio.
