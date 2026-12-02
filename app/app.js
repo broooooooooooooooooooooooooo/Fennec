@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.91';
+const APP_VERSION = '1.1.92';
 const APP_CODENAME = 'Mountain';
 const BUILD_UPDATE_CHANNEL = 'mountain';
 const FENDEV_VERSION = '1.3.1';
@@ -258,6 +258,39 @@ const DEFAULT_TASKBAR_SETTINGS = Object.freeze({
   blockOrder: ['nav', 'address', 'pinned', 'extensions', 'menu'],
   pinnedTools: [],
   pinnedCustomLinks: []
+});
+
+const TASKBAR_PIN_TOOLS = [
+  { id: 'bookmarks', label: 'Marcadores', icon: '/icons/bookmark.svg', run: () => { renderBookmarks(); openChromeDialog('#bookmarksDialog'); } },
+  { id: 'history', label: 'Historial', icon: '/icons/clock.svg', run: () => { renderHistory(); openChromeDialog('#historyDialog'); } },
+  { id: 'vault', label: 'Carpeta cifrada', icon: '/icons/vault.svg', url: INTERNAL_PAGE_URLS.vault, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.vault) },
+  { id: 'calc', label: 'Calculadora', icon: '/icons/calc.svg', url: INTERNAL_PAGE_URLS.calc, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.calc) },
+  { id: 'viewer', label: 'Visor', icon: '/icons/viewer.svg', url: INTERNAL_PAGE_URLS.viewer, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.viewer) },
+  { id: 'audio', label: 'Audio', icon: '/icons/audio.svg', url: INTERNAL_PAGE_URLS.audio, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.audio) },
+  { id: 'chat', label: 'Chat', icon: '/icons/chat.svg', url: INTERNAL_PAGE_URLS.chat, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.chat) },
+  { id: 'theme', label: 'Temas .fct', icon: '/icons/theme.svg', url: INTERNAL_PAGE_URLS.theme, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.theme) },
+  { id: 'extension', label: 'Extensiones', icon: '/icons/extension.svg', url: INTERNAL_PAGE_URLS.extension, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.extension) },
+  { id: 'tabGroups', label: 'Grupos', icon: '/icons/tabs.svg', run: () => openTabGroupsDialog() },
+  { id: 'settings', label: 'Ajustes', icon: '/icons/command.svg', run: () => { openChromeDialog('#settingsDialog'); try { applySettings(); } catch {} renderUpdateStatusUI(); } }
+];
+
+const TASKBAR_CONTROL_TOGGLES = [
+  { key: 'showBackForward', label: 'Atrás y Adelante' },
+  { key: 'showReload', label: 'Botón Recargar' },
+  { key: 'showHome', label: 'Botón Inicio' },
+  { key: 'showLock', label: 'Escudo de seguridad (en Omnibox)' },
+  { key: 'showBookmark', label: 'Botón Marcador ★' },
+  { key: 'showTabGroups', label: 'Grupos de pestañas' },
+  { key: 'showNewTab', label: 'Botón Nueva pestaña (+)' },
+  { key: 'showExtensions', label: 'Botón Extensiones' }
+];
+
+const TASKBAR_BLOCK_LABELS = Object.freeze({
+  nav: 'Navegación (Atrás · Adelante · Recargar · Inicio)',
+  address: 'Barra Omnibox (Dirección y búsqueda)',
+  pinned: 'Accesos y herramientas fijadas',
+  extensions: 'Botón Extensiones',
+  menu: 'Menú principal de Fennec'
 });
 
 function normalizeTaskbarSettings(raw, parentSettings = {}) {
@@ -2249,6 +2282,7 @@ function activate(id) {
     if (internalKey === 'calc') renderCalcPage();
     if (internalKey === 'extension') renderExtensionStudio();
     if (internalKey === 'theme') renderThemeStudio();
+    if (internalKey === 'taskbar' || internalKey === 'barra-de-tareas') renderTaskbarDialogUI();
     if (internalKey === 'about') renderAboutPage();
     if (internalKey === 'readme') loadReadme();
     if (internalKey === 'vault' || internalKey === 'carpeta-cifrada') renderVaultPage();
@@ -2313,7 +2347,6 @@ function navigate(tab, value) {
     activate(tab.id);
     if (internalKey === 'easter-egg') resetEasterEgg();
     if (internalKey === 'viewer') renderViewerFileList();
-    if (internalKey === 'taskbar' || internalKey === 'barra-de-tareas') openTaskbarCustomizer();
     saveSession();
     return;
   }
@@ -6496,7 +6529,11 @@ function applySettings() {
   $('.site-lock').hidden = !state.settings.showAddressLock;
   $('#historyMenuItem').hidden = !state.settings.rememberHistory;
   $('#favoritesSection').hidden = !state.settings.showFavorites || !state.shortcuts.some(item => item.favorite);
-  if (typeof applyTaskbarCustomization === 'function') applyTaskbarCustomization();
+  try {
+    if (typeof applyTaskbarCustomization === 'function') applyTaskbarCustomization();
+  } catch (err) {
+    console.error('Error aplicando personalización de barra de tareas:', err);
+  }
 }
 
 function persistSettings() {
@@ -9960,15 +9997,10 @@ $('#openTaskbarFromSettingsBtn')?.addEventListener('click', event => {
   event.stopPropagation();
   openTaskbarCustomizer();
 });
-$('#openTaskbarPageBtn')?.addEventListener('click', event => {
-  event.preventDefault();
-  event.stopPropagation();
-  openTaskbarCustomizer();
-});
 document.addEventListener('click', event => {
-  const trigger = event.target.closest?.('#openTaskbarCustomizerBtn, #openTaskbarFromSettingsBtn, #openTaskbarPageBtn');
+  const trigger = event.target.closest?.('#openTaskbarCustomizerBtn, #openTaskbarFromSettingsBtn');
   if (!trigger) return;
-  if (!$('#taskbarDialog')?.open) openTaskbarCustomizer();
+  openTaskbarCustomizer();
 });
 
 function renderFendevHubPage() {
@@ -11909,41 +11941,8 @@ function initThemeStudio() {
 }
 
 /* ============================================================================
-   Theme-Independent Taskbar / Toolbar Customizer
+   Theme-Independent Taskbar / Toolbar Customizer (fendev://taskbar)
    ============================================================================ */
-const TASKBAR_PIN_TOOLS = [
-  { id: 'bookmarks', label: 'Marcadores', icon: '/icons/bookmark.svg', run: () => { renderBookmarks(); openChromeDialog('#bookmarksDialog'); } },
-  { id: 'history', label: 'Historial', icon: '/icons/clock.svg', run: () => { renderHistory(); openChromeDialog('#historyDialog'); } },
-  { id: 'vault', label: 'Carpeta cifrada', icon: '/icons/vault.svg', url: INTERNAL_PAGE_URLS.vault, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.vault) },
-  { id: 'calc', label: 'Calculadora', icon: '/icons/calc.svg', url: INTERNAL_PAGE_URLS.calc, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.calc) },
-  { id: 'viewer', label: 'Visor', icon: '/icons/viewer.svg', url: INTERNAL_PAGE_URLS.viewer, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.viewer) },
-  { id: 'audio', label: 'Audio', icon: '/icons/audio.svg', url: INTERNAL_PAGE_URLS.audio, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.audio) },
-  { id: 'chat', label: 'Chat', icon: '/icons/chat.svg', url: INTERNAL_PAGE_URLS.chat, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.chat) },
-  { id: 'theme', label: 'Temas .fct', icon: '/icons/theme.svg', url: INTERNAL_PAGE_URLS.theme, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.theme) },
-  { id: 'extension', label: 'Extensiones', icon: '/icons/extension.svg', url: INTERNAL_PAGE_URLS.extension, run: () => navigate(activeTab(), INTERNAL_PAGE_URLS.extension) },
-  { id: 'tabGroups', label: 'Grupos', icon: '/icons/tabs.svg', run: () => openTabGroupsDialog() },
-  { id: 'settings', label: 'Ajustes', icon: '/icons/command.svg', run: () => { openChromeDialog('#settingsDialog'); try { applySettings(); } catch {} renderUpdateStatusUI(); } }
-];
-
-const TASKBAR_CONTROL_TOGGLES = [
-  { key: 'showBackForward', label: 'Atrás y Adelante' },
-  { key: 'showReload', label: 'Botón Recargar' },
-  { key: 'showHome', label: 'Botón Inicio' },
-  { key: 'showLock', label: 'Escudo de seguridad (en Omnibox)' },
-  { key: 'showBookmark', label: 'Botón Marcador ★' },
-  { key: 'showTabGroups', label: 'Grupos de pestañas' },
-  { key: 'showNewTab', label: 'Botón Nueva pestaña (+)' },
-  { key: 'showExtensions', label: 'Botón Extensiones' }
-];
-
-const TASKBAR_BLOCK_LABELS = Object.freeze({
-  nav: 'Navegación (Atrás · Adelante · Recargar · Inicio)',
-  address: 'Barra Omnibox (Dirección y búsqueda)',
-  pinned: 'Accesos y herramientas fijadas',
-  extensions: 'Botón Extensiones',
-  menu: 'Menú principal de Fennec'
-});
-
 function getTaskbarConfig() {
   state.settings.taskbar = normalizeTaskbarSettings(state.settings.taskbar, state.settings);
   return state.settings.taskbar;
@@ -12227,26 +12226,23 @@ function openTaskbarCustomizer() {
   hideExtensionsMenu();
   hideToolbarContextMenu();
   try { closeOmniboxSuggestions(); } catch {}
-  const dialog = $('#taskbarDialog');
-  if (!dialog) {
-    toast('No se encontró el editor de barra de tareas.');
-    return false;
-  }
   $$('dialog[open]').forEach(d => {
-    if (d !== dialog) {
-      try { d.close(); } catch {}
-    }
+    try { d.close(); } catch {}
   });
+  const tab = ensureActiveTab();
+  if (tab) {
+    if (tab.url !== INTERNAL_PAGE_URLS.taskbar) {
+      navigate(tab, INTERNAL_PAGE_URLS.taskbar);
+    } else {
+      activate(tab.id);
+    }
+  }
   try {
     renderTaskbarDialogUI();
   } catch (err) {
     console.error('Error al preparar el editor de barra de tareas:', err);
   }
-  const opened = openChromeDialog('#taskbarDialog');
-  if (!opened && !dialog.open) {
-    setTimeout(() => { openChromeDialog('#taskbarDialog'); }, 0);
-  }
-  return Boolean(dialog.open);
+  return true;
 }
 
 function hideToolbarContextMenu() {

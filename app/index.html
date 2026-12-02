@@ -374,14 +374,109 @@
       </div>
     </section>
     <section id="taskbarPage" class="internal-page internal-scroll" data-internal-page="taskbar" hidden>
-      <div class="internal-document">
-        <p class="eyebrow">FENDEV · BARRA DE TAREAS</p>
-        <h1>Personalizar barra de tareas</h1>
-        <p class="subtitle">Configura botones, orden, accesos fijados, diseño flotante/cristal y colores propios sin depender de ningún tema.</p>
-        <div class="extension-studio-launcher taskbar-customize-launcher">
-          <p class="dialog-copy package-copy"><b>Editor visual de la barra de tareas:</b> abre el panel completo para elegir estilo, densidad, disposición, accesos rápidos fijados y transparencia en tiempo real.</p>
-          <div class="extension-builder-actions">
-            <button id="openTaskbarPageBtn" class="primary-button" type="button">Abrir editor de barra de tareas</button>
+      <div class="internal-document taskbar-studio-document">
+        <div class="taskbar-page-head">
+          <div>
+            <p class="eyebrow">FENDEV · PERSONALIZACIÓN INDEPENDIENTE · SIN REQUISITO DE TEMAS</p>
+            <h1 id="taskbarDialogTitle">Personalizar barra de tareas</h1>
+            <p class="subtitle">Ajusta botones, orden, accesos fijados, estilo, tamaño y colores de la barra de navegación y tareas en tiempo real. Funciona en cualquier tema.</p>
+          </div>
+          <div class="taskbar-page-head-actions">
+            <button id="tbResetBtn" class="secondary-button" type="button">Restaurar predeterminada</button>
+          </div>
+        </div>
+
+        <div class="taskbar-page-grid">
+          <div class="taskbar-page-card">
+            <h3>Estilo y posición</h3>
+            <div class="taskbar-grid-controls">
+              <label class="setting-select">Posición en pantalla
+                <select id="tbTabsPosition">
+                  <option value="top">Arriba (predeterminado)</option>
+                  <option value="bottom">Abajo (estilo Dock)</option>
+                </select>
+              </label>
+              <label class="setting-select">Estilo visual
+                <select id="tbStyleSelect">
+                  <option value="theme">Seguir tema actual</option>
+                  <option value="glass">Cristal translúcido (Glass)</option>
+                  <option value="floating">Barra flotante (Dock)</option>
+                  <option value="solid">Sólido personalizado</option>
+                  <option value="minimal">Compacto minimalista</option>
+                </select>
+              </label>
+              <label class="setting-select">Tamaño de barra
+                <select id="tbDensitySelect">
+                  <option value="compact">Compacta (46 px)</option>
+                  <option value="normal">Normal (58 px)</option>
+                  <option value="large">Grande (66 px)</option>
+                </select>
+              </label>
+              <label class="setting-select">Forma de botones y Omnibox
+                <select id="tbShapeSelect">
+                  <option value="pill">Cápsula (redondeado)</option>
+                  <option value="rounded">Suave (moderno)</option>
+                  <option value="square">Recto (técnico)</option>
+                </select>
+              </label>
+              <label class="setting-select">Disposición horizontal
+                <select id="tbLayoutSelect">
+                  <option value="standard">Estándar</option>
+                  <option value="centered">Omnibox centrado</option>
+                  <option value="compact-left">Navegación agrupada + derecha</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="taskbar-page-card">
+            <h3>Colores propios de la barra (opcional)</h3>
+            <div class="taskbar-color-card">
+              <label class="theme-toggle-check taskbar-custom-toggle">
+                <input id="tbCustomColors" type="checkbox">
+                <span>Usar colores y transparencia propios en la barra (anula el color del tema activo)</span>
+              </label>
+              <div class="theme-color-grid taskbar-color-pickers">
+                <label class="theme-color-field"><span>Fondo de barra</span><input id="tbBgColor" type="color" value="#1e1930"></label>
+                <label class="theme-color-field"><span>Color de texto/iconos</span><input id="tbTextColor" type="color" value="#f7f3ff"></label>
+                <label class="theme-color-field"><span>Color acento/borde</span><input id="tbAccentColor" type="color" value="#ff7139"></label>
+              </div>
+              <div class="theme-sliders-grid">
+                <label>Opacidad de barra (<span id="tbAlphaVal">92%</span>)<input id="tbAlpha" type="range" min="45" max="100" step="1" value="92"></label>
+                <label>Desenfoque de fondo (<span id="tbBlurVal">14px</span>)<input id="tbBlur" type="range" min="0" max="28" step="1" value="14"></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="taskbar-page-card">
+            <h3>Botones visibles</h3>
+            <div id="tbControlsList" class="taskbar-controls-list"></div>
+          </div>
+
+          <div class="taskbar-page-card">
+            <h3>Orden de bloques en la barra</h3>
+            <div class="taskbar-order-card">
+              <div class="theme-visual-section-head">
+                <b>Reordenar secciones</b>
+                <small>Mueve a izquierda o derecha</small>
+              </div>
+              <div id="tbBlockOrderList" class="taskbar-order-list"></div>
+            </div>
+          </div>
+
+          <div class="taskbar-page-card taskbar-page-card-wide">
+            <h3>Accesos y utilidades fijadas en la barra</h3>
+            <label class="theme-toggle-check taskbar-custom-toggle">
+              <input id="tbShowPinnedLabels" type="checkbox">
+              <span>Mostrar etiqueta de texto junto a cada acceso fijado</span>
+            </label>
+            <div id="tbPinnedToolsGrid" class="taskbar-pinned-grid"></div>
+            <form id="tbAddCustomPinForm" class="shortcut-form taskbar-pin-form">
+              <label>Nombre del acceso<input id="tbCustomPinName" maxlength="20" required placeholder="Ej. YouTube"></label>
+              <label>URL o <code>fendev://</code><input id="tbCustomPinUrl" required inputmode="url" placeholder="https://youtube.com"></label>
+              <button class="primary-button" type="submit">Fijar en barra</button>
+            </form>
+            <div id="tbCustomPinsList" class="taskbar-custom-pins-list"></div>
           </div>
         </div>
       </div>
@@ -1277,101 +1372,6 @@
         <button id="setupNextBtn" class="primary-button" type="button" data-i18n="setup.next">Siguiente</button>
       </div>
     </footer>
-  </dialog>
-  <dialog id="taskbarDialog" class="panel-dialog taskbar-dialog" aria-labelledby="taskbarDialogTitle">
-    <div class="dialog-head">
-      <div>
-        <span class="eyebrow">PERSONALIZACIÓN INDEPENDIENTE · SIN REQUISITO DE TEMAS</span>
-        <h2 id="taskbarDialogTitle">Personalizar barra de tareas</h2>
-      </div>
-      <button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-    </div>
-    <p class="dialog-copy">Ajusta botones, orden, accesos fijados, estilo, tamaño y colores de la barra de navegación y tareas. Funciona en cualquier tema sin necesidad de crear ni usar temas externos.</p>
-
-    <h3>Estilo y posición</h3>
-    <div class="taskbar-grid-controls">
-      <label class="setting-select">Posición en pantalla
-        <select id="tbTabsPosition">
-          <option value="top">Arriba (predeterminado)</option>
-          <option value="bottom">Abajo (estilo Dock)</option>
-        </select>
-      </label>
-      <label class="setting-select">Estilo visual
-        <select id="tbStyleSelect">
-          <option value="theme">Seguir tema actual</option>
-          <option value="glass">Cristal translúcido (Glass)</option>
-          <option value="floating">Barra flotante (Dock)</option>
-          <option value="solid">Sólido personalizado</option>
-          <option value="minimal">Compacto minimalista</option>
-        </select>
-      </label>
-      <label class="setting-select">Tamaño de barra
-        <select id="tbDensitySelect">
-          <option value="compact">Compacta (46 px)</option>
-          <option value="normal">Normal (58 px)</option>
-          <option value="large">Grande (66 px)</option>
-        </select>
-      </label>
-      <label class="setting-select">Forma de botones y Omnibox
-        <select id="tbShapeSelect">
-          <option value="pill">Cápsula (redondeado)</option>
-          <option value="rounded">Suave (moderno)</option>
-          <option value="square">Recto (técnico)</option>
-        </select>
-      </label>
-      <label class="setting-select">Disposición horizontal
-        <select id="tbLayoutSelect">
-          <option value="standard">Estándar</option>
-          <option value="centered">Omnibox centrado</option>
-          <option value="compact-left">Navegación agrupada + derecha</option>
-        </select>
-      </label>
-    </div>
-
-    <h3>Colores propios de la barra (opcional)</h3>
-    <div class="taskbar-color-card">
-      <label class="theme-toggle-check taskbar-custom-toggle">
-        <input id="tbCustomColors" type="checkbox">
-        <span>Usar colores y transparencia propios en la barra (anula el color del tema activo)</span>
-      </label>
-      <div class="theme-color-grid taskbar-color-pickers">
-        <label class="theme-color-field"><span>Fondo de barra</span><input id="tbBgColor" type="color" value="#1e1930"></label>
-        <label class="theme-color-field"><span>Color de texto/iconos</span><input id="tbTextColor" type="color" value="#f7f3ff"></label>
-        <label class="theme-color-field"><span>Color acento/borde</span><input id="tbAccentColor" type="color" value="#ff7139"></label>
-      </div>
-      <div class="theme-sliders-grid">
-        <label>Opacidad de barra (<span id="tbAlphaVal">92%</span>)<input id="tbAlpha" type="range" min="45" max="100" step="1" value="92"></label>
-        <label>Desenfoque de fondo (<span id="tbBlurVal">14px</span>)<input id="tbBlur" type="range" min="0" max="28" step="1" value="14"></label>
-      </div>
-    </div>
-
-    <h3>Botones visibles y orden</h3>
-    <div id="tbControlsList" class="taskbar-controls-list"></div>
-    <div class="taskbar-order-card">
-      <div class="theme-visual-section-head">
-        <b>Orden de bloques en la barra</b>
-        <small>Mueve a izquierda o derecha</small>
-      </div>
-      <div id="tbBlockOrderList" class="taskbar-order-list"></div>
-    </div>
-
-    <h3>Accesos y utilidades fijadas en la barra</h3>
-    <label class="theme-toggle-check taskbar-custom-toggle">
-      <input id="tbShowPinnedLabels" type="checkbox">
-      <span>Mostrar etiqueta de texto junto a cada acceso fijado</span>
-    </label>
-    <div id="tbPinnedToolsGrid" class="taskbar-pinned-grid"></div>
-    <form id="tbAddCustomPinForm" class="shortcut-form taskbar-pin-form">
-      <label>Nombre del acceso<input id="tbCustomPinName" maxlength="20" required placeholder="Ej. YouTube"></label>
-      <label>URL o <code>fendev://</code><input id="tbCustomPinUrl" required inputmode="url" placeholder="https://youtube.com"></label>
-      <button class="primary-button" type="submit">Fijar en barra</button>
-    </form>
-    <div id="tbCustomPinsList" class="taskbar-custom-pins-list"></div>
-
-    <div class="taskbar-dialog-footer">
-      <button id="tbResetBtn" class="secondary-button" type="button">Restaurar barra predeterminada</button>
-      <button class="primary-button" type="button" data-close>Listo</button>
-    </div>
   </dialog>
   <div id="auroraPointerLight" class="aurora-pointer-light" aria-hidden="true"></div>
   <div class="toast" id="toast" role="status"></div>
