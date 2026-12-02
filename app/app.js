@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.86';
+const APP_VERSION = '1.1.87';
 const APP_CODENAME = 'Mountain';
 const BUILD_UPDATE_CHANNEL = 'mountain';
 const FENDEV_VERSION = '1.3.0';
@@ -10984,6 +10984,10 @@ function renderThemeStudio() {
     const target = state.userThemes.find(item => item.id === pendingThemeStudioEditId);
     pendingThemeStudioEditId = '';
     if (target) loadThemeIntoStudioEditor(target);
+  } else if (!$('#themeStudioEditingId')?.value.trim() && !$('#themeStudioName')?.value.trim()) {
+    const activeFctId = String(state.theme || '').startsWith('fct:') ? String(state.theme).slice(4) : '';
+    const activeTheme = activeFctId ? state.userThemes.find(item => item.id === activeFctId) : null;
+    if (activeTheme) loadThemeIntoStudioEditor(activeTheme);
   }
   const activeEditId = $('#themeStudioEditingId')?.value.trim();
   if ($('#themeStudioCount')) $('#themeStudioCount').textContent = String(state.userThemes.length);
@@ -11000,9 +11004,8 @@ function renderThemeStudio() {
     const head = document.createElement('div');
     head.className = 'ext-studio-item-head';
     const dot = document.createElement('span');
-    dot.className = 'fsvg-inline-badge';
-    dot.style.background = item.colors?.accent || 'var(--accent)';
-    appendFennecIcon(dot, 'theme', 'theme');
+    dot.className = 'theme-item-swatch';
+    dot.style.background = `linear-gradient(135deg, ${item.colors?.page || '#171321'} 0%, ${item.colors?.accent || '#ff7139'} 100%)`;
     const b = document.createElement('b');
     b.textContent = item.name;
     head.append(dot, b);

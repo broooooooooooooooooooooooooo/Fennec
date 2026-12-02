@@ -227,3 +227,9 @@ Versión 1.1.86 (Code Name: Mountain):
   - **Iconos customizados y animaciones para iconos**: reemplaza cada slot de icono de la barra y buscador (`back`, `forward`, `reload`, `home`, `newTab`, `tabGroups`, `bookmark`, `extensions`, `menu`, `lock`, `search`, `homeHero`) mediante `<svg>` sanitizado (100% compatible con Trusted Types), biblioteca `/icons/*.svg` o imagen, con animaciones independientes de reposo (`pulse`, `float`, `glow-breathe`, `swing`, `spin-slow`, `neon-flicker`), *hover* (`scale-pop`, `bounce`, `spin-360`, `wobble`, `shake-fun`, `neon-burst`, `flip-y`), carga y `@keyframes` CSS propios.
   - Respeta las restricciones del CSP de Chrome IWA: el icono de instalación de la app ChromeOS en el lanzador se mantiene fijo por seguridad del Web Bundle firmado.
 
+Versión 1.1.87 (Code Name: Mountain):
+- **Rediseño y corrección de bugs de UI en `fendev://theme` y `fendev://extensions`**:
+  - Corrección de desbordamiento horizontal en CSS Grid (`min-width: 0` en paneles, pestañas de código, `<pre>` y campos de formulario) y ampliación real del contenedor de estudio (`width: min(1260px, 100%)`).
+  - Corrección de colisiones CSS sobre botones de subida (`label.ext-import-label`), inputs ocultos `.viewer-input`, checkboxes, selectores de color y botón **Eliminar** inline (antes estirado al 100%).
+  - Barra lateral fija (*sticky*), pestañas segmentadas limpias, muestra de color real por tema en la lista lateral, precarga automática del tema `.fct` activo y elevación `z-index` sobre escenas de fondo.
+
