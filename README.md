@@ -208,3 +208,10 @@ Versión 1.1.83 (Code Name: Mountain):
   - Actualización en vivo de los favicons en la barra de pestañas (`updateTabInStrip`), sin parpadeo ni doble icono, con cadena de respaldo multiproveedor (`iconData` → `<link>` → Google S2 → DuckDuckGo IP3 → `/favicon.ico`).
   - Iconos `.svg` animados para pestañas internas `fendev://` y logo de Fennec en pestañas nuevas, además de favicons unificados en Omnibox, marcadores, historial y accesos rápidos.
 
+Versión 1.1.84 (Code Name: Mountain):
+- **Corrección definitiva de favicons y títulos de pestaña**:
+  - Reescritura de `runFrameScript` para usar la firma oficial Promise de un argumento en Controlled Frame (`executeScript({ code })`), desempaquetado compatible de `{ result }` y tiempo límite seguro para evitar bloqueos de extracción (`metadataRequestPending`).
+  - Aislamiento `try/catch` en la inspección de colores/DOM de `updatePageMetadata` para garantizar que el título real (`document.title`) y `<link rel="icon">` se devuelvan incluso si una página restringe estilos o carga de forma temprana.
+  - Captura síncrona mediante caché en página (`window.__fennecFaviconCache`) + re-consulta automática para convertir `<link rel="icon">` a `data:image/png` sin sufrir serialización vacía de `Promise`.
+  - Incorporación prioritaria de `t0.gstatic.com/faviconV2` con cabecera `Cross-Origin-Resource-Policy: cross-origin` directa (compatible con aislamiento COEP de ChromeOS IWA sin salto 301) y corrección CSS de `[hidden]` sobre `.shortcut-icon`, `.library-favicon` y `.brand-mark`.
+

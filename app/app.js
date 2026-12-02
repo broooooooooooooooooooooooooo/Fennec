@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.83';
+const APP_VERSION = '1.1.84';
 const APP_CODENAME = 'Mountain';
 const BUILD_UPDATE_CHANNEL = 'mountain';
 const FENDEV_VERSION = '1.3.0';
@@ -905,6 +905,7 @@ function getFaviconCandidates(url) {
     }
     const host = parsed.hostname;
     if (host && host !== 'localhost' && !/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) {
+      push(`https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=${encodeURIComponent(parsed.origin)}&size=64`);
       push(`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`);
       push(`https://icons.duckduckgo.com/ip3/${encodeURIComponent(host)}.ico`);
     }
@@ -1004,19 +1005,36 @@ function attachFavicon(container, url, fallbackClass, letter) {
   container.append(image);
 }
 
-function runFrameScript(frame, code) {
+function runFrameScript(frame, code, timeoutMs = 2500) {
   if (typeof frame?.executeScript !== 'function') return Promise.resolve(null);
   return new Promise(resolve => {
     let settled = false;
+    let timer = 0;
+    const unwrap = result => {
+      const first = Array.isArray(result) ? result[0] : result;
+      if (first && typeof first === 'object' && 'result' in first && Object.keys(first).length <= 2) {
+        return first.result;
+      }
+      return first;
+    };
     const finish = result => {
       if (settled) return;
       settled = true;
-      resolve(Array.isArray(result) ? result[0] : result);
+      if (timer) clearTimeout(timer);
+      resolve(unwrap(result));
     };
+    timer = setTimeout(() => finish(null), timeoutMs);
     try {
-      const maybePromise = frame.executeScript({ code }, result => finish(result));
+      const maybePromise = frame.executeScript({ code });
       if (maybePromise && typeof maybePromise.then === 'function') {
         maybePromise.then(finish, () => finish(null));
+        return;
+      }
+    } catch {}
+    try {
+      const legacyResult = frame.executeScript({ code }, result => finish(result));
+      if (legacyResult && typeof legacyResult.then === 'function') {
+        legacyResult.then(finish, () => finish(null));
       }
     } catch {
       finish(null);
@@ -1045,149 +1063,181 @@ function updatePageMetadata(tab) {
   const requestedUrl = tab.url;
   tab.metadataRequestPending = true;
   const code = `(()=>{
-    const isTransparent = value => !value || value === 'transparent' || /^rgba\\([^)]*,\\s*0(?:\\.0+)?\\s*\\)$/i.test(value) || /\\/\\s*0(?:\\.0+)?%?\\s*\\)$/i.test(value);
-    const probeCanvas = document.createElement('canvas');
-    probeCanvas.width = 1;
-    probeCanvas.height = 1;
-    const probeCtx = probeCanvas.getContext('2d');
-    const normalizeColor = value => {
-      const raw = String(value || '').trim();
-      if (!raw || isTransparent(raw)) return '';
-      if (/^#([\\da-f]{3}|[\\da-f]{6})$/i.test(raw) || /^rgba?\\(\\s*\\d+\\s*,\\s*\\d+\\s*,\\s*\\d+(?:\\s*,\\s*[\\d.]+)?\\s*\\)$/i.test(raw)) return raw;
-      if (!probeCtx) return raw;
-      try {
-        probeCtx.clearRect(0, 0, 1, 1);
-        probeCtx.fillStyle = 'rgba(0,0,0,0)';
-        probeCtx.fillStyle = raw;
-        probeCtx.fillRect(0, 0, 1, 1);
-        const [r, g, b, a] = probeCtx.getImageData(0, 0, 1, 1).data;
-        if (a === 0) return '';
-        return a >= 254 ? 'rgb(' + r + ', ' + g + ', ' + b + ')' : 'rgba(' + r + ', ' + g + ', ' + b + ', ' + (a / 255).toFixed(3) + ')';
-      } catch {
-        return raw;
-      }
-    };
-    const isColorful = color => {
-      const normalized = normalizeColor(color);
-      const match = normalized.match(/(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)/);
-      if (!match) return false;
-      const r = Number(match[1]), g = Number(match[2]), b = Number(match[3]);
-      const max = Math.max(r, g, b), min = Math.min(r, g, b);
-      return max - min >= 36 && max >= 55 && min <= 220;
-    };
-    const extractGradientColor = bgImage => {
-      if (!bgImage || bgImage === 'none') return '';
-      const match = bgImage.match(/#[\\da-f]{3,8}\\b|(?:rgba?|hsla?|oklch|oklab|color)\\([^)]+\\)/i);
-      return match ? normalizeColor(match[0]) : '';
-    };
-    const effectiveBackground = element => {
-      if (!element || element.nodeType !== 1) return '';
-      const style = getComputedStyle(element);
-      if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return '';
-      if (!isTransparent(style.backgroundColor)) return normalizeColor(style.backgroundColor);
-      return extractGradientColor(style.backgroundImage);
-    };
-    const resolvePointColor = (x, y) => {
-      const stack = typeof document.elementsFromPoint === 'function'
-        ? document.elementsFromPoint(x, y)
-        : [document.elementFromPoint(x, y)].filter(Boolean);
-      for (const node of stack) {
-        if (!node || node.id === '__fennecPointer') continue;
-        const color = effectiveBackground(node);
-        if (color) return color;
-      }
-      return '';
-    };
-    const width = Math.max(1, innerWidth);
-    const height = Math.max(1, innerHeight);
-    const viewportArea = width * height;
-    const sampleXs = [0.06, 0.2, 0.35, 0.5, 0.65, 0.8, 0.94].map(ratio => Math.min(width - 2, Math.max(2, Math.round(width * ratio))));
-    const sampleYs = [2, 8, 18, 32].map(y => Math.min(height - 2, y));
-    const topHits = new Map();
-    let totalWeight = 0;
-    for (const y of sampleYs) {
-      const rowWeight = y <= 10 ? 2.4 : 1.15;
-      for (const x of sampleXs) {
-        const color = resolvePointColor(x, y);
-        if (color) {
-          topHits.set(color, (topHits.get(color) || 0) + rowWeight);
-          totalWeight += rowWeight;
-        }
-      }
-    }
-    const topWinner = [...topHits.entries()].sort((a, b) => b[1] - a[1])[0];
-    const topBarColor = topWinner?.[0] || '';
-    const topBarConfidence = topWinner && totalWeight > 0 ? Number((topWinner[1] / totalWeight).toFixed(2)) : 0;
-    const metas = [...document.querySelectorAll('meta[name="theme-color" i]')];
-    const matchingMeta = metas.find(meta => meta.content?.trim() && meta.media && window.matchMedia(meta.media).matches)
-      || metas.find(meta => meta.content?.trim() && !meta.media)
-      || metas[0];
-    const themeColor = normalizeColor(matchingMeta?.content?.trim() || '');
-    const palette = [...document.querySelectorAll('header,nav,[role="banner"],[class*="header" i],[class*="navbar" i],[class*="masthead" i],[class*="topbar" i],[class*="toolbar" i],[class*="hero" i],main,article,section,aside')].slice(0, 140).map(element => {
-      const rect = element.getBoundingClientRect();
-      if (rect.width < 20 || rect.height < 16) return null;
-      const color = effectiveBackground(element);
-      if (!color) return null;
-      const visibleW = Math.max(0, Math.min(width, rect.right) - Math.max(0, rect.left));
-      const visibleH = Math.max(0, Math.min(height, rect.bottom) - Math.max(0, rect.top));
-      if (visibleW < 20 || visibleH < 14) return null;
-      const areaRatio = (visibleW * visibleH) / viewportArea;
-      const isTopBanner = rect.top <= 72 && visibleW >= width * 0.45 && rect.height <= 260;
-      const weight = isTopBanner ? Math.max(0.45, (visibleW / width) * 0.85) : areaRatio;
-      if (weight < 0.025) return null;
-      return { color, weight: Math.min(1.5, weight), top: rect.top <= 72 };
-    }).filter(Boolean).sort((a, b) => b.weight - a.weight).slice(0, 12);
-    let accentColor = isColorful(themeColor) ? themeColor : '';
-    if (!accentColor) {
-      const accentCandidate = [...document.querySelectorAll('button,[role="button"],a[class*="btn" i],a[class*="primary" i],header a,nav a,a,h1')].slice(0, 90).map(el => {
-        const bg = effectiveBackground(el);
-        if (bg && isColorful(bg)) return bg;
-        const st = getComputedStyle(el);
-        const fg = normalizeColor(st.color);
-        return fg && isColorful(fg) ? fg : '';
-      }).find(Boolean);
-      if (accentCandidate) accentColor = accentCandidate;
-    }
-    const docScheme = (getComputedStyle(document.documentElement).colorScheme || getComputedStyle(document.body || document.documentElement).colorScheme || '').toLowerCase();
-    const prefersDark = docScheme.includes('dark') && !docScheme.includes('light');
     const pickBestIcon = () => {
-      const links = [...document.querySelectorAll('link[rel*="icon" i]')];
-      let bestHref = '';
-      let bestScore = -1;
-      for (const link of links) {
-        const href = (link.href || link.getAttribute('href') || '').trim();
-        if (!href) continue;
-        const rel = (link.rel || '').toLowerCase();
-        const type = (link.type || '').toLowerCase();
-        const sizes = (link.getAttribute('sizes') || '').toLowerCase();
-        let score = 10;
-        if (rel.includes('mask-icon')) score -= 6;
-        if (rel.includes('apple-touch-icon')) score += 2;
-        if (rel.includes('icon')) score += 4;
-        if (type.includes('svg') || href.toLowerCase().includes('.svg')) score += 8;
-        if (type.includes('png') || href.toLowerCase().includes('.png')) score += 5;
-        const sizeMatch = sizes.match(/(\d+)\s*x\s*(\d+)/);
-        if (sizeMatch) {
-          const px = parseInt(sizeMatch[1], 10);
-          if (px >= 32 && px <= 192) score += 6;
-          else if (px > 192) score += 3;
+      try {
+        const links = [...document.querySelectorAll('link[rel*="icon" i]')];
+        let bestHref = '';
+        let bestScore = -1;
+        for (const link of links) {
+          const href = (link.href || link.getAttribute('href') || '').trim();
+          if (!href) continue;
+          const rel = (link.rel || '').toLowerCase();
+          const type = (link.type || '').toLowerCase();
+          const sizes = (link.getAttribute('sizes') || '').toLowerCase();
+          let score = 10;
+          if (rel.includes('mask-icon')) score -= 6;
+          if (rel.includes('apple-touch-icon')) score += 2;
+          if (rel.includes('icon')) score += 4;
+          if (type.includes('svg') || href.toLowerCase().includes('.svg')) score += 8;
+          if (type.includes('png') || href.toLowerCase().includes('.png')) score += 5;
+          const sizeMatch = sizes.match(/(\\d+)\\s*x\\s*(\\d+)/);
+          if (sizeMatch) {
+            const px = parseInt(sizeMatch[1], 10);
+            if (px >= 32 && px <= 192) score += 6;
+            else if (px > 192) score += 3;
+          }
+          if (score > bestScore) {
+            bestScore = score;
+            bestHref = href;
+          }
         }
-        if (score > bestScore) {
-          bestScore = score;
-          bestHref = href;
+        if (bestHref) {
+          try { return new URL(bestHref, location.href).href; } catch { return bestHref; }
         }
+        try { return new URL('/favicon.ico', location.href).href; } catch { return ''; }
+      } catch {
+        return '';
       }
-      if (bestHref) {
-        try { return new URL(bestHref, location.href).href; } catch { return bestHref; }
-      }
-      try { return new URL('/favicon.ico', location.href).href; } catch { return ''; }
     };
+    const resolvedTitle = (() => {
+      try {
+        return (document.title || document.querySelector('meta[name="application-name"]')?.content || document.querySelector('meta[property="og:site_name"]')?.content || '').trim();
+      } catch {
+        return '';
+      }
+    })();
+    const resolvedIcon = pickBestIcon();
+    let cachedIconData = '';
+    try {
+      const cache = window.__fennecFaviconCache;
+      if (cache && cache.src === resolvedIcon && typeof cache.dataUrl === 'string' && cache.dataUrl.startsWith('data:image/')) {
+        cachedIconData = cache.dataUrl;
+      }
+    } catch {}
+    let background = '';
+    let rootBackground = '';
+    let topBarColor = '';
+    let topBarConfidence = 0;
+    let themeColor = '';
+    let accentColor = '';
+    let prefersDark = false;
+    let palette = [];
+    try {
+      const isTransparent = value => !value || value === 'transparent' || /^rgba\\([^)]*,\\s*0(?:\\.0+)?\\s*\\)$/i.test(value) || /\\/\\s*0(?:\\.0+)?%?\\s*\\)$/i.test(value);
+      const probeCanvas = document.createElement('canvas');
+      probeCanvas.width = 1;
+      probeCanvas.height = 1;
+      const probeCtx = probeCanvas.getContext('2d');
+      const normalizeColor = value => {
+        const raw = String(value || '').trim();
+        if (!raw || isTransparent(raw)) return '';
+        if (/^#([\\da-f]{3}|[\\da-f]{6})$/i.test(raw) || /^rgba?\\(\\s*\\d+\\s*,\\s*\\d+\\s*,\\s*\\d+(?:\\s*,\\s*[\\d.]+)?\\s*\\)$/i.test(raw)) return raw;
+        if (!probeCtx) return raw;
+        try {
+          probeCtx.clearRect(0, 0, 1, 1);
+          probeCtx.fillStyle = 'rgba(0,0,0,0)';
+          probeCtx.fillStyle = raw;
+          probeCtx.fillRect(0, 0, 1, 1);
+          const [r, g, b, a] = probeCtx.getImageData(0, 0, 1, 1).data;
+          if (a === 0) return '';
+          return a >= 254 ? 'rgb(' + r + ', ' + g + ', ' + b + ')' : 'rgba(' + r + ', ' + g + ', ' + b + ', ' + (a / 255).toFixed(3) + ')';
+        } catch {
+          return raw;
+        }
+      };
+      const isColorful = color => {
+        const normalized = normalizeColor(color);
+        const match = normalized.match(/(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)/);
+        if (!match) return false;
+        const r = Number(match[1]), g = Number(match[2]), b = Number(match[3]);
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        return max - min >= 36 && max >= 55 && min <= 220;
+      };
+      const extractGradientColor = bgImage => {
+        if (!bgImage || bgImage === 'none') return '';
+        const match = bgImage.match(/#[\\da-f]{3,8}\\b|(?:rgba?|hsla?|oklch|oklab|color)\\([^)]+\\)/i);
+        return match ? normalizeColor(match[0]) : '';
+      };
+      const effectiveBackground = element => {
+        if (!element || element.nodeType !== 1) return '';
+        const style = getComputedStyle(element);
+        if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return '';
+        if (!isTransparent(style.backgroundColor)) return normalizeColor(style.backgroundColor);
+        return extractGradientColor(style.backgroundImage);
+      };
+      const resolvePointColor = (x, y) => {
+        const stack = typeof document.elementsFromPoint === 'function'
+          ? document.elementsFromPoint(x, y)
+          : [document.elementFromPoint(x, y)].filter(Boolean);
+        for (const node of stack) {
+          if (!node || node.id === '__fennecPointer') continue;
+          const color = effectiveBackground(node);
+          if (color) return color;
+        }
+        return '';
+      };
+      const width = Math.max(1, innerWidth);
+      const height = Math.max(1, innerHeight);
+      const viewportArea = width * height;
+      const sampleXs = [0.06, 0.2, 0.35, 0.5, 0.65, 0.8, 0.94].map(ratio => Math.min(width - 2, Math.max(2, Math.round(width * ratio))));
+      const sampleYs = [2, 8, 18, 32].map(y => Math.min(height - 2, y));
+      const topHits = new Map();
+      let totalWeight = 0;
+      for (const y of sampleYs) {
+        const rowWeight = y <= 10 ? 2.4 : 1.15;
+        for (const x of sampleXs) {
+          const color = resolvePointColor(x, y);
+          if (color) {
+            topHits.set(color, (topHits.get(color) || 0) + rowWeight);
+            totalWeight += rowWeight;
+          }
+        }
+      }
+      const topWinner = [...topHits.entries()].sort((a, b) => b[1] - a[1])[0];
+      topBarColor = topWinner?.[0] || '';
+      topBarConfidence = topWinner && totalWeight > 0 ? Number((topWinner[1] / totalWeight).toFixed(2)) : 0;
+      const metas = [...document.querySelectorAll('meta[name="theme-color" i]')];
+      const matchingMeta = metas.find(meta => meta.content?.trim() && meta.media && window.matchMedia(meta.media).matches)
+        || metas.find(meta => meta.content?.trim() && !meta.media)
+        || metas[0];
+      themeColor = normalizeColor(matchingMeta?.content?.trim() || '');
+      palette = [...document.querySelectorAll('header,nav,[role="banner"],[class*="header" i],[class*="navbar" i],[class*="masthead" i],[class*="topbar" i],[class*="toolbar" i],[class*="hero" i],main,article,section,aside')].slice(0, 140).map(element => {
+        const rect = element.getBoundingClientRect();
+        if (rect.width < 20 || rect.height < 16) return null;
+        const color = effectiveBackground(element);
+        if (!color) return null;
+        const visibleW = Math.max(0, Math.min(width, rect.right) - Math.max(0, rect.left));
+        const visibleH = Math.max(0, Math.min(height, rect.bottom) - Math.max(0, rect.top));
+        if (visibleW < 20 || visibleH < 14) return null;
+        const areaRatio = (visibleW * visibleH) / viewportArea;
+        const isTopBanner = rect.top <= 72 && visibleW >= width * 0.45 && rect.height <= 260;
+        const weight = isTopBanner ? Math.max(0.45, (visibleW / width) * 0.85) : areaRatio;
+        if (weight < 0.025) return null;
+        return { color, weight: Math.min(1.5, weight), top: rect.top <= 72 };
+      }).filter(Boolean).sort((a, b) => b.weight - a.weight).slice(0, 12);
+      accentColor = isColorful(themeColor) ? themeColor : '';
+      if (!accentColor) {
+        const accentCandidate = [...document.querySelectorAll('button,[role="button"],a[class*="btn" i],a[class*="primary" i],header a,nav a,a,h1')].slice(0, 90).map(el => {
+          const bg = effectiveBackground(el);
+          if (bg && isColorful(bg)) return bg;
+          const st = getComputedStyle(el);
+          const fg = normalizeColor(st.color);
+          return fg && isColorful(fg) ? fg : '';
+        }).find(Boolean);
+        if (accentCandidate) accentColor = accentCandidate;
+      }
+      const docScheme = (getComputedStyle(document.documentElement).colorScheme || getComputedStyle(document.body || document.documentElement).colorScheme || '').toLowerCase();
+      prefersDark = docScheme.includes('dark') && !docScheme.includes('light');
+      background = document.body ? effectiveBackground(document.body) : '';
+      rootBackground = document.documentElement ? effectiveBackground(document.documentElement) : '';
+    } catch {}
     return JSON.stringify({
       url: location.href,
-      title: (document.title || document.querySelector('meta[name="application-name"]')?.content || document.querySelector('meta[property="og:site_name"]')?.content || '').trim(),
-      icon: pickBestIcon(),
-      background: effectiveBackground(document.body),
-      rootBackground: effectiveBackground(document.documentElement),
+      title: resolvedTitle,
+      icon: resolvedIcon,
+      iconData: cachedIconData,
+      background,
+      rootBackground,
       topBarColor,
       topBarConfidence,
       themeColor,
@@ -1223,6 +1273,7 @@ function updatePageMetadata(tab) {
     if (state.activeId === tab.id && state.theme === 'automatic') applyAutomaticTheme(tab);
     const title = state.settings.rememberSiteNames ? String(metadata.title || '').trim().slice(0, 100) : '';
     const icon = String(metadata.icon || '').trim();
+    const inlineFromPage = typeof metadata.iconData === 'string' && metadata.iconData.startsWith('data:image/') && metadata.iconData.length <= 24000 ? metadata.iconData : '';
     let changed = false;
     let originForFavicon = '';
     let shouldInlineFavicon = false;
@@ -1230,7 +1281,7 @@ function updatePageMetadata(tab) {
       const origin = new URL(activeUrl).origin;
       originForFavicon = origin;
       const previous = state.siteMetadata[origin] || {};
-      const inlineReady = icon.startsWith('data:image/') && icon.length <= 24000 ? icon : '';
+      const inlineReady = inlineFromPage || (icon.startsWith('data:image/') && icon.length <= 24000 ? icon : '');
       const next = {
         ...previous,
         ...(title ? { title } : {}),
@@ -1263,7 +1314,11 @@ function updatePageMetadata(tab) {
       }
       if (historyItem && $('#historyDialog').open) renderHistory();
     }
-    if (changed) updateTabInStrip(tab);
+    if (changed) {
+      updateTabInStrip(tab);
+      if ($('#bookmarksDialog')?.open) renderBookmarks();
+      if ($('#historyDialog')?.open) renderHistory();
+    }
     if (shouldInlineFavicon && originForFavicon) {
       extractFaviconDataUrl(tab, originForFavicon, icon);
     }
@@ -1276,64 +1331,80 @@ function extractFaviconDataUrl(tab, origin, iconUrl) {
   const key = `${origin}|${iconUrl}`;
   if (!tab?.frame || !origin || !iconUrl || pendingFaviconInlines.has(key)) return;
   pendingFaviconInlines.add(key);
-  const inlineCode = `(async () => {
+  const inlineCode = `(() => {
     try {
       const target = ${JSON.stringify(iconUrl)};
-      const res = await fetch(target, { credentials: 'include' });
-      if (!res.ok) return '';
-      const blob = await res.blob();
-      if (!blob || blob.size === 0 || blob.size > 524288) return '';
-      const mime = (blob.type || '').toLowerCase();
-      if (mime.includes('svg') && blob.size <= 16384) {
-        return await new Promise(resolve => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
-          reader.onerror = () => resolve('');
-          reader.readAsDataURL(blob);
-        });
+      const existing = window.__fennecFaviconCache;
+      if (existing && existing.src === target && (existing.status === 'loading' || existing.status === 'ready')) {
+        return existing.status;
       }
-      const objUrl = URL.createObjectURL(blob);
-      try {
-        const img = await new Promise((resolve, reject) => {
-          const el = new Image();
-          el.onload = () => resolve(el);
-          el.onerror = reject;
-          el.src = objUrl;
-        });
-        const w = img.naturalWidth || 32;
-        const h = img.naturalHeight || 32;
-        const size = Math.min(64, Math.max(16, Math.max(w, h)));
-        const canvas = document.createElement('canvas');
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return '';
-        ctx.drawImage(img, 0, 0, size, size);
-        const png = canvas.toDataURL('image/png');
-        return png.length <= 24000 ? png : '';
-      } finally {
-        URL.revokeObjectURL(objUrl);
-      }
+      window.__fennecFaviconCache = { src: target, dataUrl: '', status: 'loading' };
+      (async () => {
+        let dataUrl = '';
+        try {
+          let res = await fetch(target, { credentials: 'include' }).catch(() => null);
+          if (!res || !res.ok) {
+            res = await fetch(target, { credentials: 'omit' }).catch(() => null);
+          }
+          if (res && res.ok) {
+            const blob = await res.blob();
+            if (blob && blob.size > 0 && blob.size <= 524288) {
+              const mime = (blob.type || '').toLowerCase();
+              if (mime.includes('svg') && blob.size <= 16384) {
+                dataUrl = await new Promise(resolve => {
+                  const reader = new FileReader();
+                  reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+                  reader.onerror = () => resolve('');
+                  reader.readAsDataURL(blob);
+                });
+              } else {
+                const objUrl = URL.createObjectURL(blob);
+                try {
+                  const img = await new Promise((resolve, reject) => {
+                    const el = new Image();
+                    el.onload = () => resolve(el);
+                    el.onerror = reject;
+                    el.src = objUrl;
+                  });
+                  const w = img.naturalWidth || 32;
+                  const h = img.naturalHeight || 32;
+                  const size = Math.min(64, Math.max(16, Math.max(w, h)));
+                  const canvas = document.createElement('canvas');
+                  canvas.width = size;
+                  canvas.height = size;
+                  const ctx = canvas.getContext('2d');
+                  if (ctx) {
+                    ctx.drawImage(img, 0, 0, size, size);
+                    const png = canvas.toDataURL('image/png');
+                    if (png.length <= 24000) dataUrl = png;
+                  }
+                } finally {
+                  URL.revokeObjectURL(objUrl);
+                }
+              }
+            }
+          }
+        } catch {}
+        window.__fennecFaviconCache = {
+          src: target,
+          dataUrl: typeof dataUrl === 'string' && dataUrl.startsWith('data:image/') && dataUrl.length <= 24000 ? dataUrl : '',
+          status: dataUrl ? 'ready' : 'empty'
+        };
+      })();
+      return 'started';
     } catch {
       return '';
     }
   })()`;
-  runFrameScript(tab.frame, inlineCode).then(dataUrl => {
-    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/') || dataUrl.length > 24000) return;
-    const prev = state.siteMetadata[origin] || {};
-    state.siteMetadata[origin] = { ...prev, icon: iconUrl, iconData: dataUrl, iconDataSrc: iconUrl };
-    try {
-      const entries = Object.entries(state.siteMetadata).slice(-120);
-      state.siteMetadata = Object.fromEntries(entries);
-      localStorage.setItem('siteMetadata', JSON.stringify(state.siteMetadata));
-    } catch {}
-    state.tabs.forEach(t => {
-      try {
-        if (t.url && new URL(t.url).origin === origin) updateTabInStrip(t);
-      } catch {}
-    });
-    if ($('#bookmarksDialog')?.open) renderBookmarks();
-    if ($('#historyDialog')?.open) renderHistory();
+  runFrameScript(tab.frame, inlineCode).then(status => {
+    if (status === 'ready') {
+      updatePageMetadata(tab);
+      return;
+    }
+    if (status === 'started' || status === 'loading') {
+      setTimeout(() => updatePageMetadata(tab), 450);
+      setTimeout(() => updatePageMetadata(tab), 1300);
+    }
   }).finally(() => {
     setTimeout(() => pendingFaviconInlines.delete(key), 15000);
   });
@@ -1791,6 +1862,7 @@ function makeTab() {
     tab.url = url;
     tab.pageColors = null;
     tab.fcxHiddenCount = 0;
+    tab.metadataRequestPending = false;
     tab.title = new URL(url).hostname.replace(/^www\./, '');
     if (state.activeId === id && state.theme === 'automatic') applyAutomaticTheme(tab);
     if (state.activeId === id) {
