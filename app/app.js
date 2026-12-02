@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.89.1';
+const APP_VERSION = '1.1.90.1';
 const APP_CODENAME = 'Mountain';
 const BUILD_UPDATE_CHANNEL = 'beta';
 const FENDEV_VERSION = '1.3.0';
@@ -842,7 +842,25 @@ function appendFennecIcon(container, rawIcon, fallback = 'extension') {
 }
 
 function activeTab() {
-  return state.tabs.find(tab => tab.id === state.activeId);
+  if (!state.tabs.length) return undefined;
+  const found = state.tabs.find(tab => tab.id === state.activeId);
+  if (found) return found;
+  const fallback = state.tabs[0];
+  state.activeId = fallback.id;
+  return fallback;
+}
+
+function ensureActiveTab() {
+  return activeTab() || makeTab();
+}
+
+function safeUrlHostname(url, fallback = 'Nueva pestaña') {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname.replace(/^www\./, '') || url || fallback;
+  } catch {
+    return url || fallback;
+  }
 }
 
 function internalPageKey(value) {
@@ -1979,7 +1997,7 @@ function makeTab() {
     tab.pageColors = null;
     tab.fcxHiddenCount = 0;
     tab.metadataRequestPending = false;
-    tab.title = new URL(url).hostname.replace(/^www\./, '');
+    tab.title = safeUrlHostname(url);
     if (state.activeId === id && state.theme === 'automatic') applyAutomaticTheme(tab);
     if (state.activeId === id) {
       address.value = url;
@@ -2025,7 +2043,7 @@ function makeTab() {
     if (frameEventIsTopLevel(event) === false || /ERR_ABORTED/i.test(reason) || code === -3) return;
     if (tab?.pendingUrl) {
       tab.url = tab.pendingUrl;
-      tab.title = new URL(tab.pendingUrl).hostname.replace(/^www\./, '');
+      tab.title = safeUrlHostname(tab.pendingUrl);
       tab.pendingUrl = '';
       if (state.activeId === id) address.value = tab.url;
       renderTabs();
@@ -2039,6 +2057,9 @@ function makeTab() {
   });
   frame.addEventListener('newwindow', event => {
     handleNewWindowRequest(frame, tab, event);
+  });
+  frame.addEventListener('close', () => {
+    closeTab(id);
   });
   frames.append(frame);
   const tab = { id, title: 'Nueva pestaña', url: '', frame, groupId: '', animateOnCreate: !restoringSession };
@@ -2098,7 +2119,7 @@ function handleNewWindowRequest(sourceFrame, sourceTab, event) {
 
   const next = makeTab();
   next.url = destination.url;
-  next.title = new URL(destination.url).hostname.replace(/^www\./, '');
+  next.title = safeUrlHostname(destination.url);
   next.pendingUrl = destination.url;
   loadingFrames.add(next.frame);
   controller.attach(next.frame);
@@ -2177,51 +2198,67 @@ function openPopupDialog(sourceFrame, controller, targetUrl) {
 }
 
 function activate(id) {
-  state.activeId = id;
-  const current = activeTab();
-  const rawInternalKey = internalPageKey(current?.url);
+  if (!state.tabs.length) return makeTab();
+  const current = state.tabs.find(tab => tab.id === id) || state.tabs[0];
+  state.activeId = current.id;
+  if (current.groupId) {
+    const activeGroup = state.tabGroups.find(item => item.id === current.groupId);
+    if (activeGroup?.collapsed) {
+      activeGroup.collapsed = false;
+      try { localStorage.setItem('tabGroups', JSON.stringify(state.tabGroups)); } catch {}
+    }
+  }
+  const rawInternalKey = internalPageKey(current.url);
   const canonicalUrl = rawInternalKey ? INTERNAL_PAGE_URLS[rawInternalKey] : '';
   const internalKey = canonicalUrl ? internalPageKey(canonicalUrl) : '';
-  $$('.browser-frame').forEach(frame => frame.classList.toggle('active', frame.dataset.id === id));
-  frames.classList.toggle('visible', Boolean(current?.url && !internalKey));
-  startPage.hidden = Boolean(current?.url);
+  $$('.browser-frame').forEach(frame => frame.classList.toggle('active', frame.dataset.id === current.id));
+  frames.classList.toggle('visible', Boolean(current.url && !internalKey));
+  startPage.hidden = Boolean(current.url);
   internalPages.forEach((page, key) => { page.hidden = key !== internalKey; });
   blockedPage.hidden = true;
   syncLoadingPresentation();
-  address.value = current?.url || '';
+  address.value = current.url || '';
   syncOmniboxInputDecorations(address.value);
   closeOmniboxSuggestions();
-  $('#bookmark').classList.toggle(
+  $('#bookmark')?.classList.toggle(
     'saved',
-    Boolean(current?.url && state.bookmarks.some(item => item.url === current.url))
+    Boolean(current.url && state.bookmarks.some(item => item.url === current.url))
   );
   const tabButtons = $$('.tab', strip);
-  if (tabButtons.length === state.tabs.length) {
-    tabButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.tabId === id));
+  const domSynced = tabButtons.length === state.tabs.length &&
+    tabButtons.some(btn => btn.dataset.tabId === current.id) &&
+    tabButtons.every((btn, idx) => state.tabs[idx]?.id === btn.dataset.tabId);
+  if (domSynced) {
+    tabButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.tabId === current.id));
   } else {
     renderTabs();
   }
-  renderUserPackages();
-  renderToolbarExtensions();
+  try { renderUserPackages(); } catch {}
+  try { renderToolbarExtensions(); } catch {}
   if (typeof syncTaskbarPinnedActiveState === 'function') syncTaskbarPinnedActiveState();
-  monitorActivePageMetadata();
-  if (internalKey === 'home') renderFendevHubPage();
-  if (internalKey === 'calc') renderCalcPage();
-  if (internalKey === 'extension') renderExtensionStudio();
-  if (internalKey === 'theme') renderThemeStudio();
-  if (internalKey === 'about') renderAboutPage();
-  if (internalKey === 'readme') loadReadme();
-  if (internalKey === 'vault' || internalKey === 'carpeta-cifrada') renderVaultPage();
-  if (!internalKey && current?.url && !current.pendingUrl && current.addonsVersion !== addonConfigurationVersion) {
+  try { monitorActivePageMetadata(); } catch {}
+  try {
+    if (internalKey === 'home') renderFendevHubPage();
+    if (internalKey === 'calc') renderCalcPage();
+    if (internalKey === 'extension') renderExtensionStudio();
+    if (internalKey === 'theme') renderThemeStudio();
+    if (internalKey === 'about') renderAboutPage();
+    if (internalKey === 'readme') loadReadme();
+    if (internalKey === 'vault' || internalKey === 'carpeta-cifrada') renderVaultPage();
+  } catch (err) {
+    console.error('Error al renderizar página interna:', err);
+  }
+  if (!internalKey && current.url && !current.pendingUrl && current.addonsVersion !== addonConfigurationVersion) {
     applyAddons(current.frame);
     applyUserExtensions(current.frame);
     current.addonsVersion = addonConfigurationVersion;
   }
   if (state.theme === 'automatic') {
     applyAutomaticTheme(current);
-    if (!internalKey && current?.url) updatePageMetadata(current);
+    if (!internalKey && current.url) updatePageMetadata(current);
   }
   saveSession();
+  return current;
 }
 
 function cleanTrackingUrl(rawUrl) {
@@ -2246,6 +2283,7 @@ function cleanTrackingUrl(rawUrl) {
 }
 
 function navigate(tab, value) {
+  tab = tab || ensureActiveTab();
   if (!tab) return;
   let url = safeUrl(value);
   if (!url) {
@@ -2275,7 +2313,7 @@ function navigate(tab, value) {
     tab.url = url;
     tab.pageColors = null;
     tab.fcxHiddenCount = 0;
-    tab.title = new URL(url).hostname.replace(/^www\./, '');
+    tab.title = safeUrlHostname(url);
     if (state.theme === 'automatic') applyAutomaticTheme(tab);
     renderTabs();
     renderUserPackages();
@@ -2286,7 +2324,7 @@ function navigate(tab, value) {
   }
   tab.beforeInternalUrl = '';
   tab.url = url;
-  tab.title = new URL(url).hostname.replace(/^www\./, '');
+  tab.title = safeUrlHostname(url);
   tab.pageColors = null;
   tab.fcxHiddenCount = 0;
   if (state.theme === 'automatic') applyAutomaticTheme(tab);
@@ -2370,14 +2408,17 @@ function closeTab(id) {
   }
   if (dismissedActivePrompt) {
     const prompt = $('#permissionPromptDialog');
-    if (prompt.open) prompt.close();
+    if (prompt?.open) prompt.close();
     queueMicrotask(showNextPermissionPrompt);
   }
   const [tab] = state.tabs.splice(index, 1);
   loadingFrames.delete(tab.frame);
-  tab.frame.remove();
-  if (!state.tabs.length) makeTab();
-  else if (state.activeId === id) activate(state.tabs[Math.max(0, index - 1)].id);
+  try { tab.frame?.remove(); } catch {}
+  if (!state.tabs.length) {
+    makeTab();
+  } else if (state.activeId === id) {
+    activate(state.tabs[Math.max(0, index - 1)].id);
+  }
   renderTabs();
   saveSession();
 }
@@ -2609,6 +2650,23 @@ function renderTabs() {
     heading.setAttribute('aria-expanded', String(!collapsed));
     heading.addEventListener('click', () => {
       group.collapsed = !group.collapsed;
+      if (group.collapsed && activeTab()?.groupId === group.id) {
+        const visibleCandidate = state.tabs.find(t => {
+          if (t.id === state.activeId) return false;
+          if (!t.groupId) return true;
+          const g = state.tabGroups.find(gr => gr.id === t.groupId);
+          return g && !g.collapsed;
+        });
+        if (visibleCandidate) {
+          localStorage.setItem('tabGroups', JSON.stringify(state.tabGroups));
+          activate(visibleCandidate.id);
+          return;
+        }
+        group.collapsed = false;
+        localStorage.setItem('tabGroups', JSON.stringify(state.tabGroups));
+        makeTab();
+        return;
+      }
       localStorage.setItem('tabGroups', JSON.stringify(state.tabGroups));
       renderTabs();
     });
@@ -4128,7 +4186,7 @@ function openExtensionInStudio(packageId = '') {
   pendingStudioEditId = packageId || '';
   $('#customizeDialog')?.close?.();
   const existingStudioTab = state.tabs.find(tab => internalPageKey(tab.url) === 'extension');
-  const tab = existingStudioTab || (activeTab()?.url ? makeTab() : activeTab());
+  const tab = existingStudioTab || (activeTab()?.url ? makeTab() : ensureActiveTab());
   if (tab) {
     if (tab.url !== INTERNAL_PAGE_URLS.extension) navigate(tab, INTERNAL_PAGE_URLS.extension);
     else {
@@ -4143,7 +4201,7 @@ function openThemeInStudio(themeId = '') {
   pendingThemeStudioEditId = themeId || '';
   $('#customizeDialog')?.close?.();
   const existingStudioTab = state.tabs.find(tab => internalPageKey(tab.url) === 'theme');
-  const tab = existingStudioTab || (activeTab()?.url ? makeTab() : activeTab());
+  const tab = existingStudioTab || (activeTab()?.url ? makeTab() : ensureActiveTab());
   if (tab) {
     if (tab.url !== INTERNAL_PAGE_URLS.theme) navigate(tab, INTERNAL_PAGE_URLS.theme);
     else {
@@ -5803,7 +5861,7 @@ function executeOmniboxItem(item, { surface = 'address' } = {}) {
   } else {
     closeOmniboxSuggestions();
   }
-  const tab = state.settings.searchInNewTab ? makeTab() : activeTab();
+  const tab = state.settings.searchInNewTab ? makeTab() : ensureActiveTab();
   if (tab) navigate(tab, item.url || item.query);
 }
 
@@ -8612,35 +8670,42 @@ function initFirstRunSetup() {
 }
 
 function restoreSession() {
-  if (!state.settings.restoreSession) {
-    restoringSession = true;
-    makeTab();
-    restoringSession = false;
-    saveSession();
-    return;
-  }
-  const saved = state.session && Array.isArray(state.session.tabs) ? state.session.tabs : [];
-  const tabs = saved.slice(0, 20).filter(item => !item.url || internalPageKey(item.url) || canonicalWebsite(item.url));
   restoringSession = true;
-  if (tabs.length) {
-    tabs.forEach(item => {
-      const tab = makeTab();
-      tab.groupId = state.tabGroups.some(group => group.id === item.groupId) ? item.groupId : '';
-      if (item.url) {
-        tab.title = item.title || new URL(item.url).hostname.replace(/^www\./, '');
-        navigate(tab, item.url);
-      }
-    });
-    if (state.settings.showHomeAtStartup && tabs.some(item => item.url)) {
-      makeTab();
+  try {
+    if (!state.settings.restoreSession) {
+      if (!state.tabs.length) makeTab();
     } else {
-      const activeIndex = Math.min(Math.max(Number(state.session.activeIndex) || 0, 0), state.tabs.length - 1);
-      activate(state.tabs[activeIndex].id);
+      const saved = state.session && Array.isArray(state.session.tabs) ? state.session.tabs : [];
+      const tabs = saved.slice(0, 20).filter(item => item && (!item.url || internalPageKey(item.url) || canonicalWebsite(item.url)));
+      if (tabs.length) {
+        tabs.forEach(item => {
+          try {
+            const tab = makeTab();
+            tab.groupId = state.tabGroups.some(group => group.id === item.groupId) ? item.groupId : '';
+            if (item.url) {
+              tab.title = item.title || safeUrlHostname(item.url);
+              navigate(tab, item.url);
+            }
+          } catch (tabErr) {
+            console.error('No se pudo restaurar una pestaña guardada:', tabErr);
+          }
+        });
+        if (state.settings.showHomeAtStartup && tabs.some(item => item.url)) {
+          makeTab();
+        } else if (state.tabs.length) {
+          const activeIndex = Math.min(Math.max(Number(state.session?.activeIndex) || 0, 0), state.tabs.length - 1);
+          activate(state.tabs[activeIndex].id);
+        }
+      }
     }
-  } else {
-    makeTab();
+  } catch (err) {
+    console.error('Error al restaurar sesión de pestañas:', err);
+  } finally {
+    restoringSession = false;
   }
-  restoringSession = false;
+  if (!state.tabs.length) makeTab();
+  else if (!activeTab()) activate(state.tabs[0].id);
+  renderTabs();
   saveSession();
 }
 
@@ -8926,7 +8991,7 @@ $('#addressForm').addEventListener('submit', event => {
     }
   }
   closeOmniboxSuggestions();
-  const tab = state.settings.searchInNewTab ? makeTab() : activeTab();
+  const tab = state.settings.searchInNewTab ? makeTab() : ensureActiveTab();
   navigate(tab, value);
 });
 address.addEventListener('focus', () => {
@@ -9000,7 +9065,7 @@ $('#searchForm').addEventListener('submit', event => {
       toast(`Resultado copiado: ${mathValue}`);
       return;
     }
-    const tab = state.settings.searchInNewTab ? makeTab() : activeTab();
+    const tab = state.settings.searchInNewTab ? makeTab() : ensureActiveTab();
     navigate(tab, query);
   }
 });
@@ -12286,20 +12351,26 @@ try {
     if (state.theme === 'automatic') applyAutomaticTheme(activeTab());
   });
 } catch {}
-initVaultUI();
-initCalcPage();
-initExtensionStudio();
-initThemeStudio();
-initTaskbarCustomizer();
-initFirstRunSetup();
+[
+  ['VaultUI', initVaultUI],
+  ['CalcPage', initCalcPage],
+  ['ExtensionStudio', initExtensionStudio],
+  ['ThemeStudio', initThemeStudio],
+  ['TaskbarCustomizer', initTaskbarCustomizer],
+  ['FirstRunSetup', initFirstRunSetup]
+].forEach(([label, fn]) => {
+  try { fn(); }
+  catch (err) { console.error(`Error inicializando ${label}:`, err); }
+});
 restoreSession();
-seedDefaultPackages();
-renderUpdateStatusUI();
+if (!state.tabs.length) makeTab();
+try { seedDefaultPackages(); } catch (err) { console.error('Error seedDefaultPackages:', err); }
+try { renderUpdateStatusUI(); } catch {}
 setTimeout(() => { checkForUpdates({ manual: false }); }, 2200);
 if (localStorage.getItem('fennecSetupCompleted') !== '1' && !hadSavedDataAtBoot) {
-  openFirstRunSetup();
+  try { openFirstRunSetup(); } catch {}
 } else if (localStorage.getItem('fennecSetupCompleted') !== '1') {
-  localStorage.setItem('fennecSetupCompleted', '1');
+  try { localStorage.setItem('fennecSetupCompleted', '1'); } catch {}
 }
 window.addEventListener('pagehide', saveSession);
 
