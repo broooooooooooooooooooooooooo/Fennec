@@ -299,3 +299,6 @@ Versión 1.1.92 (Code Name: Mountain):
 - **Nuevo codename `Star`**: Actualización de versión principal a `1.2.0` y renombre del canal/codename estable de `Mountain` a `Star` (con migración automática desde `mountain`).
 - **Interfaz más sobria y nativa**: Eliminación de halos brillantes y animaciones constantes en la pantalla de inicio, bordes finos de `1px`, superficies más limpias y proporciones de navegador de escritorio más naturales.
 - **Overlay de redimensionado de ventana**: Al cambiar el tamaño de Fennec, la ventana muestra un fondo limpio (negro en temas oscuros, blanco en temas claros, o el fondo temático correspondiente en temas como **Espacio**, **Aurora**, **Cyberpunk**, **Frutiger Aero**, **Sakura**, **GTA VI**, **Nyan Cat** o `.fct`) junto con la resolución en píxeles en tiempo real (`ancho × alto px`).
+
+## Versión 1.2.1 (Code Name: Star)
+- **Corrección de apertura involuntaria en Chrome (`Controlled Frame`)**: Cambiado el valor predeterminado de `openUnsupportedInChrome` a `false` (con migración única), añadido el interruptor visible **Abrir automáticamente en Chrome** en **Configuración → Contenido** (`#openUnsupportedInChrome`), ampliada la detección en `controlledFrameAvailable()` y corregido `#retryPage` para reintentar dentro de Fennec en lugar de abrir Chrome automáticamente.
