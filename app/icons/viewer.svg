@@ -1,15 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Visor de archivos">
-  <defs>
-    <linearGradient id="gView" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4ef2ff"/><stop offset="55%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#a78bfa"/></linearGradient>
-  </defs>
-  <path d="M8 4h10.5L24.5 10v16a2.3 2.3 0 0 1-2.3 2.3H8A2.3 2.3 0 0 1 5.7 26V6.3A2.3 2.3 0 0 1 8 4Z" fill="url(#gView)" fill-opacity=".22" stroke="url(#gView)" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M18.2 4v6.2h6.2" fill="none" stroke="#bae6fd" stroke-width="1.8" stroke-linejoin="round"/>
-  <line class="vs" x1="9.5" y1="15" x2="21" y2="15" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round"/>
-  <line x1="9.5" y1="19.5" x2="18.5" y2="19.5" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round"/>
-  <line x1="9.5" y1="23.5" x2="15" y2="23.5" stroke="#93c5fd" stroke-width="1.8" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Visor de archivos">
+  <path d="M2.8 12s3.5-6 9.2-6 9.2 6 9.2 6-3.5 6-9.2 6-9.2-6-9.2-6Z" fill="#6366f1" fill-opacity=".14" stroke="#818cf8" stroke-width="1.8" stroke-linejoin="round"/>
+  <circle class="vw-eye" cx="12" cy="12" r="2.6" fill="#c7d2fe"/>
   <style>
     @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .vs{animation:scan 2.8s ease-in-out infinite}
-    @keyframes scan{0%,100%{transform:translateY(0);opacity:.7}50%{transform:translateY(1.8px);opacity:1}}
+    .vw-eye{transform-origin:12px 12px;animation:vwLook 3.8s ease-in-out infinite}
+    @keyframes vwLook{0%,100%{transform:translateX(0)}35%{transform:translateX(1.2px)}70%{transform:translateX(-1.2px)}}
   </style>
 </svg>

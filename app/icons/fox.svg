@@ -1,21 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Zorro Fennec">
-  <defs>
-    <linearGradient id="gFx" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffe184"/><stop offset="48%" stop-color="#ff8636"/><stop offset="100%" stop-color="#e8305a"/></linearGradient>
-    <linearGradient id="gFxIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60133a"/><stop offset="100%" stop-color="#ff936f"/></linearGradient>
-  </defs>
-  <g class="fx-ear"><path d="M11.2 15.2 4.6 3.8c-.4-.7.3-1.2 1-.9 5.8 2 9.4 5.7 10.6 11.2Z" fill="url(#gFx)"/><path d="M11 13 7.2 6.2c3.3 1.5 5.4 3.8 6.2 6.5Z" fill="url(#gFxIn)"/></g>
-  <g class="fx-ear fx-ear-r"><path d="M20.8 15.2 27.4 3.8c.4-.7-.3-1.2-1-.9-5.8 2-9.4 5.7-10.6 11.2Z" fill="url(#gFx)"/><path d="M21 13 24.8 6.2c-3.3 1.5-5.4 3.8-6.2 6.5Z" fill="url(#gFxIn)"/></g>
-  <path d="M16 9.2c5.2 0 9.4 2.7 10.5 7 .5 2-.1 3.6-1.7 5-2 3.1-5.1 6.8-8.8 8.3-3.7-1.5-6.8-5.2-8.8-8.3-1.6-1.4-2.2-3-1.7-5 1.1-4.3 5.3-7 10.5-7Z" fill="url(#gFx)"/>
-  <path d="M6.8 17.4c2.7-1.6 5.6-.8 7.5 1.9l1.7 2.3 1.7-2.3c1.9-2.7 4.8-3.5 7.5-1.9-1.1 4.5-4.1 8.4-9.2 11.1-5.1-2.7-8.1-6.6-9.2-11.1Z" fill="#fff7ee"/>
-  <ellipse class="fx-eye" cx="11.6" cy="17.5" rx="1.25" ry="1.55" fill="#1b0c2e"/>
-  <ellipse class="fx-eye" cx="20.4" cy="17.5" rx="1.25" ry="1.55" fill="#1b0c2e"/>
-  <circle cx="11.2" cy="17" r=".45" fill="#fff"/><circle cx="20" cy="17" r=".45" fill="#fff"/>
-  <path d="M14.2 21.2h3.6L16 23.3Z" fill="#1b0c2e"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Zorro Fennec">
+  <g class="fx-ear-l">
+    <path d="M8.6 11.4 3.6 3.2c-.3-.5.2-.9.7-.7 4.2 1.4 6.8 4.1 7.7 8.1Z" fill="#f97316"/>
+    <path d="M8.4 9.8 5.6 4.9c2.4 1.1 3.9 2.7 4.5 4.7Z" fill="#fed7aa"/>
+  </g>
+  <g class="fx-ear-r">
+    <path d="M15.4 11.4 20.4 3.2c.3-.5-.2-.9-.7-.7-4.2 1.4-6.8 4.1-7.7 8.1Z" fill="#ea580c"/>
+    <path d="M15.6 9.8 18.4 4.9c-2.4 1.1-3.9 2.7-4.5 4.7Z" fill="#fed7aa"/>
+  </g>
+  <path d="M12 7.2c3.9 0 7 2 7.8 5.2.3 1.5-.1 2.7-1.3 3.7-1.5 2.3-3.8 5-6.5 6.1-2.7-1.1-5-3.8-6.5-6.1-1.2-1-1.6-2.2-1.3-3.7.8-3.2 3.9-5.2 7.8-5.2Z" fill="#fb923c"/>
+  <path d="M5.2 13.3c2-1.2 4.1-.6 5.5 1.4l1.3 1.7 1.3-1.7c1.4-2 3.5-2.6 5.5-1.4-.8 3.3-3 6.2-6.8 8.2-3.8-2-6-4.9-6.8-8.2Z" fill="#fff7ed"/>
+  <ellipse class="fx-eye" cx="8.8" cy="13.4" rx=".95" ry="1.2" fill="#1e1b24"/>
+  <ellipse class="fx-eye" cx="15.2" cy="13.4" rx=".95" ry="1.2" fill="#1e1b24"/>
+  <path d="M10.7 16.2h2.6L12 17.8Z" fill="#1e1b24"/>
   <style>
     @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .fx-eye{transform-box:fill-box;transform-origin:center;animation:fblink 4.4s ease-in-out infinite}
-    .fx-ear-r{transform-origin:21px 14px;animation:fflick 5.2s ease-in-out infinite}
-    @keyframes fblink{0%,45%,51%,100%{transform:scaleY(1)}48%{transform:scaleY(.12)}}
-    @keyframes fflick{0%,82%,90%,100%{transform:rotate(0)}86%{transform:rotate(7deg)}}
+    .fx-eye{transform-box:fill-box;transform-origin:center;animation:fxBlink 4.6s ease-in-out infinite}
+    .fx-ear-r{transform-origin:15.4px 11px;animation:fxFlick 5.4s ease-in-out infinite}
+    @keyframes fxBlink{0%,46%,52%,100%{transform:scaleY(1)}49%{transform:scaleY(.12)}}
+    @keyframes fxFlick{0%,84%,92%,100%{transform:rotate(0)}88%{transform:rotate(6deg)}}
   </style>
 </svg>
