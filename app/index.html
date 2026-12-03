@@ -1522,12 +1522,12 @@
           <b id="updateCardTitle">Comprobar actualizaciones</b>
           <small id="updateStatusText" role="status" aria-live="polite">Comprobando update_manifest.json…</small>
         </div>
-        <span id="updateChannelBadge" class="update-channel-badge">Mountain</span>
+        <span id="updateChannelBadge" class="update-channel-badge">Star</span>
         <button id="checkUpdatesBtn" class="secondary-button" type="button">Buscar ahora</button>
       </div>
       <label class="setting-select update-channel-field">Canal de actualizaciones (IWA)
         <select id="updateChannelSelect">
-          <option value="mountain">Mountain (default · Estable)</option>
+          <option value="star">Star (default · Estable)</option>
           <option value="beta">Beta (beta · Preliminar)</option>
         </select>
       </label>
@@ -1535,7 +1535,7 @@
         <button id="downloadUpdateBtn" class="primary-button" type="button" hidden>Descargar actualización (.swbn)</button>
         <button id="copyUpdateManifestBtn" class="secondary-button" type="button">Copiar URL update_manifest.json</button>
       </div>
-      <p class="panel-footnote">Canal IWA activo (<span id="updateChannelNameLabel">Mountain</span>): <code id="updateManifestUrlCode">https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/main/update_manifest.json</code></p>
+      <p class="panel-footnote">Canal IWA activo (<span id="updateChannelNameLabel">Star</span>): <code id="updateManifestUrlCode">https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/main/update_manifest.json</code></p>
     </div>
     <div class="app-version">Versión actual: <span id="appVersion"></span></div>
   </dialog>
@@ -1644,6 +1644,12 @@
       </div>
     </footer>
   </dialog>
+  <div id="windowResizeOverlay" class="window-resize-overlay" hidden aria-hidden="true">
+    <div class="window-resize-readout">
+      <span id="windowResizeDims" class="window-resize-dims">1280 × 800</span>
+      <span class="window-resize-unit">px</span>
+    </div>
+  </div>
   <div id="auroraPointerLight" class="aurora-pointer-light" aria-hidden="true"></div>
   <div class="toast" id="toast" role="status"></div>
   <script src="/app.js" defer></script>

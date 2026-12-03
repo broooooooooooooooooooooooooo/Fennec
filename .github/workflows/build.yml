@@ -40,7 +40,7 @@ jobs:
             echo "prerelease=true" >> "$GITHUB_OUTPUT"
           else
             echo "iwa_channel=default" >> "$GITHUB_OUTPUT"
-            echo "label=Mountain" >> "$GITHUB_OUTPUT"
+            echo "label=Star" >> "$GITHUB_OUTPUT"
             echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
           fi
@@ -93,7 +93,7 @@ jobs:
             }
             const out = {
               channels: {
-                default: { name: "Mountain" },
+                default: { name: "Star" },
                 beta: { name: "Beta" }
               },
               versions: versions.slice(0, 16)
