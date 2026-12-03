@@ -1,14 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Conversor instantáneo">
-  <defs>
-    <linearGradient id="gUni" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#35e0a1"/><stop offset="100%" stop-color="#60a5fa"/></linearGradient>
-  </defs>
-  <rect x="4" y="4" width="24" height="24" rx="6" fill="url(#gUni)" fill-opacity=".15" stroke="url(#gUni)" stroke-width="1.6"/>
-  <path class="un-top" d="M9.5 12h13l-3-3" fill="none" stroke="#6ee7b7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-  <path class="un-bot" d="M22.5 20h-13l3 3" fill="none" stroke="#93c5fd" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Conversor">
+  <path class="un-t" d="M5 8.5h13.5m0 0-3-3m3 3-3 3" fill="none" stroke="#38bdf8" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="un-b" d="M19 15.5H5.5m0 0 3-3m-3 3 3 3" fill="none" stroke="#818cf8" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
   <style>
     @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .un-top{animation:ua 2.4s ease-in-out infinite}.un-bot{animation:ub 2.4s ease-in-out infinite}
-    @keyframes ua{0%,100%{transform:translateX(0)}50%{transform:translateX(1.6px)}}
-    @keyframes ub{0%,100%{transform:translateX(0)}50%{transform:translateX(-1.6px)}}
+    .un-t{animation:unR 2.4s ease-in-out infinite}
+    .un-b{animation:unL 2.4s ease-in-out infinite}
+    @keyframes unR{0%,100%{transform:translateX(0)}50%{transform:translateX(1.3px)}}
+    @keyframes unL{0%,100%{transform:translateX(0)}50%{transform:translateX(-1.3px)}}
   </style>
 </svg>

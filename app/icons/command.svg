@@ -1,12 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Comandos">
-  <defs>
-    <linearGradient id="gCmd" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff8ab5"/><stop offset="50%" stop-color="#c084fc"/><stop offset="100%" stop-color="#60a5fa"/></linearGradient>
-  </defs>
-  <rect x="4" y="4" width="24" height="24" rx="7" fill="url(#gCmd)" fill-opacity=".18" stroke="url(#gCmd)" stroke-width="1.6"/>
-  <path class="cmd-p" d="M12.2 12.2H9.8a2.6 2.6 0 1 1 2.6-2.6v12.8a2.6 2.6 0 1 1-2.6-2.6h12.4a2.6 2.6 0 1 1-2.6 2.6V9.6a2.6 2.6 0 1 1 2.6 2.6Z" fill="none" stroke="url(#gCmd)" stroke-width="2" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Comando">
+  <rect x="3.5" y="4.5" width="17" height="15" rx="3" fill="#64748b" fill-opacity=".16" stroke="#94a3b8" stroke-width="1.8"/>
+  <path d="m7.8 9.6 2.8 2.4-2.8 2.4" fill="none" stroke="#e2e8f0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <line class="cm-cur" x1="12.4" y1="14.4" x2="16.4" y2="14.4" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round"/>
   <style>
     @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .cmd-p{transform-origin:16px 16px;animation:cmdpulse 3.2s ease-in-out infinite}
-    @keyframes cmdpulse{0%,100%{opacity:.86;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}}
+    .cm-cur{animation:cmBlink 1.3s steps(2,end) infinite}
+    @keyframes cmBlink{0%,49%{opacity:1}50%,100%{opacity:.2}}
   </style>
 </svg>

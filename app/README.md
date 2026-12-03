@@ -259,7 +259,7 @@ Versión 1.1.91 (Code Name: Mountain):
   - Corregido y reforzado `openTaskbarCustomizer()` y `openChromeDialog()` con manejo seguro de diálogos abiertos, protección contra fallos de renderizado, delegación global de clics y respaldo visual CSS para `#taskbarDialog`.
   - Añadida la ruta interna `fendev://taskbar` (`fendev://barra-de-tareas`), acceso en Fendev Hub (`fendev://home`) y comando rápido en la Omnibox.
 - **Zona de Créditos en `fendev://about`**:
-  - Añadida sección **Créditos** visible en `fendev://about` con `Hecho por: Nicolás García Solano (Tartita1637254835)`.
+  - Añadida sección **Créditos** visible en `fendev://about` con `Hecho por: Tartita1637254835`.
 
 Versión 1.1.92 (Code Name: Mountain):
 - **Corrección definitiva de Barra de tareas (TDZ + página completa `fendev://taskbar`)**:
@@ -302,3 +302,8 @@ Versión 1.1.92 (Code Name: Mountain):
 
 ## Versión 1.2.1 (Code Name: Star)
 - **Corrección de apertura involuntaria en Chrome (`Controlled Frame`)**: Cambiado el valor predeterminado de `openUnsupportedInChrome` a `false` (con migración única), añadido el interruptor visible **Abrir automáticamente en Chrome** en **Configuración → Contenido** (`#openUnsupportedInChrome`), ampliada la detección en `controlledFrameAvailable()` y corregido `#retryPage` para reintentar dentro de Fennec en lugar de abrir Chrome automáticamente.
+
+## Versión 1.2.2 (Code Name: Star)
+- **Rediseño completo y animación de los 30 iconos `.svg`**: Nueva familia de iconos vectoriales limpios (`24×24`, estilo duotone nativo sin degradados neón) en `app/icons/`, cada uno con su propia microanimación CSS y microanimaciones interactivas para todos los iconos `.fsvg-ui` de la interfaz (respetando `prefers-reduced-motion`).
+- **Pantalla de inicio abierta y nativa**: Eliminación de tarjetas SaaS, encabezados promocionales y píldoras recargadas en la página de inicio para lograr un aspecto de navegador de escritorio limpio y sobrio.
+- **Créditos actualizados**: En `fendev://about` ahora figura únicamente `Hecho por: Tartita1637254835`.
