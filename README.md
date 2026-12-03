@@ -290,3 +290,7 @@ Versión 1.1.92 (Code Name: Mountain):
 
 ## Versión 1.1.98 (Code Name: Mountain)
 - **Pantalla completa y modo glitch al finalizar en `fendev://missingno`**: Al terminar el vídeo, la página solicita pantalla completa (`requestFullscreen`) y activa un modo glitch continuo sobre el último fotograma mediante `<canvas>` 2D, líneas de escaneo CRT, aberración cromática y ráfagas sonoras Web Audio.
+
+## Versión 1.1.99 (Code Name: Mountain)
+- **Soporte de portapapeles (copiar)**: Añadidos permisos `clipboard-read` y `clipboard-write` en el manifiesto IWA y `permissions-policy` de `build.sh`, concesión automática de escritura en Controlled Frame, helper unificado `copyTextToClipboard()` con respaldo `execCommand('copy')`, acciones **Copiar URL** (`Ctrl+Shift+C`) y **Copiar selección** en el menú principal y en el menú contextual de pestañas.
+- **Diseño Material You (Material Design 3)**: Añadidos los temas **Material You** (claro tonal) y **Material You Oscuro** junto al selector de **Estilo de diseño (UI)** (`Estándar` / `Material You`) con pestañas y Omnibox en píldora, botones redondeados y tarjetas de `28px`.
