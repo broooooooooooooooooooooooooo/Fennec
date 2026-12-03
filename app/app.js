@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.2.3.1';
+const APP_VERSION = '1.2.4.1';
 const APP_CODENAME = 'Beta';
 const BUILD_UPDATE_CHANNEL = 'beta';
 const FENDEV_VERSION = '1.3.1';
@@ -1171,7 +1171,7 @@ function attachFavicon(container, url, fallbackClass, letter) {
   if (!url) {
     if (fallbackClass.includes('tab-favicon')) {
       const img = document.createElement('img');
-      img.src = '/icon.svg';
+      img.src = '/icon.png';
       img.alt = '';
       img.className = fallbackClass + ' site-favicon';
       img.setAttribute('aria-hidden', 'true');
@@ -3282,7 +3282,7 @@ function captureDefaultUiIcons() {
     const el = $(selector);
     if (!el) return;
     if (el.tagName === 'IMG') {
-      defaultUiIconSnapshots.set(slot, { kind: 'img', src: el.getAttribute('src') || '/icon.svg', className: el.className });
+      defaultUiIconSnapshots.set(slot, { kind: 'img', src: el.getAttribute('src') || '/icon.png', className: el.className });
       return;
     }
     const svg = el.querySelector('svg');
@@ -11658,7 +11658,7 @@ function updateThemeStudioLivePreview() {
       heroHost.append(customHero);
     } else {
       const img = document.createElement('img');
-      img.src = '/icon.svg';
+      img.src = '/icon.png';
       img.alt = '';
       heroHost.append(img);
     }
