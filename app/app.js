@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 const APP_CODENAME = 'Star';
 const BUILD_UPDATE_CHANNEL = 'star';
 const FENDEV_VERSION = '1.3.1';
@@ -362,7 +362,7 @@ const defaultSettings = {
   showStartSearch: true, showBookmarkButton: true, showAddressLock: true,
   rememberHistory: true, historyLimit: 250, confirmCloseTab: false,
   focusAddressOnNewTab: false, openPopupInCurrentTab: false,
-  openUnsupportedInChrome: true, keyboardShortcuts: true, rememberSiteNames: true,
+  openUnsupportedInChrome: false, keyboardShortcuts: true, rememberSiteNames: true,
   blockAds: true, blockTrackers: true, cursorPreset: 'arrow', tabsPosition: 'top',
   designStyle: 'default',
   fontPreset: 'google-sans', updateChannel: BUILD_UPDATE_CHANNEL,
@@ -392,6 +392,14 @@ const state = {
   spaceAutoCursor: localStorage.getItem('spaceAutoCursor') === '1',
   previousCursorBeforeSpace: localStorage.getItem('previousCursorBeforeSpace') || 'arrow'
 };
+if (localStorage.getItem('fennecMigratedAutoOpenChrome') !== '1') {
+  state.settings.openUnsupportedInChrome = false;
+  try {
+    localStorage.setItem('settings', JSON.stringify(state.settings));
+    localStorage.setItem('fennecMigratedAutoOpenChrome', '1');
+  } catch {}
+}
+state.settings.openUnsupportedInChrome = Boolean(state.settings.openUnsupportedInChrome);
 state.settings.taskbar = normalizeTaskbarSettings(state.settings.taskbar, state.settings);
 if (!['es', 'en', 'fr', 'pt'].includes(state.settings.language)) state.settings.language = 'es';
 if (!['default', 'arrow', 'nova', 'tennis-ball', 'fennec'].includes(state.settings.cursorPreset)) state.settings.cursorPreset = 'arrow';
@@ -1003,10 +1011,11 @@ function showBlocked(tab, reason = '') {
   if (!tab || tab.id !== state.activeId) return;
   blockedPage.hidden = false;
   $('#blockedUrl').textContent = tab.url || '';
-  const apiMissing = typeof tab.frame.reload !== 'function';
+  const apiMissing = !controlledFrameAvailable(tab.frame);
   if (apiMissing) {
-    $('#blockedMessage').textContent =
-      'Controlled Frame no está disponible aquí. Fennec abre esta dirección en Chrome; la página seguirá sujeta a las reglas y bloqueos de ChromeOS.';
+    $('#blockedMessage').textContent = state.settings.openUnsupportedInChrome
+      ? 'Controlled Frame no está disponible aquí. Fennec abre esta dirección en Chrome; la página seguirá sujeta a las reglas y bloqueos de ChromeOS.'
+      : 'Controlled Frame no está disponible en este entorno. Fennec mantiene la pestaña aquí; puedes pulsar «Abrir en Chrome» si quieres verla fuera.';
   } else if (/blocked|policy|denied|restricted/i.test(reason)) {
     $('#blockedMessage').textContent =
       'ChromeOS, Chrome o la red rechazó esta dirección. Fennec no puede saltarse una restricción aplicada al dispositivo o a la conexión.';
@@ -1017,7 +1026,15 @@ function showBlocked(tab, reason = '') {
 }
 
 function controlledFrameAvailable(frame) {
-  return typeof frame?.reload === 'function';
+  if (!frame) return false;
+  return (
+    typeof frame.reload === 'function' ||
+    typeof frame.executeScript === 'function' ||
+    typeof frame.stop === 'function' ||
+    typeof frame.back === 'function' ||
+    typeof frame.go === 'function' ||
+    (typeof window.HTMLControlledFrameElement === 'function' && frame instanceof window.HTMLControlledFrameElement)
+  );
 }
 
 function reloadFrame(frame) {
@@ -2456,14 +2473,21 @@ function navigate(tab, value) {
     return;
   }
   if (!controlledFrameAvailable(tab.frame)) {
+    tab.beforeInternalUrl = '';
     tab.url = url;
     tab.pageColors = null;
     tab.fcxHiddenCount = 0;
     tab.title = safeUrlHostname(url);
     if (state.theme === 'automatic') applyAutomaticTheme(tab);
+    saveSession();
+    if (tab.id !== state.activeId) activate(tab.id);
+    else {
+      address.value = url;
+      startPage.hidden = true;
+      renderUserPackages();
+      renderToolbarExtensions();
+    }
     renderTabs();
-    renderUserPackages();
-    renderToolbarExtensions();
     showBlocked(tab, 'api-unavailable');
     if (state.settings.openUnsupportedInChrome) openInChrome(url);
     return;
@@ -6633,6 +6657,7 @@ function applySettings() {
   $('#restoreSession').checked = state.settings.restoreSession;
   $('#showHomeAtStartup').checked = state.settings.showHomeAtStartup;
   $('#searchInNewTab').checked = state.settings.searchInNewTab;
+  if ($('#openUnsupportedInChrome')) $('#openUnsupportedInChrome').checked = Boolean(state.settings.openUnsupportedInChrome);
   $('#searchForm').hidden = !state.settings.showStartSearch;
   $('#shortcutsSection').hidden = !state.settings.showShortcuts;
   $('#bookmark').hidden = !state.settings.showBookmarkButton;
@@ -9840,6 +9865,14 @@ $('#searchInNewTab').addEventListener('change', event => {
   state.settings.searchInNewTab = event.target.checked;
   saveSettings();
 });
+$('#openUnsupportedInChrome')?.addEventListener('change', event => {
+  state.settings.openUnsupportedInChrome = event.target.checked;
+  localStorage.setItem('fennecMigratedAutoOpenChrome', '1');
+  saveSettings();
+  toast(event.target.checked
+    ? 'Se abrirá Chrome automáticamente si Controlled Frame no está disponible.'
+    : 'Apertura automática en Chrome desactivada.');
+});
 $('#pageZoom').addEventListener('change', event => setPageZoom(Number(event.target.value), true));
 $('#blockPopups').addEventListener('change', event => {
   state.settings.blockPopups = event.target.checked;
@@ -9958,8 +9991,7 @@ $('#viewerDropZone').addEventListener('drop', event => {
 });
 $('#retryPage').addEventListener('click', () => {
   const tab = activeTab();
-  if (tab?.url && !controlledFrameAvailable(tab.frame)) openInChrome(tab.url);
-  else if (tab?.url) navigate(tab, tab.url);
+  if (tab?.url) navigate(tab, tab.url);
 });
 $('#openInChrome').addEventListener('click', () => {
   const url = activeTab()?.url;
