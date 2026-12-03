@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.99.1';
+const APP_VERSION = '1.2.0.1';
 const APP_CODENAME = 'Beta';
 const BUILD_UPDATE_CHANNEL = 'beta';
 const FENDEV_VERSION = '1.3.1';
@@ -28,11 +28,11 @@ const FONT_PRESETS = Object.freeze({
   }
 });
 const UPDATE_CHANNELS = Object.freeze({
-  mountain: Object.freeze({
-    id: 'mountain',
+  star: Object.freeze({
+    id: 'star',
     iwaChannel: 'default',
-    label: 'Mountain',
-    fullLabel: 'Mountain (default · Estable)',
+    label: 'Star',
+    fullLabel: 'Star (default · Estable)',
     branch: 'main',
     manifestUrl: 'https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/main/update_manifest.json',
     fallbackUrl: 'https://github.com/broooooooooooooooooooooooooo/Fennec/releases/latest/download/update_manifest.json'
@@ -47,8 +47,8 @@ const UPDATE_CHANNELS = Object.freeze({
     fallbackUrl: 'https://raw.githubusercontent.com/broooooooooooooooooooooooooo/Fennec/beta/update_manifest.json'
   })
 });
-const UPDATE_MANIFEST_URL = UPDATE_CHANNELS.mountain.manifestUrl;
-const UPDATE_MANIFEST_FALLBACK_URL = UPDATE_CHANNELS.mountain.fallbackUrl;
+const UPDATE_MANIFEST_URL = UPDATE_CHANNELS.star.manifestUrl;
+const UPDATE_MANIFEST_FALLBACK_URL = UPDATE_CHANNELS.star.fallbackUrl;
 const EASTER_EGG_URL = 'fendev://easter-egg';
 const INTERNAL_PAGE_URLS = Object.freeze({
   home: 'fendev://home',
@@ -397,7 +397,8 @@ if (!['es', 'en', 'fr', 'pt'].includes(state.settings.language)) state.settings.
 if (!['default', 'arrow', 'nova', 'tennis-ball', 'fennec'].includes(state.settings.cursorPreset)) state.settings.cursorPreset = 'arrow';
 if (!['default', 'material-you'].includes(state.settings.designStyle)) state.settings.designStyle = 'default';
 if (!Object.hasOwn(FONT_PRESETS, state.settings.fontPreset)) state.settings.fontPreset = 'google-sans';
-if (!['mountain', 'beta'].includes(state.settings.updateChannel)) state.settings.updateChannel = BUILD_UPDATE_CHANNEL;
+if (state.settings.updateChannel === 'mountain') state.settings.updateChannel = 'star';
+if (!['star', 'beta'].includes(state.settings.updateChannel)) state.settings.updateChannel = BUILD_UPDATE_CHANNEL;
 document.body.dataset.tabsPosition = ['top', 'bottom'].includes(state.settings.tabsPosition) ? state.settings.tabsPosition : 'top';
 document.body.dataset.design = state.settings.designStyle;
 document.documentElement.dataset.font = state.settings.fontPreset;
@@ -4636,7 +4637,7 @@ function renderToolbarExtensions() {
   });
 }
 
-/* Fennec update_manifest.json checker (Mountain & Beta branches) */
+/* Fennec update_manifest.json checker (Star & Beta branches) */
 const updateState = {
   checking: false,
   checked: false,
@@ -4650,7 +4651,7 @@ const updateState = {
 };
 
 function getUpdateChannelConfig(channelId = state.settings.updateChannel) {
-  return UPDATE_CHANNELS[channelId === 'beta' ? 'beta' : 'mountain'];
+  return UPDATE_CHANNELS[channelId === 'beta' ? 'beta' : 'star'];
 }
 
 function parseVersionParts(version) {
@@ -4762,7 +4763,7 @@ function collectChannelEntries(data, channelId) {
         : [entry.channel ? String(entry.channel).trim().toLowerCase() : 'default'];
       const matchesTarget = channelCfg.id === 'beta'
         ? entryChannels.includes('beta')
-        : (entryChannels.includes('default') || entryChannels.includes('mountain'));
+        : (entryChannels.includes('default') || entryChannels.includes('star') || entryChannels.includes('mountain'));
       if (!matchesTarget) return;
       rawList.push({ ...entry, channel: channelCfg.id, iwaChannels: entryChannels });
     });
@@ -4775,7 +4776,7 @@ function collectChannelEntries(data, channelId) {
 
 async function fetchUpdateManifest(channelId = state.settings.updateChannel) {
   const channelCfg = getUpdateChannelConfig(channelId);
-  const urls = [...new Set([channelCfg.manifestUrl, channelCfg.fallbackUrl, UPDATE_CHANNELS.mountain.fallbackUrl])];
+  const urls = [...new Set([channelCfg.manifestUrl, channelCfg.fallbackUrl, UPDATE_CHANNELS.star.fallbackUrl])];
   let lastError = null;
   for (const baseUrl of urls) {
     try {
@@ -4784,7 +4785,7 @@ async function fetchUpdateManifest(channelId = state.settings.updateChannel) {
       const data = await response.json();
       let entries = collectChannelEntries(data, channelCfg.id);
       if (!entries.length && channelCfg.id === 'beta') {
-        entries = collectChannelEntries(data, 'mountain');
+        entries = collectChannelEntries(data, 'star');
       }
       if (entries.length) {
         return { manifestUrl: baseUrl, entries };
@@ -4983,7 +4984,7 @@ const OMNIBOX_COMMANDS = Object.freeze([
   { id: 'calc', label: 'Calculadora Científica y Programador', detail: 'fendev://calc · Trigonometría, bases HEX/BIN y conversor', url: INTERNAL_PAGE_URLS.calc, keywords: 'calc calculadora cientifica matematicas hex bin conversor' },
   { id: 'extension-studio', label: 'Estudio de Extensiones Reales (MV3)', detail: 'fendev://extension · Crear/importar scripts JS y widgets DOM', url: INTERNAL_PAGE_URLS.extension, keywords: 'extension extensiones studio js manifest chrome firefox script' },
   { id: 'theme-studio', label: 'Estudio de Temas Externos (.fct v2)', detail: 'fendev://theme · Crear temas con animaciones, fondo e iconos SVG propios', url: INTERNAL_PAGE_URLS.theme, keywords: 'tema temas theme fct animaciones fondo iconos studio' },
-  { id: 'about', label: 'Acerca de Fennec', detail: 'fendev://about · Versión, canal e IWA', url: INTERNAL_PAGE_URLS.about, keywords: 'about acerca version iwa mountain beta' },
+  { id: 'about', label: 'Acerca de Fennec', detail: 'fendev://about · Versión, canal e IWA', url: INTERNAL_PAGE_URLS.about, keywords: 'about acerca version iwa star mountain beta' },
   { id: 'vault', label: 'Carpeta cifrada', detail: 'fendev://vault · Bóveda local protegida', url: INTERNAL_PAGE_URLS.vault, keywords: 'vault boveda cifrada privada archivos' },
   { id: 'chat', label: 'Chat Directo de Fennec', detail: 'fendev://chat · Direct Sockets TCP/UDP en red local + WebRTC', url: INTERNAL_PAGE_URLS.chat, keywords: 'chat direct sockets tcp udp lan webrtc mensajes' },
   { id: 'aircast', label: 'AirCast · Duplicar pantalla a Apple TV', detail: 'fendev://aircast · AirPlay mDNS, código PIN y espejo en directo', url: INTERNAL_PAGE_URLS.aircast, keywords: 'aircast airplay apple tv cast duplicar pantalla pin mirror' },
@@ -4993,10 +4994,10 @@ const OMNIBOX_COMMANDS = Object.freeze([
   { id: 'easter-egg', label: 'Minijuego del Zorro (Easter Egg)', detail: 'fendev://easter-egg · Sorpresa secreta', url: INTERNAL_PAGE_URLS['easter-egg'], keywords: 'easter egg juego zorro fennec' },
   { id: 'settings', label: 'Abrir Configuración', detail: 'Idioma, buscador, rama de actualizaciones y privacidad', action: 'settings', keywords: 'ajustes configuracion settings idioma rama canal' },
   { id: 'taskbar', label: 'Personalizar barra de tareas', detail: 'fendev://taskbar · Botones, orden, accesos fijados y colores', action: 'taskbar', keywords: 'barra tareas taskbar dock toolbar botones colores pinned' },
-  { id: 'customize', label: 'Temas y Tienda de Extensiones', detail: 'Frutiger Aero, Nyan Cat, GTA VI, Mountain y tienda 1-clic', action: 'customize', keywords: 'temas themes apariencia colores cursor aero nyan gta tienda' },
+  { id: 'customize', label: 'Temas y Tienda de Extensiones', detail: 'Material You, Frutiger Aero, Nyan Cat, GTA VI, Mountain y tienda 1-clic', action: 'customize', keywords: 'temas themes apariencia colores cursor material you aero nyan gta tienda' },
   { id: 'bookmarks', label: 'Ver Marcadores', detail: 'Páginas guardadas en Fennec', action: 'bookmarks', keywords: 'marcadores bookmarks estrellas favoritos' },
   { id: 'history', label: 'Ver Historial', detail: 'Páginas visitadas recientemente', action: 'history', keywords: 'historial history recientes' },
-  { id: 'updates', label: 'Buscar actualizaciones', detail: 'Comprobar update_manifest.json (Mountain / Beta)', action: 'check-updates', keywords: 'actualizar actualizacion update manifest beta mountain' },
+  { id: 'updates', label: 'Buscar actualizaciones', detail: 'Comprobar update_manifest.json (Star / Beta)', action: 'check-updates', keywords: 'actualizar actualizacion update manifest beta star mountain' },
   { id: 'newtab', label: 'Nueva pestaña', detail: 'Abrir una pestaña limpia de inicio', action: 'newtab', keywords: 'nueva pestaña new tab' }
 ]);
 
@@ -6618,7 +6619,8 @@ function applySettings() {
   $('#homeVersion').textContent = `v${APP_VERSION} · ${APP_CODENAME}`;
   $('#searchEngine').value = state.settings.searchEngine;
   $('#cursorPreset').value = state.settings.cursorPreset;
-  state.settings.updateChannel = ['mountain', 'beta'].includes(state.settings.updateChannel) ? state.settings.updateChannel : BUILD_UPDATE_CHANNEL;
+  if (state.settings.updateChannel === 'mountain') state.settings.updateChannel = 'star';
+  state.settings.updateChannel = ['star', 'beta'].includes(state.settings.updateChannel) ? state.settings.updateChannel : BUILD_UPDATE_CHANNEL;
   if ($('#updateChannelSelect')) $('#updateChannelSelect').value = state.settings.updateChannel;
   $('#pageZoom').value = String(state.settings.pageZoom || 100);
   $('#blockAds').checked = Boolean(state.settings.blockAds);
@@ -6780,7 +6782,7 @@ function renderAboutPage() {
       const toggleBranchBtn = document.createElement('button');
       toggleBranchBtn.type = 'button';
       toggleBranchBtn.className = 'secondary-button';
-      const nextBranch = channelCfg.id === 'beta' ? 'mountain' : 'beta';
+      const nextBranch = channelCfg.id === 'beta' ? 'star' : 'beta';
       toggleBranchBtn.textContent = `Cambiar a rama ${getUpdateChannelConfig(nextBranch).label}`;
       toggleBranchBtn.addEventListener('click', () => {
         setUpdateChannel(nextBranch);
@@ -8179,7 +8181,8 @@ function hydrateStateFromLocalStorage() {
   if (!Object.hasOwn(FONT_PRESETS, state.settings.fontPreset)) {
     state.settings.fontPreset = 'google-sans';
   }
-  if (!['mountain', 'beta'].includes(state.settings.updateChannel)) {
+  if (state.settings.updateChannel === 'mountain') state.settings.updateChannel = 'star';
+  if (!['star', 'beta'].includes(state.settings.updateChannel)) {
     state.settings.updateChannel = BUILD_UPDATE_CHANNEL;
   }
   state.addons = { reader: false, night: false, clean: false, images: false, ...readSaved('addons', {}) };
@@ -10164,7 +10167,7 @@ function renderFendevHubPage() {
     { icon: 'audio', title: 'Reproductor de Audio', url: 'fendev://audio', desc: 'Escucha archivos .mp3, .ogg y .wav locales con Web Audio sin salir de Fennec.' },
     { icon: 'viewer', title: 'Visor de Archivos', url: 'fendev://viewer', desc: 'Abre imágenes, SVG, PDF, vídeo y texto localmente sin subir archivos.' },
     { icon: 'readme', title: 'README y Novedades', url: 'fendev://readme', desc: 'Historial completo de versiones y guía técnica de Fennec.' },
-    { icon: 'about', title: 'Acerca de Fennec', url: 'fendev://about', desc: 'Versión instalada, rama Mountain/Beta, Chromium y origen IWA.' },
+    { icon: 'about', title: 'Acerca de Fennec', url: 'fendev://about', desc: 'Versión instalada, rama Star/Beta, Chromium y origen IWA.' },
     { icon: 'fox', title: 'El Rincón Secreto', url: 'fendev://easter-egg', desc: 'Minijuego interactivo de la ballesta de lápices de Fennec.' }
   ];
   cards.forEach(item => {
@@ -12532,7 +12535,8 @@ function initTaskbarCustomizer() {
 }
 
 function setUpdateChannel(channelId) {
-  const valid = ['mountain', 'beta'].includes(channelId) ? channelId : BUILD_UPDATE_CHANNEL;
+  const normalized = channelId === 'mountain' ? 'star' : channelId;
+  const valid = ['star', 'beta'].includes(normalized) ? normalized : BUILD_UPDATE_CHANNEL;
   state.settings.updateChannel = valid;
   saveSettings();
   updateState.checked = false;
@@ -15001,6 +15005,44 @@ function initMissingno() {
   }, { capture: true });
 }
 
+function initWindowResizeOverlay() {
+  const overlay = $('#windowResizeOverlay');
+  const dimsEl = $('#windowResizeDims');
+  if (!overlay || !dimsEl) return;
+
+  let lastW = window.innerWidth;
+  let lastH = window.innerHeight;
+  let hideTimer = 0;
+
+  const isLightTheme = () => {
+    const theme = document.body.dataset.theme || 'firefox';
+    if (document.body.style.colorScheme === 'light') return true;
+    return ['light', 'frutiger-aero', 'sakura', 'material-you'].includes(theme);
+  };
+
+  const showResizeOverlay = () => {
+    if (document.body.dataset.missingno === 'true') return;
+    const w = Math.round(window.innerWidth);
+    const h = Math.round(window.innerHeight);
+    if (w === lastW && h === lastH) return;
+    lastW = w;
+    lastH = h;
+    dimsEl.textContent = `${w} × ${h}`;
+    overlay.dataset.resizeTone = isLightTheme() ? 'light' : 'dark';
+    overlay.hidden = false;
+    overlay.classList.add('active');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      overlay.classList.remove('active');
+      hideTimer = setTimeout(() => {
+        if (!overlay.classList.contains('active')) overlay.hidden = true;
+      }, 180);
+    }, 480);
+  };
+
+  window.addEventListener('resize', showResizeOverlay, { passive: true });
+}
+
 [
   ['VaultUI', initVaultUI],
   ['CalcPage', initCalcPage],
@@ -15011,6 +15053,7 @@ function initMissingno() {
   ['DirectSocketsChat', initDirectSocketsChat],
   ['AirCastPage', initAirCastPage],
   ['Missingno', initMissingno],
+  ['WindowResizeOverlay', initWindowResizeOverlay],
   ['FirstRunSetup', initFirstRunSetup]
 ].forEach(([label, fn]) => {
   try { fn(); }

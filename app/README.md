@@ -294,3 +294,8 @@ Versión 1.1.92 (Code Name: Mountain):
 ## Versión 1.1.99 (Code Name: Mountain)
 - **Soporte de portapapeles (copiar)**: Añadidos permisos `clipboard-read` y `clipboard-write` en el manifiesto IWA y `permissions-policy` de `build.sh`, concesión automática de escritura en Controlled Frame, helper unificado `copyTextToClipboard()` con respaldo `execCommand('copy')`, acciones **Copiar URL** (`Ctrl+Shift+C`) y **Copiar selección** en el menú principal y en el menú contextual de pestañas.
 - **Diseño Material You (Material Design 3)**: Añadidos los temas **Material You** (claro tonal) y **Material You Oscuro** junto al selector de **Estilo de diseño (UI)** (`Estándar` / `Material You`) con pestañas y Omnibox en píldora, botones redondeados y tarjetas de `28px`.
+
+## Versión 1.2.0 (Code Name: Star)
+- **Nuevo codename `Star`**: Actualización de versión principal a `1.2.0` y renombre del canal/codename estable de `Mountain` a `Star` (con migración automática desde `mountain`).
+- **Interfaz más sobria y nativa**: Eliminación de halos brillantes y animaciones constantes en la pantalla de inicio, bordes finos de `1px`, superficies más limpias y proporciones de navegador de escritorio más naturales.
+- **Overlay de redimensionado de ventana**: Al cambiar el tamaño de Fennec, la ventana muestra un fondo limpio (negro en temas oscuros, blanco en temas claros, o el fondo temático correspondiente en temas como **Espacio**, **Aurora**, **Cyberpunk**, **Frutiger Aero**, **Sakura**, **GTA VI**, **Nyan Cat** o `.fct`) junto con la resolución en píxeles en tiempo real (`ancho × alto px`).
