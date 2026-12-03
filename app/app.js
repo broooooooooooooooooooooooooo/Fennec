@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.1.98';
+const APP_VERSION = '1.1.99';
 const APP_CODENAME = 'Mountain';
 const BUILD_UPDATE_CHANNEL = 'mountain';
 const FENDEV_VERSION = '1.3.1';
@@ -364,6 +364,7 @@ const defaultSettings = {
   focusAddressOnNewTab: false, openPopupInCurrentTab: false,
   openUnsupportedInChrome: true, keyboardShortcuts: true, rememberSiteNames: true,
   blockAds: true, blockTrackers: true, cursorPreset: 'arrow', tabsPosition: 'top',
+  designStyle: 'default',
   fontPreset: 'google-sans', updateChannel: BUILD_UPDATE_CHANNEL,
   taskbar: { ...DEFAULT_TASKBAR_SETTINGS, blockOrder: [...DEFAULT_TASKBAR_SETTINGS.blockOrder], pinnedTools: [], pinnedCustomLinks: [] }
 };
@@ -394,9 +395,11 @@ const state = {
 state.settings.taskbar = normalizeTaskbarSettings(state.settings.taskbar, state.settings);
 if (!['es', 'en', 'fr', 'pt'].includes(state.settings.language)) state.settings.language = 'es';
 if (!['default', 'arrow', 'nova', 'tennis-ball', 'fennec'].includes(state.settings.cursorPreset)) state.settings.cursorPreset = 'arrow';
+if (!['default', 'material-you'].includes(state.settings.designStyle)) state.settings.designStyle = 'default';
 if (!Object.hasOwn(FONT_PRESETS, state.settings.fontPreset)) state.settings.fontPreset = 'google-sans';
 if (!['mountain', 'beta'].includes(state.settings.updateChannel)) state.settings.updateChannel = BUILD_UPDATE_CHANNEL;
 document.body.dataset.tabsPosition = ['top', 'bottom'].includes(state.settings.tabsPosition) ? state.settings.tabsPosition : 'top';
+document.body.dataset.design = state.settings.designStyle;
 document.documentElement.dataset.font = state.settings.fontPreset;
 document.body.dataset.font = state.settings.fontPreset;
 document.documentElement.style.setProperty('--fennec-font', FONT_PRESETS[state.settings.fontPreset].stack);
@@ -1866,12 +1869,81 @@ function applyAutomaticTheme(tab = activeTab()) {
 }
 
 const permissionLabels = {
-  audioCapture: 'micrófono', camera: 'cámara', clipboardRead: 'leer el portapapeles',
+  audioCapture: 'micrófono', camera: 'cámara',
+  clipboardRead: 'leer el portapapeles', 'clipboard-read': 'leer el portapapeles',
+  clipboardWrite: 'copiar al portapapeles', 'clipboard-write': 'copiar al portapapeles',
+  clipboardSanitizedWrite: 'copiar al portapapeles',
   download: 'descargas', fullscreen: 'pantalla completa', geolocation: 'ubicación',
   microphone: 'micrófono', midi: 'dispositivos MIDI', notifications: 'notificaciones',
   pointerLock: 'bloqueo del puntero', 'pointer-lock': 'bloqueo del puntero',
   protectedMediaIdentifier: 'contenido multimedia protegido', videoCapture: 'cámara y vídeo'
 };
+
+async function copyTextToClipboard(text, successMessage = '') {
+  const value = String(text ?? '');
+  if (!value) return false;
+  let copied = false;
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(value);
+      copied = true;
+    } catch {}
+  }
+  if (!copied) {
+    let area;
+    try {
+      area = document.createElement('textarea');
+      area.value = value;
+      area.setAttribute('readonly', '');
+      area.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none';
+      document.body.append(area);
+      area.focus({ preventScroll: true });
+      area.select();
+      area.setSelectionRange(0, value.length);
+      copied = Boolean(document.execCommand('copy'));
+    } catch {
+      copied = false;
+    } finally {
+      area?.remove();
+    }
+  }
+  if (copied && successMessage) toast(successMessage);
+  else if (!copied) toast('No se pudo copiar al portapapeles.');
+  return copied;
+}
+
+async function copyActiveTabUrl(tab = activeTab()) {
+  const targetUrl = String(tab?.url || address?.value || '').trim();
+  if (!targetUrl) {
+    toast('No hay ninguna URL activa para copiar.');
+    return false;
+  }
+  return copyTextToClipboard(targetUrl, 'URL copiada al portapapeles.');
+}
+
+async function copyActiveSelectionOrUrl() {
+  const localSelection = String(window.getSelection?.() || '').trim();
+  if (localSelection) {
+    return copyTextToClipboard(localSelection, 'Texto seleccionado copiado al portapapeles.');
+  }
+  const tab = activeTab();
+  if (tab?.frame && tab.url && !internalPageKey(tab.url) && typeof tab.frame.executeScript === 'function') {
+    try {
+      const results = await tab.frame.executeScript({
+        code: '(function(){try{const s=window.getSelection?String(window.getSelection()):"";if(s)return s;const a=document.activeElement;if(a&&typeof a.value==="string"&&typeof a.selectionStart==="number"&&typeof a.selectionEnd==="number"){return a.value.slice(a.selectionStart,a.selectionEnd);}return "";}catch{return "";}})()'
+      });
+      const frameSelection = String(Array.isArray(results) ? results[0] || '' : results || '').trim();
+      if (frameSelection) {
+        return copyTextToClipboard(frameSelection, 'Texto seleccionado copiado al portapapeles.');
+      }
+    } catch {}
+  }
+  if (tab?.url || address?.value) {
+    return copyActiveTabUrl(tab);
+  }
+  toast('No hay texto seleccionado para copiar.');
+  return false;
+}
 
 function permissionLabel(permission) {
   return permissionLabels[permission] || String(permission || 'permiso desconocido').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
@@ -1895,6 +1967,12 @@ function handlePermissionRequest(tab, event) {
     } catch {}
   }
   if (permission === 'protectedMediaIdentifier') {
+    try {
+      request.allow();
+      return;
+    } catch {}
+  }
+  if (permission === 'clipboardWrite' || permission === 'clipboardSanitizedWrite' || permission === 'clipboard-write') {
     try {
       request.allow();
       return;
@@ -3623,7 +3701,7 @@ function setTheme(theme, { preserveCursor = false } = {}) {
       if (current?.url && !internalPageKey(current.url)) updatePageMetadata(current);
       monitorActivePageMetadata();
     } else {
-      document.body.style.colorScheme = ['light', 'frutiger-aero', 'sakura'].includes(theme) ? 'light' : 'dark';
+      document.body.style.colorScheme = ['light', 'frutiger-aero', 'sakura', 'material-you'].includes(theme) ? 'light' : 'dark';
       requestAnimationFrame(() => {
         const surfaceHex = getComputedStyle(document.body).getPropertyValue('--surface').trim();
         if (surfaceHex) updateMetaThemeColor(surfaceHex);
@@ -6527,6 +6605,9 @@ function applySettings() {
   document.body.dataset.tabsPosition = state.settings.tabsPosition;
   if ($('#tabsPosition')) $('#tabsPosition').value = state.settings.tabsPosition;
   if ($('#tabsPositionSettings')) $('#tabsPositionSettings').value = state.settings.tabsPosition;
+  state.settings.designStyle = ['default', 'material-you'].includes(state.settings.designStyle) ? state.settings.designStyle : 'default';
+  document.body.dataset.design = state.settings.designStyle;
+  if ($('#designStyle')) $('#designStyle').value = state.settings.designStyle;
   applyFontPreset(state.settings.fontPreset);
   if ($('#uiLanguage')) $('#uiLanguage').value = validLang;
   applyHomepageAppearance();
@@ -9062,6 +9143,10 @@ $('#tabContextMenu').addEventListener('click', event => {
   if (!action || !tabContextTarget) return;
   const target = tabContextTarget;
   if (action === 'open' && target.type === 'tab') activate(target.id);
+  if (action === 'copyUrl' && target.type === 'tab') {
+    const tab = state.tabs.find(item => item.id === target.id);
+    copyActiveTabUrl(tab);
+  }
   if (action === 'close' && target.type === 'tab') closeTab(target.id);
   if (action === 'toggleGroup') {
     const group = target.type === 'group'
@@ -9378,6 +9463,8 @@ menu.addEventListener('click', event => {
     requestAnimationFrame(() => $('#updatesHeading')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
   if (action === 'newtab') makeTab();
+  if (action === 'copyUrl') copyActiveTabUrl();
+  if (action === 'copySelection') copyActiveSelectionOrUrl();
   if (action === 'tabGroups') openTabGroupsDialog();
   if (action === 'audio') navigate(activeTab(), INTERNAL_PAGE_URLS.audio);
   if (action === 'chat') navigate(activeTab(), INTERNAL_PAGE_URLS.chat);
@@ -9637,6 +9724,12 @@ $('#cursorPreset').addEventListener('change', event => {
   persistSettings();
   applyCursorPreset(state.settings.cursorPreset);
   toast(state.settings.cursorPreset === 'default' ? 'Cursor del sistema restaurado.' : 'Estilo de cursor actualizado.');
+});
+$('#designStyle')?.addEventListener('change', event => {
+  state.settings.designStyle = ['default', 'material-you'].includes(event.target.value) ? event.target.value : 'default';
+  document.body.dataset.design = state.settings.designStyle;
+  persistSettings();
+  toast(state.settings.designStyle === 'material-you' ? 'Diseño Material You activado.' : 'Diseño estándar restaurado.');
 });
 $('#tabsPosition')?.addEventListener('change', event => {
   setTabsPosition(event.target.value);
@@ -9927,6 +10020,9 @@ document.addEventListener('keydown', event => {
   } else if (key === 'd') {
     event.preventDefault();
     $('#bookmark').click();
+  } else if (event.shiftKey && key === 'c') {
+    event.preventDefault();
+    copyActiveTabUrl();
   }
 });
 

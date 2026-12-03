@@ -1785,3 +1785,110 @@ body[data-missingno-glitch=true] .missingno-video{animation:missingno-video-glit
 }
 @keyframes missingno-scan-flicker{0%{opacity:.55}50%{opacity:.92}100%{opacity:.65}}
 
+/* Material You (Material Design 3) */
+.swatch-material-you{background:radial-gradient(circle at 28% 28%,#eaddff 0 38%,transparent 40%),linear-gradient(135deg,#6750a4 0%,#d0bcff 52%,#ffd8e4 100%)!important}
+.swatch-material-you-dark{background:radial-gradient(circle at 28% 28%,#4f378b 0 42%,transparent 44%),linear-gradient(135deg,#1d1b20 0%,#381e72 56%,#d0bcff 100%)!important}
+
+body[data-theme=material-you]{color-scheme:light;--surface:#f7f2fa;--surface-2:#ece6f0;--line:rgba(121,116,126,.24);--text:#1d1b20;--muted:#49454f;--accent:#6750a4;--accent-soft:#eaddff;--page:#fef7ff;--tab:#e6e0e9;--selected:#ffffff;--shadow:0 12px 32px rgba(103,80,164,.14);--md-sys-surface-container-low:#f7f2fa;--md-sys-surface-container:#f3edf7;--md-sys-surface-container-high:#ece6f0;--md-sys-surface-container-highest:#e6e0e9;--md-sys-on-primary:#ffffff;--md-sys-primary-container:#eaddff;--md-sys-on-primary-container:#21005d;--md-sys-secondary-container:#e8def8;--md-sys-on-secondary-container:#1d192b;--md-sys-tertiary-container:#ffd8e4}
+body[data-theme=material-you] .chrome{background:var(--md-sys-surface-container-high)!important;border-bottom:1px solid rgba(121,116,126,.16)!important;box-shadow:none!important}
+body[data-theme=material-you] .toolbar{background:var(--md-sys-surface-container-low)!important;border-bottom:1px solid rgba(121,116,126,.14)!important;box-shadow:none!important}
+body[data-theme=material-you] .start-page{background-color:#fef7ff;background-image:radial-gradient(ellipse 56% 42% at 14% 12%,rgba(234,221,255,.72),transparent 68%),radial-gradient(ellipse 52% 40% at 86% 18%,rgba(255,216,228,.54),transparent 66%),radial-gradient(ellipse 58% 44% at 74% 88%,rgba(208,188,255,.42),transparent 70%),linear-gradient(180deg,#fef7ff 0%,#f7f2fa 100%)}
+body[data-theme=material-you] .primary-button{background:var(--accent)!important;color:var(--md-sys-on-primary)!important}
+body[data-theme=material-you] .secondary-button{background:var(--md-sys-secondary-container)!important;color:var(--md-sys-on-secondary-container)!important;border-color:transparent!important}
+
+body[data-theme=material-you-dark]{color-scheme:dark;--surface:#1d1b20;--surface-2:#2b2930;--line:rgba(147,143,153,.24);--text:#e6e0e9;--muted:#cac4d0;--accent:#d0bcff;--accent-soft:#4f378b;--page:#141218;--tab:#25232a;--selected:#332d41;--shadow:0 16px 40px rgba(0,0,0,.48);--md-sys-surface-container-low:#1d1b20;--md-sys-surface-container:#211f26;--md-sys-surface-container-high:#2b2930;--md-sys-surface-container-highest:#36343b;--md-sys-on-primary:#381e72;--md-sys-primary-container:#4f378b;--md-sys-on-primary-container:#eaddff;--md-sys-secondary-container:#4a4458;--md-sys-on-secondary-container:#e8def8;--md-sys-tertiary-container:#633b48}
+body[data-theme=material-you-dark] .chrome{background:var(--md-sys-surface-container)!important;border-bottom:1px solid rgba(147,143,153,.16)!important;box-shadow:none!important}
+body[data-theme=material-you-dark] .toolbar{background:var(--md-sys-surface-container-low)!important;border-bottom:1px solid rgba(147,143,153,.14)!important;box-shadow:none!important}
+body[data-theme=material-you-dark] .start-page{background-color:#141218;background-image:radial-gradient(ellipse 58% 42% at 16% 12%,rgba(79,55,139,.44),transparent 68%),radial-gradient(ellipse 52% 40% at 84% 20%,rgba(99,59,72,.32),transparent 66%),radial-gradient(ellipse 56% 46% at 72% 88%,rgba(56,30,114,.36),transparent 70%),linear-gradient(180deg,#141218 0%,#1d1b20 100%)}
+body[data-theme=material-you-dark] .primary-button{background:var(--accent)!important;color:var(--md-sys-on-primary)!important}
+body[data-theme=material-you-dark] .secondary-button{background:var(--md-sys-secondary-container)!important;color:var(--md-sys-on-secondary-container)!important;border-color:transparent!important}
+
+body[data-design=material-you] .chrome,
+body[data-theme=material-you] .chrome,
+body[data-theme=material-you-dark] .chrome{padding:6px 10px 4px;gap:6px}
+
+body[data-design=material-you] .tab,
+body[data-theme=material-you] .tab,
+body[data-theme=material-you-dark] .tab{border-radius:999px!important;border:1px solid transparent!important;transition:background-color .22s cubic-bezier(.2,0,0,1),color .22s cubic-bezier(.2,0,0,1),transform .18s cubic-bezier(.2,0,0,1)}
+
+body[data-design=material-you] .tab:not(.active),
+body[data-theme=material-you] .tab:not(.active),
+body[data-theme=material-you-dark] .tab:not(.active){background:transparent!important;color:var(--muted)!important}
+
+body[data-design=material-you] .tab:not(.active):hover,
+body[data-theme=material-you] .tab:not(.active):hover,
+body[data-theme=material-you-dark] .tab:not(.active):hover{background:color-mix(in srgb,var(--accent),transparent 88%)!important;color:var(--text)!important}
+
+body[data-design=material-you] .tab.active,
+body[data-theme=material-you] .tab.active,
+body[data-theme=material-you-dark] .tab.active{--tab-accent-line:transparent;background:var(--md-sys-secondary-container,var(--accent-soft))!important;color:var(--md-sys-on-secondary-container,var(--text))!important;box-shadow:none!important}
+
+body[data-design=material-you] .toolbar,
+body[data-theme=material-you] .toolbar,
+body[data-theme=material-you-dark] .toolbar{padding:8px 12px;gap:8px}
+
+body[data-design=material-you] .address-wrap,
+body[data-theme=material-you] .address-wrap,
+body[data-theme=material-you-dark] .address-wrap{border-radius:999px!important;background:var(--md-sys-surface-container-highest,var(--surface-2))!important;border:1px solid transparent!important;padding-inline:14px;transition:background-color .2s cubic-bezier(.2,0,0,1),box-shadow .2s cubic-bezier(.2,0,0,1),border-color .2s cubic-bezier(.2,0,0,1)}
+
+body[data-design=material-you] .address-wrap:focus-within,
+body[data-theme=material-you] .address-wrap:focus-within,
+body[data-theme=material-you-dark] .address-wrap:focus-within{background:var(--selected)!important;border-color:var(--accent)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent),transparent 76%)!important}
+
+body[data-design=material-you] .icon-button,
+body[data-design=material-you] .toolbar-icon,
+body[data-design=material-you] .primary-button,
+body[data-design=material-you] .secondary-button,
+body[data-design=material-you] .customize-nav-pill,
+body[data-theme=material-you] .icon-button,
+body[data-theme=material-you] .toolbar-icon,
+body[data-theme=material-you] .primary-button,
+body[data-theme=material-you] .secondary-button,
+body[data-theme=material-you] .customize-nav-pill,
+body[data-theme=material-you-dark] .icon-button,
+body[data-theme=material-you-dark] .toolbar-icon,
+body[data-theme=material-you-dark] .primary-button,
+body[data-theme=material-you-dark] .secondary-button,
+body[data-theme=material-you-dark] .customize-nav-pill{border-radius:999px!important;transition:transform .16s cubic-bezier(.2,0,0,1),background-color .2s cubic-bezier(.2,0,0,1),box-shadow .2s cubic-bezier(.2,0,0,1)}
+
+body[data-design=material-you] .icon-button:active,
+body[data-design=material-you] .toolbar-icon:active,
+body[data-design=material-you] .primary-button:active,
+body[data-theme=material-you] .icon-button:active,
+body[data-theme=material-you] .toolbar-icon:active,
+body[data-theme=material-you] .primary-button:active,
+body[data-theme=material-you-dark] .icon-button:active,
+body[data-theme=material-you-dark] .toolbar-icon:active,
+body[data-theme=material-you-dark] .primary-button:active{transform:scale(.95)}
+
+body[data-design=material-you] .home-brand-card,
+body[data-design=material-you] .search-box,
+body[data-design=material-you] .shortcuts-section,
+body[data-design=material-you] .home-widgets-section,
+body[data-design=material-you] .panel-dialog,
+body[data-design=material-you] .browser-menu,
+body[data-design=material-you] .omnibox-dropdown,
+body[data-theme=material-you] .home-brand-card,
+body[data-theme=material-you] .search-box,
+body[data-theme=material-you] .shortcuts-section,
+body[data-theme=material-you] .home-widgets-section,
+body[data-theme=material-you] .panel-dialog,
+body[data-theme=material-you] .browser-menu,
+body[data-theme=material-you] .omnibox-dropdown,
+body[data-theme=material-you-dark] .home-brand-card,
+body[data-theme=material-you-dark] .search-box,
+body[data-theme=material-you-dark] .shortcuts-section,
+body[data-theme=material-you-dark] .home-widgets-section,
+body[data-theme=material-you-dark] .panel-dialog,
+body[data-theme=material-you-dark] .browser-menu,
+body[data-theme=material-you-dark] .omnibox-dropdown{border-radius:28px!important;background:var(--md-sys-surface-container,var(--surface))!important;border-color:color-mix(in srgb,var(--line),transparent 35%)!important;box-shadow:var(--shadow)!important}
+
+body[data-design=material-you] .theme-card,
+body[data-design=material-you] .shortcut-card,
+body[data-design=material-you] .setting-select select,
+body[data-theme=material-you] .theme-card,
+body[data-theme=material-you] .shortcut-card,
+body[data-theme=material-you] .setting-select select,
+body[data-theme=material-you-dark] .theme-card,
+body[data-theme=material-you-dark] .shortcut-card,
+body[data-theme=material-you-dark] .setting-select select{border-radius:20px!important}
