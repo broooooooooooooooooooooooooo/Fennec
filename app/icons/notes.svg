@@ -1,13 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Notas">
-  <rect x="4.5" y="3.2" width="15" height="17.6" rx="2.6" fill="#eab308" fill-opacity=".14" stroke="#facc15" stroke-width="1.8"/>
-  <path class="nt-1" d="M8 8.2h8" stroke="#fef08a" stroke-width="1.7" stroke-linecap="round"/>
-  <path class="nt-2" d="M8 12h8" stroke="#fde047" stroke-width="1.7" stroke-linecap="round"/>
-  <path class="nt-3" d="M8 15.8h5" stroke="#fef08a" stroke-width="1.7" stroke-linecap="round"/>
-  <style>
-    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .nt-1{animation:ntL 2.8s ease-in-out infinite}
-    .nt-2{animation:ntL 2.8s .35s ease-in-out infinite}
-    .nt-3{animation:ntL 2.8s .7s ease-in-out infinite}
-    @keyframes ntL{0%,100%{opacity:.6}50%{opacity:1}}
-  </style>
+  <rect x="4.5" y="3.2" width="15" height="17.6" rx="2.6" fill="#eab308" fill-opacity=".16" stroke="#facc15" stroke-width="1.85"/>
+  <path d="M8 8.2h8" stroke="#fef08a" stroke-width="1.8" stroke-linecap="round">
+    <animate attributeName="opacity" values=".45;1;.45" dur="2s" repeatCount="indefinite"/>
+  </path>
+  <path d="M8 12h8" stroke="#fde047" stroke-width="1.8" stroke-linecap="round">
+    <animate attributeName="opacity" values=".45;1;.45" dur="2s" begin=".35s" repeatCount="indefinite"/>
+  </path>
+  <path d="M8 15.8h5" stroke="#fef08a" stroke-width="1.8" stroke-linecap="round">
+    <animate attributeName="opacity" values=".45;1;.45" dur="2s" begin=".7s" repeatCount="indefinite"/>
+  </path>
 </svg>

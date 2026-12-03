@@ -1,11 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Modo noche">
-  <path class="mn-body" d="M19.5 14.4A7.8 7.8 0 0 1 9.6 4.5a8.2 8.2 0 1 0 9.9 9.9Z" fill="#818cf8" fill-opacity=".22" stroke="#a5b4fc" stroke-width="1.8" stroke-linejoin="round"/>
-  <circle class="mn-s" cx="17.5" cy="6.8" r="1.05" fill="#e0e7ff"/>
-  <style>
-    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .mn-body{transform-origin:12px 12px;animation:mnTilt 4.2s ease-in-out infinite}
-    .mn-s{animation:mnTwk 2.6s ease-in-out infinite}
-    @keyframes mnTilt{0%,100%{transform:rotate(0)}50%{transform:rotate(-5deg)}}
-    @keyframes mnTwk{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
-  </style>
+  <path d="M19.5 14.4A7.8 7.8 0 0 1 9.6 4.5a8.2 8.2 0 1 0 9.9 9.9Z" fill="#818cf8" fill-opacity=".24" stroke="#a5b4fc" stroke-width="1.85" stroke-linejoin="round">
+    <animateTransform attributeName="transform" type="rotate" values="-4 12 12;4 12 12;-4 12 12" dur="3.6s" repeatCount="indefinite"/>
+  </path>
+  <circle cx="17.6" cy="6.6" r="1.2" fill="#e0e7ff">
+    <animate attributeName="r" values=".8;1.5;.8" dur="2s" repeatCount="indefinite"/>
+  </circle>
 </svg>

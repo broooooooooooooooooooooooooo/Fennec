@@ -1,14 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Temas">
-  <path d="M12 3.4a8.6 8.6 0 1 0 0 17.2h1.4a2 2 0 0 0 1.4-3.4 1.8 1.8 0 0 1 1.3-3.1h1.7A3.8 3.8 0 0 0 21.6 10.3 8.6 8.6 0 0 0 12 3.4Z" fill="#a855f7" fill-opacity=".14" stroke="#c084fc" stroke-width="1.8" stroke-linejoin="round"/>
-  <circle class="th-1" cx="8.2" cy="10.4" r="1.15" fill="#fb7185"/>
-  <circle class="th-2" cx="11.6" cy="7.6" r="1.15" fill="#fbbf24"/>
-  <circle class="th-3" cx="15.6" cy="9.2" r="1.15" fill="#38bdf8"/>
-  <circle class="th-1" cx="8.6" cy="14.6" r="1.15" fill="#34d399"/>
-  <style>
-    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .th-1{animation:thPop 2.8s ease-in-out infinite}
-    .th-2{animation:thPop 2.8s .5s ease-in-out infinite}
-    .th-3{animation:thPop 2.8s 1s ease-in-out infinite}
-    @keyframes thPop{0%,100%{opacity:.7;transform:scale(.92)}50%{opacity:1;transform:scale(1.12)}}
-  </style>
+  <path d="M12 3.4a8.6 8.6 0 1 0 0 17.2h1.4a2 2 0 0 0 1.4-3.4 1.8 1.8 0 0 1 1.3-3.1h1.7A3.8 3.8 0 0 0 21.6 10.3 8.6 8.6 0 0 0 12 3.4Z" fill="#a855f7" fill-opacity=".16" stroke="#c084fc" stroke-width="1.85" stroke-linejoin="round"/>
+  <circle cx="8.2" cy="10.4" r="1.25" fill="#fb7185"><animate attributeName="r" values="1;1.55;1" dur="2s" repeatCount="indefinite"/></circle>
+  <circle cx="11.6" cy="7.6" r="1.25" fill="#fbbf24"><animate attributeName="r" values="1;1.55;1" dur="2s" begin=".4s" repeatCount="indefinite"/></circle>
+  <circle cx="15.6" cy="9.2" r="1.25" fill="#38bdf8"><animate attributeName="r" values="1;1.55;1" dur="2s" begin=".8s" repeatCount="indefinite"/></circle>
+  <circle cx="8.6" cy="14.6" r="1.25" fill="#34d399"><animate attributeName="r" values="1;1.55;1" dur="2s" begin="1.2s" repeatCount="indefinite"/></circle>
 </svg>

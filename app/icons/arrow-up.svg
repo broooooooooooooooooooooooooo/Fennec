@@ -1,12 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Subir">
-  <circle cx="12" cy="12" r="9.2" fill="#64748b" fill-opacity=".15" stroke="#94a3b8" stroke-width="1.75"/>
-  <g class="au-g">
-    <path d="M12 16.5V7.8" fill="none" stroke="#e2e8f0" stroke-width="1.9" stroke-linecap="round"/>
-    <path d="m8.2 11.4 3.8-3.8 3.8 3.8" fill="none" stroke="#e2e8f0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="12" cy="12" r="9.2" fill="#64748b" fill-opacity=".18" stroke="#94a3b8" stroke-width="1.8"/>
+  <g>
+    <animateTransform attributeName="transform" type="translate" values="0 1.2;0 -1.4;0 1.2" dur="1.6s" repeatCount="indefinite"/>
+    <path d="M12 16.5V7.8" fill="none" stroke="#f1f5f9" stroke-width="2" stroke-linecap="round"/>
+    <path d="m8.2 11.4 3.8-3.8 3.8 3.8" fill="none" stroke="#f1f5f9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <style>
-    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .au-g{animation:auBob 2.2s ease-in-out infinite}
-    @keyframes auBob{0%,100%{transform:translateY(.7px)}50%{transform:translateY(-1.2px)}}
-  </style>
 </svg>

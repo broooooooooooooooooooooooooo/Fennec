@@ -1,9 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Visor de archivos">
-  <path d="M2.8 12s3.5-6 9.2-6 9.2 6 9.2 6-3.5 6-9.2 6-9.2-6-9.2-6Z" fill="#6366f1" fill-opacity=".14" stroke="#818cf8" stroke-width="1.8" stroke-linejoin="round"/>
-  <circle class="vw-eye" cx="12" cy="12" r="2.6" fill="#c7d2fe"/>
-  <style>
-    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .vw-eye{transform-origin:12px 12px;animation:vwLook 3.8s ease-in-out infinite}
-    @keyframes vwLook{0%,100%{transform:translateX(0)}35%{transform:translateX(1.2px)}70%{transform:translateX(-1.2px)}}
-  </style>
+  <path d="M2.8 12s3.5-6 9.2-6 9.2 6 9.2 6-3.5 6-9.2 6-9.2-6-9.2-6Z" fill="#6366f1" fill-opacity=".16" stroke="#818cf8" stroke-width="1.85" stroke-linejoin="round"/>
+  <circle cx="12" cy="12" r="2.7" fill="#c7d2fe">
+    <animate attributeName="cx" values="12;13.6;10.4;12" dur="3.4s" repeatCount="indefinite"/>
+  </circle>
 </svg>

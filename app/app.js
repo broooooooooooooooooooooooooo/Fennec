@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.2.2.1';
+const APP_VERSION = '1.2.3.1';
 const APP_CODENAME = 'Beta';
 const BUILD_UPDATE_CHANNEL = 'beta';
 const FENDEV_VERSION = '1.3.1';

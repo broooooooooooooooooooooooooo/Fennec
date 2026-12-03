@@ -2020,25 +2020,50 @@ body:not([data-theme]) .shortcuts-section{background:transparent!important;borde
 body[data-theme=firefox] .tab.active,
 body:not([data-theme]) .tab.active{--tab-accent-line:transparent!important}
 
-/* Universal SVG Icon Micro-Animations */
-.fsvg-ui,.fsvg-img{transition:transform .2s cubic-bezier(.2,0,0,1),opacity .2s ease}
-.fsvg-ui *{transform-box:fill-box;transform-origin:center;transition:transform .22s cubic-bezier(.2,0,0,1),opacity .2s ease}
+/* Universal SVG Icon Idle & Interactive Animations (All UI + .svg icons) */
+.fsvg-ui,.fsvg-img{transition:transform .24s cubic-bezier(.22,1,.36,1),opacity .2s ease,filter .22s ease}
+.fsvg-ui *{transform-box:fill-box;transform-origin:center;transition:transform .24s cubic-bezier(.22,1,.36,1),opacity .2s ease}
 
-#back:hover .fsvg-ui{transform:translateX(-2.5px)}
-#forward:hover .fsvg-ui{transform:translateX(2.5px)}
-#reload:hover .fsvg-ui{transform:rotate(140deg)}
-#home:hover .fsvg-ui{transform:translateY(-1.5px) scale(1.06)}
-#bookmark:hover .fsvg-ui{transform:scale(1.12) rotate(-8deg)}
-#newTab:hover .fsvg-ui{transform:rotate(90deg) scale(1.06)}
-#tabGroupsButton:hover .fsvg-ui{transform:scale(1.08)}
-#extensionsButton:hover .fsvg-ui{transform:rotate(-8deg) scale(1.08)}
-#menuButton:hover .ic-line-1{transform:translateX(1.5px)}
-#menuButton:hover .ic-line-3{transform:translateX(2.5px)}
-.tab-close:hover svg{transform:rotate(90deg)}
-.browser-menu button:hover .fsvg-ui{transform:scale(1.12)}
-.home-tool-chip:hover .fsvg-img,.home-pulse-stat:hover .fsvg-img,.hub-card:hover .fsvg-img{transform:scale(1.12) translateY(-1px)}
-.search-box:focus-within .fsvg-ui{transform:scale(1.08) rotate(-8deg)}
-.close:hover svg{transform:rotate(90deg)}
+/* Crisp continuous micro-life animations on UI SVG accents */
+#reload .fsvg-ui{animation:fsvg-slow-breathe 4.4s ease-in-out infinite}
+body[data-loading=true] #reload .fsvg-ui{animation:icon-reload-continuous .78s linear infinite!important;color:var(--accent)!important}
+#extensionsButton .ic-spark{animation:fsvg-spark-pulse 2.4s ease-in-out infinite}
+#bookmark.saved .ic-spark{animation:fsvg-spark-pulse 1.9s ease-in-out infinite}
+.site-lock .ic-core{animation:fsvg-core-pulse 3.2s ease-in-out infinite}
+.search-box .ic-glint{animation:fsvg-spark-pulse 2.8s ease-in-out infinite}
+.browser-menu [data-menu-action=openUpdate] .ic-drop{animation:fsvg-drop-bounce 1.2s ease-in-out infinite}
+.browser-menu [data-menu-action=chat] .ic-accent{animation:fsvg-chat-wave 1.8s ease-in-out infinite}
+.browser-menu [data-menu-action=aircast] .ic-accent{animation:fsvg-spark-pulse 2s ease-in-out infinite}
+.browser-menu [data-menu-action=settings] .ic-gear{animation:icon-reload-continuous 12s linear infinite}
+
+/* Expressive hover / focus / active responses */
+#back:hover .fsvg-ui{transform:translateX(-3px) scale(1.08)}
+#back:hover .ic-head{transform:translateX(-2px)}
+#forward:hover .fsvg-ui{transform:translateX(3px) scale(1.08)}
+#forward:hover .ic-head{transform:translateX(2px)}
+#reload:hover .fsvg-ui{transform:rotate(180deg) scale(1.08)}
+#home:hover .fsvg-ui{transform:translateY(-2px) scale(1.08)}
+#home:hover .ic-door{transform:scaleY(1.12);fill:color-mix(in srgb,var(--accent),transparent 50%)}
+#bookmark:hover .fsvg-ui{transform:scale(1.14) rotate(-10deg)}
+#newTab:hover .fsvg-ui{transform:scale(1.08)}
+#newTab:hover .ic-plus{transform:rotate(90deg)}
+#tabGroupsButton:hover .ic-g1{transform:translate(-1px,-1px)}
+#tabGroupsButton:hover .ic-g2{transform:translate(1px,-1px)}
+#tabGroupsButton:hover .ic-g3{transform:translate(-1px,1px)}
+#tabGroupsButton:hover .ic-plus{transform:rotate(90deg) scale(1.1)}
+#extensionsButton:hover .fsvg-ui{transform:rotate(-8deg) scale(1.1)}
+#menuButton:hover .ic-line-1{transform:translateX(2px)}
+#menuButton:hover .ic-line-2{transform:scaleX(.85)}
+#menuButton:hover .ic-line-3{transform:translateX(3.5px)}
+.tab-close:hover svg,.close:hover svg{transform:rotate(90deg) scale(1.08)}
+.browser-menu button:hover .fsvg-ui{transform:scale(1.15) translateX(1px)}
+.browser-menu [data-menu-action=settings]:hover .ic-gear{animation-duration:2s}
+.home-tool-chip:hover .fsvg-img,.home-pulse-stat:hover .fsvg-img,.hub-card:hover .fsvg-img,.fendev-hub-card:hover .fsvg-img{transform:scale(1.16) translateY(-1.5px)}
+.search-box:focus-within .fsvg-ui{transform:scale(1.1) rotate(-10deg)}
+
+@keyframes fsvg-slow-breathe{0%,100%{transform:rotate(0deg)}50%{transform:rotate(18deg)}}
+@keyframes fsvg-core-pulse{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.25)}}
+@keyframes fsvg-chat-wave{0%,100%{transform:translateY(0);opacity:.7}50%{transform:translateY(-1.2px);opacity:1}}
 
 body[data-reduce-motion=true] .fsvg-ui,
 body[data-reduce-motion=true] .fsvg-ui *,

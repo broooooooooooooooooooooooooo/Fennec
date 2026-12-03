@@ -307,3 +307,6 @@ Versión 1.1.92 (Code Name: Mountain):
 - **Rediseño completo y animación de los 30 iconos `.svg`**: Nueva familia de iconos vectoriales limpios (`24×24`, estilo duotone nativo sin degradados neón) en `app/icons/`, cada uno con su propia microanimación CSS y microanimaciones interactivas para todos los iconos `.fsvg-ui` de la interfaz (respetando `prefers-reduced-motion`).
 - **Pantalla de inicio abierta y nativa**: Eliminación de tarjetas SaaS, encabezados promocionales y píldoras recargadas en la página de inicio para lograr un aspecto de navegador de escritorio limpio y sobrio.
 - **Créditos actualizados**: En `fendev://about` ahora figura únicamente `Hecho por: Tartita1637254835`.
+
+## Versión 1.2.3 (Code Name: Star)
+- **Rediseño real de iconos de barra, menú e `icon.svg` + animaciones nativas**: Sustituidos los `<svg>` inline antiguos de la barra de herramientas, barra de pestañas, Omnibox y menú principal en `app/index.html`, añadidas animaciones SMIL visibles en `app/icon.svg` y en los 30 `.svg` de `app/icons/`, y añadidas animaciones continuas e interactivas para todos los iconos `.fsvg-ui` en `app/style.css`.

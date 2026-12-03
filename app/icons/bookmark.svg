@@ -1,11 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Marcador">
-  <path class="bm-ribbon" d="M6.5 4.2A1.8 1.8 0 0 1 8.3 2.4h7.4a1.8 1.8 0 0 1 1.8 1.8v16.4L12 16.9l-5.5 3.7Z" fill="#f59e0b" fill-opacity=".2" stroke="#fbbf24" stroke-width="1.8" stroke-linejoin="round"/>
-  <path class="bm-star" d="m12 6.8.85 1.75 1.95.28-1.4 1.36.33 1.94L12 11.2l-1.73.93.33-1.94-1.4-1.36 1.95-.28Z" fill="#fde68a"/>
-  <style>
-    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .bm-ribbon{transform-origin:12px 3px;animation:bmSway 3.4s ease-in-out infinite}
-    .bm-star{transform-origin:12px 9.6px;animation:bmStar 3.4s ease-in-out infinite}
-    @keyframes bmSway{0%,100%{transform:rotate(0)}50%{transform:rotate(-2.2deg)}}
-    @keyframes bmStar{0%,100%{transform:scale(.92);opacity:.82}50%{transform:scale(1.1);opacity:1}}
-  </style>
+  <g>
+    <animateTransform attributeName="transform" type="rotate" values="-2 12 4;2 12 4;-2 12 4" dur="2.8s" repeatCount="indefinite"/>
+    <path d="M6.4 4.2A1.8 1.8 0 0 1 8.2 2.4h7.6a1.8 1.8 0 0 1 1.8 1.8v16.5L12 16.9l-5.6 3.8Z" fill="#f59e0b" fill-opacity=".22" stroke="#fbbf24" stroke-width="1.85" stroke-linejoin="round"/>
+    <path d="m12 6.8.85 1.75 1.95.28-1.4 1.36.33 1.94L12 11.2l-1.73.93.33-1.94-1.4-1.36 1.95-.28Z" fill="#fde68a">
+      <animate attributeName="opacity" values=".55;1;.55" dur="1.9s" repeatCount="indefinite"/>
+    </path>
+  </g>
 </svg>

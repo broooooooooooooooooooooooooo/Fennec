@@ -96,17 +96,23 @@
 
     <!-- Subtle starfield & 4-point sparkles -->
     <g fill="#fff">
-      <circle cx="20" cy="24" r="1.1" opacity=".65"/>
-      <circle cx="106" cy="22" r="1.2" opacity=".7"/>
+      <circle cx="20" cy="24" r="1.1" opacity=".65"><animate attributeName="opacity" values=".3;1;.3" dur="2.6s" repeatCount="indefinite"/></circle>
+      <circle cx="106" cy="22" r="1.2" opacity=".7"><animate attributeName="opacity" values=".9;.25;.9" dur="3.1s" repeatCount="indefinite"/></circle>
       <circle cx="112" cy="84" r="1" opacity=".5"/>
       <circle cx="18" cy="96" r="1.1" opacity=".55"/>
       <circle cx="64" cy="13" r=".9" opacity=".5"/>
-      <path d="M24 37 l1.3 3.2 3.2 1.3-3.2 1.3-1.3 3.2-1.3-3.2-3.2-1.3 3.2-1.3Z" fill="#ffe79e" opacity=".85"/>
-      <path d="M105 33 l1.1 2.6 2.6 1.1-2.6 1.1-1.1 2.6-1.1-2.6-2.6-1.1 2.6-1.1Z" fill="#8beeff" opacity=".88"/>
+      <path d="M24 37 l1.3 3.2 3.2 1.3-3.2 1.3-1.3 3.2-1.3-3.2-3.2-1.3 3.2-1.3Z" fill="#ffe79e" opacity=".85">
+        <animateTransform attributeName="transform" type="scale" additive="sum" values="1;1.18;1" dur="2.8s" repeatCount="indefinite"/>
+      </path>
+      <path d="M105 33 l1.1 2.6 2.6 1.1-2.6 1.1-1.1 2.6-1.1-2.6-2.6-1.1 2.6-1.1Z" fill="#8beeff" opacity=".88">
+        <animate attributeName="opacity" values=".45;1;.45" dur="2.4s" repeatCount="indefinite"/>
+      </path>
     </g>
 
     <!-- Back half of celestial orbit ring -->
-    <ellipse cx="64" cy="64" rx="54" ry="20" transform="rotate(-23 64 64)" fill="none" stroke="url(#orbitBack)" stroke-width="2.3"/>
+    <ellipse cx="64" cy="64" rx="54" ry="20" transform="rotate(-23 64 64)" fill="none" stroke="url(#orbitBack)" stroke-width="2.3">
+      <animate attributeName="stroke-opacity" values=".55;1;.55" dur="4s" repeatCount="indefinite"/>
+    </ellipse>
 
     <!-- Sculpted 3D Fennec Fox Emblem -->
     <g filter="url(#emblemShadow)">
@@ -117,10 +123,13 @@
       <path d="M35 48 l-4-5 6.5 1.8 -2-5.3 6.8 3.2 1-4.2 5.2 5.5 3.5-2.5 -1.5 6.8 Z" fill="#ffe7be" opacity=".92"/>
 
       <!-- Right oversized Fennec ear -->
-      <path d="M83 60 C97 49 108 31 112 14 C112.8 10.6 109.8 8.4 106.6 9.8 C89 17.2 76.5 31.5 71.5 51 Z" fill="url(#earOuterR)"/>
-      <path d="M83.5 55 C94 45.5 102.5 31.5 105.6 17.6 C92.5 24 83 35.2 78.6 49.5 Z" fill="url(#earCavity)"/>
-      <!-- Inner ear fluffy fur tufts (right) -->
-      <path d="M93 48 l4-5 -6.5 1.8 2-5.3 -6.8 3.2 -1-4.2 -5.2 5.5 -3.5-2.5 1.5 6.8 Z" fill="#ffe7be" opacity=".92"/>
+      <g>
+        <animateTransform attributeName="transform" type="rotate" values="0 80 54;4 80 54;0 80 54;0 80 54" keyTimes="0;0.06;0.14;1" dur="5.2s" repeatCount="indefinite"/>
+        <path d="M83 60 C97 49 108 31 112 14 C112.8 10.6 109.8 8.4 106.6 9.8 C89 17.2 76.5 31.5 71.5 51 Z" fill="url(#earOuterR)"/>
+        <path d="M83.5 55 C94 45.5 102.5 31.5 105.6 17.6 C92.5 24 83 35.2 78.6 49.5 Z" fill="url(#earCavity)"/>
+        <!-- Inner ear fluffy fur tufts (right) -->
+        <path d="M93 48 l4-5 -6.5 1.8 2-5.3 -6.8 3.2 -1-4.2 -5.2 5.5 -3.5-2.5 1.5 6.8 Z" fill="#ffe7be" opacity=".92"/>
+      </g>
 
       <!-- Main sculpted head with fluffy cheek ruffs -->
       <path d="M64 38 C84 38 99 48.5 103.5 65 C104.6 69 108.5 72.5 110 74.5 C106.2 78.2 102.8 80.2 99.5 81.2 C97.5 86 100.2 87.8 101 89.2 C93.5 96.5 80.5 108.2 64 115 C47.5 108.2 34.5 96.5 27 89.2 C27.8 87.8 30.5 86 28.5 81.2 C25.2 80.2 21.8 78.2 18 74.5 C19.5 72.5 23.4 69 24.5 65 C29 48.5 44 38 64 38 Z" fill="url(#headFur)"/>
@@ -137,18 +146,24 @@
 
       <!-- Expressive jewel eyes -->
       <g transform="translate(45.5 73.5) rotate(-8)">
-        <ellipse cx="0" cy="0" rx="5.6" ry="6.6" fill="#140826"/>
-        <ellipse cx="0" cy=".4" rx="4.5" ry="5.4" fill="url(#eyeIris)"/>
-        <ellipse cx="0" cy="-.3" rx="2.6" ry="3.3" fill="#0d051a"/>
-        <circle cx="-1.6" cy="-2.2" r="1.7" fill="#fff"/>
-        <circle cx="1.8" cy="2" r=".85" fill="#ffd996" opacity=".9"/>
+        <g>
+          <animateTransform attributeName="transform" type="scale" values="1 1;1 0.12;1 1;1 1" keyTimes="0;0.04;0.09;1" dur="4.8s" repeatCount="indefinite"/>
+          <ellipse cx="0" cy="0" rx="5.6" ry="6.6" fill="#140826"/>
+          <ellipse cx="0" cy=".4" rx="4.5" ry="5.4" fill="url(#eyeIris)"/>
+          <ellipse cx="0" cy="-.3" rx="2.6" ry="3.3" fill="#0d051a"/>
+          <circle cx="-1.6" cy="-2.2" r="1.7" fill="#fff"/>
+          <circle cx="1.8" cy="2" r=".85" fill="#ffd996" opacity=".9"/>
+        </g>
       </g>
       <g transform="translate(82.5 73.5) rotate(8)">
-        <ellipse cx="0" cy="0" rx="5.6" ry="6.6" fill="#140826"/>
-        <ellipse cx="0" cy=".4" rx="4.5" ry="5.4" fill="url(#eyeIris)"/>
-        <ellipse cx="0" cy="-.3" rx="2.6" ry="3.3" fill="#0d051a"/>
-        <circle cx="-1.6" cy="-2.2" r="1.7" fill="#fff"/>
-        <circle cx="1.8" cy="2" r=".85" fill="#ffd996" opacity=".9"/>
+        <g>
+          <animateTransform attributeName="transform" type="scale" values="1 1;1 0.12;1 1;1 1" keyTimes="0;0.04;0.09;1" dur="4.8s" repeatCount="indefinite"/>
+          <ellipse cx="0" cy="0" rx="5.6" ry="6.6" fill="#140826"/>
+          <ellipse cx="0" cy=".4" rx="4.5" ry="5.4" fill="url(#eyeIris)"/>
+          <ellipse cx="0" cy="-.3" rx="2.6" ry="3.3" fill="#0d051a"/>
+          <circle cx="-1.6" cy="-2.2" r="1.7" fill="#fff"/>
+          <circle cx="1.8" cy="2" r=".85" fill="#ffd996" opacity=".9"/>
+        </g>
       </g>
 
       <!-- Warm eyebrow tufts -->
@@ -163,8 +178,8 @@
 
     <!-- Front luminous comet arc wrapping smoothly in front for 3D depth -->
     <path d="M14.3 85.1 A54 20 -23 0 0 43 92.2" fill="none" stroke="url(#orbitFront)" stroke-width="2.6" stroke-linecap="round" filter="url(#softGlow)"/>
-    <circle cx="21" cy="89.4" r="2.2" fill="#84f5ff" filter="url(#softGlow)"/>
-    <circle cx="109" cy="40.5" r="2" fill="#ffe48f" filter="url(#softGlow)"/>
+    <circle cx="21" cy="89.4" r="2.2" fill="#84f5ff" filter="url(#softGlow)"><animate attributeName="r" values="1.8;2.8;1.8" dur="2.5s" repeatCount="indefinite"/></circle>
+    <circle cx="109" cy="40.5" r="2" fill="#ffe48f" filter="url(#softGlow)"><animate attributeName="r" values="1.6;2.6;1.6" dur="2.5s" begin="1.2s" repeatCount="indefinite"/></circle>
 
     <!-- Top-left crystal squircle sheen -->
     <path d="M4 4 H124 V54 C92 40 50 42 4 68 Z" fill="url(#glassGloss)"/>
