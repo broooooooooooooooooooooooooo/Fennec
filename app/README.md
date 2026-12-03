@@ -310,3 +310,6 @@ Versión 1.1.92 (Code Name: Mountain):
 
 ## Versión 1.2.3 (Code Name: Star)
 - **Rediseño real de iconos de barra, menú e `icon.svg` + animaciones nativas**: Sustituidos los `<svg>` inline antiguos de la barra de herramientas, barra de pestañas, Omnibox y menú principal en `app/index.html`, añadidas animaciones SMIL visibles en `app/icon.svg` y en los 30 `.svg` de `app/icons/`, y añadidas animaciones continuas e interactivas para todos los iconos `.fsvg-ui` en `app/style.css`.
+
+## Versión 1.2.4 (Code Name: Star)
+- **Nuevo icono oficial de la app (`app/icon.png` 512×512)**: Icono generado con IA en squircle índigo nocturno con constelaciones estelares (`Codename: Star`) y zorro fénec estilizado de orejas grandes, recortado con esquinas transparentes y aplicado en el manifiesto IWA, favicon, pestañas e inicio.
