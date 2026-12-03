@@ -1,12 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Información">
-  <circle cx="12" cy="12" r="9.2" fill="#3b82f6" fill-opacity=".14" stroke="#60a5fa" stroke-width="1.8"/>
-  <circle class="ab-dot" cx="12" cy="8.1" r="1.15" fill="#93c5fd"/>
-  <path class="ab-stem" d="M12 11.4v5.1" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round"/>
-  <style>
-    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .ab-dot{transform-origin:12px 8.1px;animation:abDot 3.2s ease-in-out infinite}
-    .ab-stem{transform-origin:12px 16.5px;animation:abStem 3.2s ease-in-out infinite}
-    @keyframes abDot{0%,100%{transform:translateY(0);opacity:.9}50%{transform:translateY(-.9px);opacity:1}}
-    @keyframes abStem{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.06)}}
-  </style>
+  <circle cx="12" cy="12" r="9.2" fill="#3b82f6" fill-opacity=".16" stroke="#60a5fa" stroke-width="1.9"/>
+  <circle cx="12" cy="7.9" r="1.25" fill="#bfdbfe">
+    <animate attributeName="r" values="1.1;1.5;1.1" dur="2.2s" repeatCount="indefinite"/>
+  </circle>
+  <path d="M12 11.4v5.2" fill="none" stroke="#93c5fd" stroke-width="2.1" stroke-linecap="round">
+    <animate attributeName="stroke-opacity" values=".65;1;.65" dur="2.2s" repeatCount="indefinite"/>
+  </path>
 </svg>

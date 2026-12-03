@@ -1,10 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Pestañas">
-  <rect class="tb-b" x="6.5" y="4" width="13.5" height="12" rx="2.4" fill="#94a3b8" fill-opacity=".14" stroke="#94a3b8" stroke-width="1.65"/>
-  <rect class="tb-f" x="4" y="7.8" width="13.5" height="12" rx="2.4" fill="#f97316" fill-opacity=".18" stroke="#fb923c" stroke-width="1.8"/>
-  <line x1="7" y1="11.2" x2="14.5" y2="11.2" stroke="#fed7aa" stroke-width="1.6" stroke-linecap="round"/>
-  <style>
-    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .tb-f{animation:tbSlide 3.2s ease-in-out infinite}
-    @keyframes tbSlide{0%,100%{transform:translate(0,0)}50%{transform:translate(1px,-.8px)}}
-  </style>
+  <rect x="6.5" y="4" width="13.5" height="12" rx="2.4" fill="#94a3b8" fill-opacity=".16" stroke="#94a3b8" stroke-width="1.7"/>
+  <g>
+    <animateTransform attributeName="transform" type="translate" values="0 0;1.2 -1;0 0" dur="2.4s" repeatCount="indefinite"/>
+    <rect x="4" y="7.8" width="13.5" height="12" rx="2.4" fill="#f97316" fill-opacity=".22" stroke="#fb923c" stroke-width="1.85"/>
+    <line x1="7" y1="11.2" x2="14.5" y2="11.2" stroke="#fed7aa" stroke-width="1.7" stroke-linecap="round"/>
+  </g>
 </svg>

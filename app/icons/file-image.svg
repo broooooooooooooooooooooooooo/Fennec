@@ -1,10 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Imagen">
-  <rect x="3.5" y="4.2" width="17" height="15.6" rx="2.8" fill="#0ea5e9" fill-opacity=".14" stroke="#38bdf8" stroke-width="1.8"/>
-  <circle class="fi-sun" cx="8.8" cy="9.2" r="1.6" fill="#fde047"/>
-  <path class="fi-mtn" d="m4.8 17.8 4.6-4.7 3.2 3.1 2.7-2.6 3.9 4.2" fill="none" stroke="#7dd3fc" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
-  <style>
-    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .fi-sun{transform-origin:8.8px 9.2px;animation:fiSun 3.4s ease-in-out infinite}
-    @keyframes fiSun{0%,100%{transform:scale(.92);opacity:.85}50%{transform:scale(1.12);opacity:1}}
-  </style>
+  <rect x="3.4" y="4.2" width="17.2" height="15.6" rx="2.8" fill="#0ea5e9" fill-opacity=".16" stroke="#38bdf8" stroke-width="1.85"/>
+  <circle cx="8.8" cy="9.2" r="1.65" fill="#fde047">
+    <animate attributeName="r" values="1.4;1.95;1.4" dur="2.4s" repeatCount="indefinite"/>
+  </circle>
+  <path d="m4.8 17.8 4.6-4.7 3.2 3.1 2.7-2.6 3.9 4.2" fill="none" stroke="#bae6fd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

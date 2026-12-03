@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="PDF">
-  <path d="M6 3.2h8.2L19 8v12.8a1.6 1.6 0 0 1-1.6 1.6H6.6A1.6 1.6 0 0 1 5 20.8V4.8A1.6 1.6 0 0 1 6.6 3.2Z" fill="#ef4444" fill-opacity=".14" stroke="#f87171" stroke-width="1.8" stroke-linejoin="round"/>
-  <path class="fp-fold" d="M14.2 3.2V8H19" fill="none" stroke="#fca5a5" stroke-width="1.7" stroke-linejoin="round"/>
-  <path class="fp-ln" d="M8.4 13.2h7.2M8.4 16.6h4.8" stroke="#fca5a5" stroke-width="1.7" stroke-linecap="round"/>
-  <style>
-    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .fp-ln{animation:fpPulse 2.8s ease-in-out infinite}
-    @keyframes fpPulse{0%,100%{opacity:.65}50%{opacity:1}}
-  </style>
+  <path d="M6 3.2h8.2L19 8v12.8a1.6 1.6 0 0 1-1.6 1.6H6.6A1.6 1.6 0 0 1 5 20.8V4.8A1.6 1.6 0 0 1 6.6 3.2Z" fill="#ef4444" fill-opacity=".16" stroke="#f87171" stroke-width="1.85" stroke-linejoin="round"/>
+  <path d="M14.2 3.2V8H19" fill="none" stroke="#fca5a5" stroke-width="1.75" stroke-linejoin="round"/>
+  <path d="M8.4 13.2h7.2" stroke="#fecaca" stroke-width="1.8" stroke-linecap="round">
+    <animate attributeName="opacity" values=".45;1;.45" dur="1.8s" repeatCount="indefinite"/>
+  </path>
+  <path d="M8.4 16.8h4.8" stroke="#fecaca" stroke-width="1.8" stroke-linecap="round">
+    <animate attributeName="opacity" values=".45;1;.45" dur="1.8s" begin=".45s" repeatCount="indefinite"/>
+  </path>
 </svg>

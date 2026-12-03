@@ -1,8 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Extensión">
-  <path class="ex-p" d="M13.6 4.4a1.9 1.9 0 0 1 1.9 1.9v1.5h1.9a1.8 1.8 0 0 1 1.8 1.8v2.6h-1.2a1.9 1.9 0 1 0 0 3.8h1.2v2.4a1.8 1.8 0 0 1-1.8 1.8h-2.8v-1.2a1.9 1.9 0 1 0-3.8 0v1.2H7.6a1.8 1.8 0 0 1-1.8-1.8v-2.8h1.2a1.9 1.9 0 1 0 0-3.8H5.8V9.6a1.8 1.8 0 0 1 1.8-1.8h2.6V6.3a1.9 1.9 0 0 1 3.4-1.9Z" fill="#14b8a6" fill-opacity=".18" stroke="#2dd4bf" stroke-width="1.75" stroke-linejoin="round"/>
-  <style>
-    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .ex-p{transform-origin:12px 12px;animation:exFit 3.2s ease-in-out infinite}
-    @keyframes exFit{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(3deg) scale(1.04)}}
-  </style>
+  <g>
+    <animateTransform attributeName="transform" type="rotate" values="-3 12 12;3 12 12;-3 12 12" dur="2.6s" repeatCount="indefinite"/>
+    <path d="M13.6 4.4a1.9 1.9 0 0 1 1.9 1.9v1.5h1.9a1.8 1.8 0 0 1 1.8 1.8v2.6h-1.2a1.9 1.9 0 1 0 0 3.8h1.2v2.4a1.8 1.8 0 0 1-1.8 1.8h-2.8v-1.2a1.9 1.9 0 1 0-3.8 0v1.2H7.6a1.8 1.8 0 0 1-1.8-1.8v-2.8h1.2a1.9 1.9 0 1 0 0-3.8H5.8V9.6a1.8 1.8 0 0 1 1.8-1.8h2.6V6.3a1.9 1.9 0 0 1 3.4-1.9Z" fill="#14b8a6" fill-opacity=".2" stroke="#2dd4bf" stroke-width="1.8" stroke-linejoin="round"/>
+  </g>
 </svg>

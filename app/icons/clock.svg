@@ -1,12 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Reloj">
-  <circle cx="12" cy="12" r="9" fill="#8b5cf6" fill-opacity=".14" stroke="#a78bfa" stroke-width="1.8"/>
-  <path class="cl-min" d="M12 12V7.2" stroke="#ddd6fe" stroke-width="1.8" stroke-linecap="round"/>
-  <path class="cl-hr" d="M12 12l3.4 2" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round"/>
-  <circle cx="12" cy="12" r="1.1" fill="#ede9fe"/>
-  <style>
-    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .cl-min{transform-origin:12px 12px;animation:clSpin 12s linear infinite}
-    .cl-hr{transform-origin:12px 12px;animation:clSpin 48s linear infinite}
-    @keyframes clSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
-  </style>
+  <circle cx="12" cy="12" r="9" fill="#8b5cf6" fill-opacity=".16" stroke="#a78bfa" stroke-width="1.85"/>
+  <path d="M12 12V6.8" stroke="#ede9fe" stroke-width="1.85" stroke-linecap="round">
+    <animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="6s" repeatCount="indefinite"/>
+  </path>
+  <path d="M12 12l3.4 1.8" stroke="#a78bfa" stroke-width="1.85" stroke-linecap="round">
+    <animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="24s" repeatCount="indefinite"/>
+  </path>
+  <circle cx="12" cy="12" r="1.2" fill="#ede9fe"/>
 </svg>

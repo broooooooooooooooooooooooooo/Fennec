@@ -1,10 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Inspector">
-  <rect x="3.5" y="4" width="17" height="16" rx="2.6" fill="#10b981" fill-opacity=".13" stroke="#34d399" stroke-width="1.8"/>
-  <path class="in-cur" d="m11 10.2 6.4 2.5-2.6 1-1 2.6Z" fill="#6ee7b7" stroke="#34d399" stroke-width="1.1" stroke-linejoin="round"/>
-  <path d="M6.8 8h3.4M6.8 11.4h2.2" stroke="#a7f3d0" stroke-width="1.6" stroke-linecap="round"/>
-  <style>
-    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .in-cur{transform-origin:11px 10.2px;animation:inNudge 2.6s ease-in-out infinite}
-    @keyframes inNudge{0%,100%{transform:translate(0,0)}50%{transform:translate(1.2px,1.2px)}}
-  </style>
+  <rect x="3.4" y="4" width="17.2" height="16" rx="2.7" fill="#10b981" fill-opacity=".15" stroke="#34d399" stroke-width="1.85"/>
+  <path d="M6.8 8h3.4M6.8 11.4h2.2" stroke="#a7f3d0" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="m11 10.2 6.6 2.6-2.7 1-1 2.7Z" fill="#6ee7b7" stroke="#34d399" stroke-width="1.15" stroke-linejoin="round">
+    <animateTransform attributeName="transform" type="translate" values="0 0;1.5 1.5;0 0" dur="1.8s" repeatCount="indefinite"/>
+  </path>
 </svg>

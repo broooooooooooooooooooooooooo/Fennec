@@ -1,11 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Fendev Hub">
-  <path class="sp-a" d="m11 3.2 1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8Z" fill="#f59e0b" fill-opacity=".22" stroke="#fbbf24" stroke-width="1.75" stroke-linejoin="round"/>
-  <path class="sp-b" d="m18.2 14.4.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9Z" fill="#fde68a"/>
-  <style>
-    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .sp-a{transform-origin:11px 10px;animation:spA 3.4s ease-in-out infinite}
-    .sp-b{transform-origin:18.2px 17.7px;animation:spB 2.4s ease-in-out infinite}
-    @keyframes spA{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.07) rotate(6deg)}}
-    @keyframes spB{0%,100%{opacity:.5;transform:scale(.85)}50%{opacity:1;transform:scale(1.12)}}
-  </style>
+  <g>
+    <animateTransform attributeName="transform" type="rotate" values="-6 11 10;6 11 10;-6 11 10" dur="3s" repeatCount="indefinite"/>
+    <path d="m11 3.2 1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8Z" fill="#f59e0b" fill-opacity=".26" stroke="#fbbf24" stroke-width="1.8" stroke-linejoin="round"/>
+  </g>
+  <path d="m18.2 14.4.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9Z" fill="#fde68a">
+    <animate attributeName="opacity" values=".35;1;.35" dur="1.7s" repeatCount="indefinite"/>
+  </path>
 </svg>

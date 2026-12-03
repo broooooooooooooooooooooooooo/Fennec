@@ -1,10 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Web">
-  <circle cx="12" cy="12" r="8.8" fill="#3b82f6" fill-opacity=".14" stroke="#60a5fa" stroke-width="1.8"/>
-  <ellipse class="gl-mer" cx="12" cy="12" rx="4.1" ry="8.8" fill="none" stroke="#93c5fd" stroke-width="1.5"/>
-  <path d="M3.6 12h16.8M5 8.2h14M5 15.8h14" fill="none" stroke="#60a5fa" stroke-width="1.4" stroke-opacity=".8"/>
-  <style>
-    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-    .gl-mer{transform-origin:12px 12px;animation:glTurn 6s ease-in-out infinite}
-    @keyframes glTurn{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.52)}}
-  </style>
+  <circle cx="12" cy="12" r="8.8" fill="#3b82f6" fill-opacity=".16" stroke="#60a5fa" stroke-width="1.85"/>
+  <ellipse cx="12" cy="12" rx="4.2" ry="8.8" fill="none" stroke="#bfdbfe" stroke-width="1.55">
+    <animate attributeName="rx" values="4.4;1.4;4.4" dur="3.6s" repeatCount="indefinite"/>
+  </ellipse>
+  <path d="M3.6 12h16.8M5 8.2h14M5 15.8h14" fill="none" stroke="#60a5fa" stroke-width="1.45" stroke-opacity=".85"/>
 </svg>
