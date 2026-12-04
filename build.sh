@@ -10,6 +10,23 @@ if [ ! -d "${APP_DIR}" ]; then
   exit 1
 fi
 
+VENDOR_DIR="${APP_DIR}/vendor"
+AUTH0_MAIN="${ROOT_DIR}/node_modules/@auth0/auth0-spa-js/dist/auth0-spa-js.production.js"
+AUTH0_WORKER="${ROOT_DIR}/node_modules/@auth0/auth0-spa-js/dist/auth0-spa-js.worker.production.js"
+SUPA_MAIN="${ROOT_DIR}/node_modules/@supabase/supabase-js/dist/umd/supabase.js"
+if [ -f "${AUTH0_MAIN}" ] && [ -f "${AUTH0_WORKER}" ] && [ -f "${SUPA_MAIN}" ]; then
+  mkdir -p "${VENDOR_DIR}"
+  cp -f "${AUTH0_MAIN}" "${VENDOR_DIR}/auth0-spa-js.production.js"
+  cp -f "${AUTH0_WORKER}" "${VENDOR_DIR}/auth0-spa-js.worker.production.js"
+  cp -f "${SUPA_MAIN}" "${VENDOR_DIR}/supabase.js"
+fi
+for required_vendor in "auth0-spa-js.production.js" "auth0-spa-js.worker.production.js" "supabase.js"; do
+  if [ ! -f "${VENDOR_DIR}/${required_vendor}" ]; then
+    echo "Error: falta ${VENDOR_DIR}/${required_vendor}. Ejecuta npm ci antes de compilar." >&2
+    exit 1
+  fi
+done
+
 TMP_DIR="$(mktemp -d)"
 cleanup() {
   rm -rf "${TMP_DIR}"
