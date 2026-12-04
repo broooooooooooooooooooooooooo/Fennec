@@ -25,7 +25,8 @@ Los grupos se administran desde el botón de grupos o el menú contextual; las p
 ## Páginas internas
 
 - `fendev://about` muestra las versiones de Fennec y Fendev, la versión de Chromium expuesta por el sistema, disponibilidad de Controlled Frame, la configuración disponible, origen IWA, partición de datos, compatibilidad de extensiones y formatos del visor.
-- `fendev://chat` conecta personas mediante invitaciones WebRTC que se intercambian copiando y pegando códigos. Puedes elegir tu nombre y añadir varios participantes. La app no puede anunciarse por Bluetooth ni descubrir otras instalaciones de Fennec automáticamente; las conexiones directas necesitan que la red permita WebRTC.
+- `fendev://chat` conecta salas en tiempo real mediante **Supabase** (Realtime, presencia en línea e historial + subida de imágenes y vídeos en Supabase Storage), red local **Direct Sockets** (TCP/UDP) o códigos **WebRTC** P2P.
+- `fendev://devos` (o `fendev://account`) permite iniciar sesión y crear tu **Cuenta Fennec (Devos)** mediante **Auth0** (`@auth0/auth0-spa-js` con PKCE y tokens en memoria) o personalizar tu perfil local sincronizado con `fendev://chat`.
 - `fendev://README` presenta el contenido completo de este archivo dentro de Fennec.
 - Desde `fendev://README` puedes abrir `READMEIFDEV.md`, la guía para crear paquetes `.fct` y `.fcx`.
 - `fendev://viewer` permite abrir varios archivos locales y previsualizar imágenes, SVG, PDF, vídeo, audio y texto. HTML y otros formatos de texto se muestran como texto sin ejecutar. Los formatos sin visor integrado se pueden descargar.
@@ -313,3 +314,8 @@ Versión 1.1.92 (Code Name: Mountain):
 
 ## Versión 1.2.4 (Code Name: Star)
 - **Nuevo icono oficial de la app (`app/icon.png` 512×512)**: Icono generado con IA en squircle índigo nocturno con constelaciones estelares (`Codename: Star`) y zorro fénec estilizado de orejas grandes, recortado con esquinas transparentes y aplicado en el manifiesto IWA, favicon, pestañas e inicio.
+
+## Versión 1.2.5 (Code Name: Star)
+- **Nueva UI de `fendev://chat` con Supabase Cloud & Multimedia**: Rediseño moderno con canales (`#general`, `#multimedia`, `#desarrollo`, `#offtopic` y salas personalizadas), pestañas separadas para **Supabase Cloud**, **Direct Sockets LAN** y **WebRTC P2P**, presencia de usuarios en línea, mensajes enriquecidos con avatares, insignias Devos, envío/previsualización/arrastre de **imágenes y vídeos** mediante Supabase Storage (`bucket fennec-chat-media`) y visor Lightbox ampliable.
+- **Migración SQL Supabase segura incluida**: `supabase/migrations/20261204083000_fennec_devos_chat.sql` (y botón **Copiar SQL** en la interfaz) con tabla `public.fennec_messages`, `ENABLE ROW LEVEL SECURITY`, `GRANT` explícitos, políticas RLS con `auth.jwt() ->> 'sub'` / `auth.uid()` y políticas de Storage.
+- **Cuenta Fennec (Devos) con Auth0 SPA (`@auth0/auth0-spa-js`)**: Acceso directo desde la barra superior, el menú principal y `fendev://devos` para **Iniciar sesión** y **Crear cuenta Fennec (Devos)** mediante OAuth 2.0 + PKCE (`cacheLocation: 'memory'`, `useRefreshTokens: true`, Worker same-origin compatible con `require-trusted-types-for 'script'`), integración Third-Party Auth con Supabase y editor rápido de perfil Devos.

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Cuenta Fennec Devos">
+  <circle cx="12" cy="12" r="9.2" fill="#8b5cf6" fill-opacity=".14" stroke="#a78bfa" stroke-width="1.65"/>
+  <circle cx="12" cy="9.2" r="3.1" fill="#c4b5fd" fill-opacity=".32" stroke="#ddd6fe" stroke-width="1.65"/>
+  <path d="M6.8 18.2a5.8 5.8 0 0 1 10.4 0" fill="none" stroke="#ddd6fe" stroke-width="1.75" stroke-linecap="round"/>
+  <circle cx="18.2" cy="6.2" r="1.7" fill="#34d399">
+    <animate attributeName="r" values="1.45;2.05;1.45" dur="2.6s" repeatCount="indefinite"/>
+  </circle>
+</svg>

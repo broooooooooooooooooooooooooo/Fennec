@@ -1,10 +1,10 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.2.4';
+const APP_VERSION = '1.2.5';
 const APP_CODENAME = 'Star';
 const BUILD_UPDATE_CHANNEL = 'star';
-const FENDEV_VERSION = '1.3.1';
+const FENDEV_VERSION = '1.4.0';
 const FONT_PRESETS = Object.freeze({
   'google-sans': {
     id: 'google-sans',
@@ -68,6 +68,10 @@ const INTERNAL_PAGE_URLS = Object.freeze({
   'easter-egg': EASTER_EGG_URL,
   missingno: 'fendev://missingno',
   chat: 'fendev://chat',
+  devos: 'fendev://devos',
+  account: 'fendev://devos',
+  cuenta: 'fendev://devos',
+  auth0: 'fendev://devos',
   aircast: 'fendev://aircast',
   airplay: 'fendev://aircast',
   cast: 'fendev://aircast',
@@ -84,7 +88,8 @@ const INTERNAL_PAGE_TITLES = Object.freeze({
   extension: 'Estudio de Extensiones', extensions: 'Estudio de Extensiones', extensiones: 'Estudio de Extensiones',
   theme: 'Estudio de Temas Externos', themes: 'Estudio de Temas Externos', tema: 'Estudio de Temas Externos', temas: 'Estudio de Temas Externos',
   taskbar: 'Barra de tareas', 'barra-de-tareas': 'Barra de tareas',
-  'easter-egg': 'Easter egg', missingno: 'MissingNo.', chat: 'Chat Directo de Fennec',
+  'easter-egg': 'Easter egg', missingno: 'MissingNo.', chat: 'Fennec Chat',
+  devos: 'Cuenta Fennec (Devos)', account: 'Cuenta Fennec (Devos)', cuenta: 'Cuenta Fennec (Devos)', auth0: 'Cuenta Fennec (Devos)',
   aircast: 'AirCast · Apple TV', airplay: 'AirCast · Apple TV', cast: 'AirCast · Apple TV',
   about: 'Acerca de Fennec',
   readme: 'README.md', viewer: 'Visor de archivos', audio: 'Reproductor de audio',
@@ -108,6 +113,10 @@ const INTERNAL_PAGE_PALETTES = Object.freeze({
   'easter-egg': { topBar: '#26182c', canvas: '#1c1222', accent: '#e45e68' },
   missingno: { topBar: '#000000', canvas: '#000000', accent: '#ffffff' },
   chat: { topBar: '#142936', canvas: '#0f1f29', accent: '#39d0c3' },
+  devos: { topBar: '#1b1636', canvas: '#110e24', accent: '#a78bfa' },
+  account: { topBar: '#1b1636', canvas: '#110e24', accent: '#a78bfa' },
+  cuenta: { topBar: '#1b1636', canvas: '#110e24', accent: '#a78bfa' },
+  auth0: { topBar: '#1b1636', canvas: '#110e24', accent: '#a78bfa' },
   aircast: { topBar: '#141a38', canvas: '#0c1024', accent: '#60efff' },
   airplay: { topBar: '#141a38', canvas: '#0c1024', accent: '#60efff' },
   cast: { topBar: '#141a38', canvas: '#0c1024', accent: '#60efff' },
@@ -2404,7 +2413,11 @@ function activate(id) {
     if (internalKey === 'about') renderAboutPage();
     if (internalKey === 'readme') loadReadme();
     if (internalKey === 'vault' || internalKey === 'carpeta-cifrada') renderVaultPage();
-    if (internalKey === 'chat' && typeof refreshDirectSocketsChatUI === 'function') refreshDirectSocketsChatUI();
+    if (internalKey === 'chat') {
+      if (typeof refreshDirectSocketsChatUI === 'function') refreshDirectSocketsChatUI();
+      if (typeof refreshFennecChatUI === 'function') refreshFennecChatUI();
+    }
+    if (['devos', 'account', 'cuenta', 'auth0'].includes(internalKey) && typeof renderDevosAccountUI === 'function') renderDevosAccountUI();
     if ((internalKey === 'aircast' || internalKey === 'airplay' || internalKey === 'cast') && typeof renderAirCastPage === 'function') renderAirCastPage();
     if (internalKey === 'missingno' && typeof triggerMissingnoMode === 'function') triggerMissingnoMode();
     if (typeof updateStartPagePulse === 'function') updateStartPagePulse();
@@ -5010,7 +5023,8 @@ const OMNIBOX_COMMANDS = Object.freeze([
   { id: 'theme-studio', label: 'Estudio de Temas Externos (.fct v2)', detail: 'fendev://theme · Crear temas con animaciones, fondo e iconos SVG propios', url: INTERNAL_PAGE_URLS.theme, keywords: 'tema temas theme fct animaciones fondo iconos studio' },
   { id: 'about', label: 'Acerca de Fennec', detail: 'fendev://about · Versión, canal e IWA', url: INTERNAL_PAGE_URLS.about, keywords: 'about acerca version iwa star mountain beta' },
   { id: 'vault', label: 'Carpeta cifrada', detail: 'fendev://vault · Bóveda local protegida', url: INTERNAL_PAGE_URLS.vault, keywords: 'vault boveda cifrada privada archivos' },
-  { id: 'chat', label: 'Chat Directo de Fennec', detail: 'fendev://chat · Direct Sockets TCP/UDP en red local + WebRTC', url: INTERNAL_PAGE_URLS.chat, keywords: 'chat direct sockets tcp udp lan webrtc mensajes' },
+  { id: 'chat', label: 'Fennec Chat (Supabase · Multimedia · LAN)', detail: 'fendev://chat · Chat en vivo con Supabase, imágenes, vídeos y Direct Sockets', url: INTERNAL_PAGE_URLS.chat, keywords: 'chat supabase realtime imagenes videos direct sockets tcp udp lan webrtc mensajes' },
+  { id: 'devos', label: 'Cuenta Fennec (Devos) · Auth0', detail: 'fendev://devos · Iniciar sesión o crear cuenta Fennec (Devos)', url: INTERNAL_PAGE_URLS.devos, keywords: 'devos cuenta account auth0 login signup sesion registro perfil' },
   { id: 'aircast', label: 'AirCast · Duplicar pantalla a Apple TV', detail: 'fendev://aircast · AirPlay mDNS, código PIN y espejo en directo', url: INTERNAL_PAGE_URLS.aircast, keywords: 'aircast airplay apple tv cast duplicar pantalla pin mirror' },
   { id: 'audio', label: 'Reproductor de audio', detail: 'fendev://audio · Música y archivos locales', url: INTERNAL_PAGE_URLS.audio, keywords: 'audio musica reproductor mp3' },
   { id: 'viewer', label: 'Visor de archivos', detail: 'fendev://viewer · PDF, SVG, vídeo y código', url: INTERNAL_PAGE_URLS.viewer, keywords: 'viewer visor archivos pdf imagen' },
@@ -6927,22 +6941,252 @@ function renderChatPeers() {
   });
 }
 
-function addChatMessage(message, { local = false } = {}) {
-  const root = $('#chatMessages');
-  root.querySelector('.chat-empty')?.remove();
+function isSafeChatMediaUrl(rawUrl, kind = '') {
+  const url = String(rawUrl || '').trim();
+  if (!url) return false;
+  if (url.startsWith('blob:')) return true;
+  if (/^data:image\/(?:png|jpeg|jpg|webp|gif|avif);base64,[a-z0-9+/=]+$/i.test(url)) {
+    return kind !== 'video';
+  }
+  if (/^data:video\/(?:mp4|webm|ogg|quicktime);base64,[a-z0-9+/=]+$/i.test(url)) {
+    return kind === 'video' || !kind;
+  }
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol === 'https:') return true;
+    if (parsed.protocol === 'http:' && /^(127\.0\.0\.1|localhost)$/i.test(parsed.hostname)) return true;
+  } catch {}
+  return false;
+}
+
+function sanitizeChatRoomName(rawRoom) {
+  const cleaned = String(rawRoom || 'general').toLowerCase().trim().replace(/^#/, '').replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 36);
+  return cleaned || 'general';
+}
+
+function sanitizeChatAttachments(rawAttachments) {
+  if (!Array.isArray(rawAttachments)) return [];
+  const safe = [];
+  for (const item of rawAttachments.slice(0, 4)) {
+    if (!item || typeof item !== 'object') continue;
+    const kind = item.kind === 'video' ? 'video' : (item.kind === 'image' ? 'image' : '');
+    if (!kind || !isSafeChatMediaUrl(item.url, kind)) continue;
+    safe.push({
+      id: typeof item.id === 'string' && item.id ? item.id.slice(0, 64) : crypto.randomUUID(),
+      kind,
+      name: String(item.name || (kind === 'video' ? 'video.mp4' : 'imagen.png')).slice(0, 120),
+      mime: String(item.mime || (kind === 'video' ? 'video/mp4' : 'image/png')).slice(0, 80),
+      size: Number(item.size) > 0 ? Number(item.size) : 0,
+      url: String(item.url).trim()
+    });
+  }
+  return safe;
+}
+
+function renderChatEmptyState(roomName) {
+  const box = document.createElement('div');
+  box.className = 'chat-empty-state chat-empty';
+  const title = document.createElement('strong');
+  title.textContent = `Bienvenido a #${roomName}`;
+  const desc = document.createElement('p');
+  desc.textContent = 'Escribe un mensaje, arrastra una imagen o vídeo aquí, o conecta tu proyecto Supabase en el panel izquierdo.';
+  box.append(title, desc);
+  return box;
+}
+
+function buildChatMessageNode(message) {
+  const devosMe = typeof getCurrentDevosIdentity === 'function' ? getCurrentDevosIdentity() : null;
+  const isOwn = Boolean(message.local || (devosMe && message.userId && message.userId === devosMe.id));
   const row = document.createElement('article');
-  row.className = `chat-message${local ? ' own' : ''}`;
-  const header = document.createElement('div');
-  header.className = 'chat-message-head';
+  row.className = `chat-message${isOwn ? ' own' : ''}`;
+  if (message.id) row.dataset.chatMsgId = message.id;
+
+  const avatar = typeof createDevosAvatarNode === 'function'
+    ? createDevosAvatarNode({
+      name: message.name || 'Persona Fennec',
+      avatarUrl: isSafeChatMediaUrl(message.avatarUrl, 'image') ? message.avatarUrl : '',
+      avatarColor: message.avatarColor || '#6b5ce7',
+      sizeClass: 'chat-avatar-msg'
+    })
+    : (() => {
+      const span = document.createElement('span');
+      span.className = 'chat-avatar chat-avatar-msg';
+      span.textContent = (String(message.name || 'F').trim()[0] || 'F').toUpperCase();
+      return span;
+    })();
+
+  const content = document.createElement('div');
+  content.className = 'chat-message-content';
+
+  const meta = document.createElement('div');
+  meta.className = 'chat-message-meta';
+
+  const authorWrap = document.createElement('div');
+  authorWrap.className = 'chat-message-author';
   const name = document.createElement('b');
   name.textContent = message.name || 'Persona Fennec';
+  authorWrap.append(name);
+
+  if (message.handle) {
+    const handle = document.createElement('span');
+    handle.className = 'chat-message-handle';
+    handle.textContent = `@${String(message.handle).replace(/^@+/, '').slice(0, 28)}`;
+    authorWrap.append(handle);
+  }
+  if (message.authProvider === 'auth0' || message.authProvider === 'devos-local') {
+    const badge = document.createElement('span');
+    badge.className = `chat-devos-tag${message.authProvider === 'auth0' ? ' verified' : ''}`;
+    badge.textContent = message.authProvider === 'auth0' ? 'Auth0 · Devos' : 'Devos';
+    authorWrap.append(badge);
+  }
+  const transportLabels = { supabase: 'Supabase', tcp: 'TCP LAN', webrtc: 'WebRTC', local: 'Vista local' };
+  if (message.transport && transportLabels[message.transport]) {
+    const tBadge = document.createElement('span');
+    tBadge.className = 'chat-proto-tag';
+    tBadge.textContent = transportLabels[message.transport];
+    authorWrap.append(tBadge);
+  }
+
+  const right = document.createElement('div');
+  right.className = 'chat-message-right';
   const time = document.createElement('time');
   time.textContent = new Date(message.sentAt || Date.now()).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  const body = document.createElement('p');
-  body.textContent = String(message.text || '').slice(0, 2000);
-  header.append(name, time);
-  row.append(header, body);
-  root.append(row);
+  right.append(time);
+
+  if (isOwn && message.transport === 'supabase' && message.dbId && typeof deleteSupabaseChatMessage === 'function') {
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'chat-msg-delete-btn';
+    delBtn.title = 'Eliminar mensaje en Supabase';
+    delBtn.setAttribute('aria-label', 'Eliminar mensaje');
+    delBtn.textContent = '✕';
+    delBtn.addEventListener('click', () => deleteSupabaseChatMessage(message.dbId, message.id));
+    right.append(delBtn);
+  }
+
+  meta.append(authorWrap, right);
+  content.append(meta);
+
+  const cleanText = String(message.text || '').slice(0, 2000).trim();
+  if (cleanText) {
+    const body = document.createElement('p');
+    body.textContent = cleanText;
+    content.append(body);
+  }
+
+  const attachments = sanitizeChatAttachments(message.attachments);
+  if (attachments.length) {
+    const grid = document.createElement('div');
+    grid.className = 'chat-media-grid';
+    attachments.forEach(att => {
+      const card = document.createElement('div');
+      card.className = 'chat-media-item';
+      if (att.kind === 'image') {
+        const imgBtn = document.createElement('button');
+        imgBtn.type = 'button';
+        imgBtn.className = 'chat-media-img-btn';
+        imgBtn.title = `Ampliar ${att.name}`;
+        const img = document.createElement('img');
+        img.className = 'chat-media-image';
+        img.loading = 'lazy';
+        img.alt = att.name || 'Imagen compartida';
+        img.src = att.url;
+        imgBtn.append(img);
+        imgBtn.addEventListener('click', () => {
+          if (typeof openChatMediaLightbox === 'function') openChatMediaLightbox(att.url, att.name);
+        });
+        card.append(imgBtn);
+      } else {
+        const video = document.createElement('video');
+        video.className = 'chat-media-video';
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = 'metadata';
+        video.src = att.url;
+        card.append(video);
+      }
+      const cap = document.createElement('div');
+      cap.className = 'chat-media-caption';
+      const titleSpan = document.createElement('span');
+      titleSpan.textContent = att.name;
+      cap.append(titleSpan);
+      if (att.size > 0) {
+        const sizeSpan = document.createElement('small');
+        sizeSpan.textContent = att.size >= 1048576
+          ? `${(att.size / 1048576).toFixed(1)} MB`
+          : `${Math.max(1, Math.round(att.size / 1024))} KB`;
+        cap.append(sizeSpan);
+      }
+      card.append(cap);
+      grid.append(card);
+    });
+    content.append(grid);
+  }
+
+  row.append(avatar, content);
+  return row;
+}
+
+function renderActiveChatRoomMessages() {
+  const root = $('#chatMessages');
+  if (!root) return;
+  const activeRoom = typeof fennecSupabaseState !== 'undefined' ? fennecSupabaseState.activeRoom : 'general';
+  const list = typeof fennecSupabaseState !== 'undefined'
+    ? (fennecSupabaseState.messagesByRoom.get(activeRoom) || [])
+    : [];
+  root.replaceChildren();
+  if (!list.length) {
+    root.append(renderChatEmptyState(activeRoom));
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  list.forEach(item => frag.append(buildChatMessageNode(item)));
+  root.append(frag);
+  root.scrollTop = root.scrollHeight;
+}
+
+function addChatMessage(message, { local = false } = {}) {
+  const activeRoom = typeof fennecSupabaseState !== 'undefined' ? fennecSupabaseState.activeRoom : 'general';
+  const targetRoom = sanitizeChatRoomName(message.room || activeRoom);
+  const normalized = {
+    id: String(message.id || crypto.randomUUID()),
+    dbId: message.dbId ? String(message.dbId) : '',
+    room: targetRoom,
+    userId: String(message.userId || ''),
+    name: String(message.name || 'Persona Fennec').slice(0, 48),
+    handle: String(message.handle || '').slice(0, 32),
+    avatarColor: String(message.avatarColor || '#6b5ce7'),
+    avatarUrl: isSafeChatMediaUrl(message.avatarUrl, 'image') ? String(message.avatarUrl) : '',
+    authProvider: String(message.authProvider || 'devos-local'),
+    transport: String(message.transport || (local ? 'local' : 'tcp')),
+    text: String(message.text || '').slice(0, 2000),
+    attachments: sanitizeChatAttachments(message.attachments),
+    sentAt: message.sentAt || Date.now(),
+    local: Boolean(local || message.local)
+  };
+
+  if (typeof fennecSupabaseState !== 'undefined') {
+    const bucket = fennecSupabaseState.messagesByRoom.get(targetRoom) || [];
+    const existingIdx = bucket.findIndex(m => m.id === normalized.id);
+    if (existingIdx !== -1) {
+      bucket[existingIdx] = normalized;
+    } else {
+      bucket.push(normalized);
+      if (bucket.length > 200) bucket.splice(0, bucket.length - 200);
+    }
+    fennecSupabaseState.messagesByRoom.set(targetRoom, bucket);
+  }
+
+  if (targetRoom !== activeRoom) return;
+  const root = $('#chatMessages');
+  if (!root) return;
+  root.querySelector('.chat-empty')?.remove();
+  const existingEl = normalized.id
+    ? [...root.children].find(el => el.dataset?.chatMsgId === normalized.id)
+    : null;
+  const node = buildChatMessageNode(normalized);
+  if (existingEl) existingEl.replaceWith(node);
+  else root.append(node);
   while (root.children.length > 200) root.firstElementChild.remove();
   root.scrollTop = root.scrollHeight;
 }
@@ -6961,14 +7205,20 @@ function broadcastChatMessage(message, exceptId = '') {
 }
 
 function receiveChatMessage(sourceId, raw) {
-  if (typeof raw !== 'string' || raw.length > 5000) return;
+  if (typeof raw !== 'string' || raw.length > 4500000) return;
   try {
     const packet = JSON.parse(raw);
     const message = packet?.message;
-    if (packet?.type !== 'chat-message' || !message || typeof message.id !== 'string' || typeof message.text !== 'string' || seenChatMessages.has(message.id)) return;
+    const hasText = typeof message?.text === 'string' && message.text.trim().length > 0;
+    const hasMedia = Array.isArray(message?.attachments) && message.attachments.length > 0;
+    if (packet?.type !== 'chat-message' || !message || typeof message.id !== 'string' || (!hasText && !hasMedia) || seenChatMessages.has(message.id)) return;
     seenChatMessages.add(message.id);
     if (seenChatMessages.size > 1000) seenChatMessages.delete(seenChatMessages.values().next().value);
-    addChatMessage(message);
+    const sourcePeer = chatConnections.get(sourceId);
+    addChatMessage({
+      ...message,
+      transport: message.transport || (sourcePeer?.transport === 'tcp' ? 'tcp' : 'webrtc')
+    });
     broadcastChatMessage(message, sourceId);
   } catch {}
 }
@@ -7111,17 +7361,127 @@ async function copyChatCode(fieldId, label) {
   }
 }
 
-function sendChatMessage(value) {
+function readChatFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('No se pudo leer el archivo multimedia.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function sendChatMessage(value, { includeAttachments = true } = {}) {
   const text = String(value || '').trim().slice(0, 2000);
-  if (!text) return;
-  const hasActiveRoom = typeof dsChatServer !== 'undefined' && Boolean(dsChatServer.server);
-  if (![...chatConnections.values()].some(isChatPeerOpen) && !hasActiveRoom) {
-    return toast('Inicia una sala TCP o conéctate a alguien antes de enviar un mensaje.');
+  const queued = includeAttachments && typeof fennecSupabaseState !== 'undefined'
+    ? fennecSupabaseState.pendingAttachments.slice(0, 4)
+    : [];
+  if (!text && !queued.length) return;
+
+  const devos = typeof getCurrentDevosIdentity === 'function'
+    ? getCurrentDevosIdentity()
+    : { id: dsChatServer.nodeId, name: state.chatName, handle: '', avatarColor: '#6b5ce7', avatarUrl: '', authProvider: 'devos-local' };
+  const room = typeof fennecSupabaseState !== 'undefined' ? fennecSupabaseState.activeRoom : 'general';
+  const supaConnected = typeof fennecSupabaseState !== 'undefined' && Boolean(fennecSupabaseState.client && fennecSupabaseState.connected);
+  const hasTcpOrRtcPeer = [...chatConnections.values()].some(isChatPeerOpen);
+  const hasTcpServer = typeof dsChatServer !== 'undefined' && Boolean(dsChatServer.server);
+
+  if (queued.length && typeof fennecSupabaseState !== 'undefined') {
+    fennecSupabaseState.pendingAttachments = [];
+    if (typeof renderChatAttachmentStrip === 'function') renderChatAttachmentStrip();
   }
-  const message = { id: crypto.randomUUID(), name: state.chatName, text, sentAt: Date.now() };
-  seenChatMessages.add(message.id);
-  addChatMessage(message, { local: true });
-  broadcastChatMessage(message);
+
+  let finalAttachments = [];
+  let transportLabel = 'local';
+
+  try {
+    if (supaConnected && typeof sendSupabaseChatMessage === 'function') {
+      const result = await sendSupabaseChatMessage({ text, queuedAttachments: queued, room, devos });
+      if (result?.sent) {
+        finalAttachments = result.attachments || [];
+        transportLabel = 'supabase';
+      }
+    }
+  } catch (err) {
+    setChatStatus(`Error enviando por Supabase: ${err?.message || err}`);
+    toast(err?.message || 'Error al enviar a Supabase.');
+  }
+
+  if (transportLabel !== 'supabase') {
+    finalAttachments = queued.map(item => ({
+      id: item.id,
+      kind: item.kind,
+      name: item.name,
+      mime: item.mime,
+      size: item.size,
+      url: item.previewUrl,
+      file: item.file
+    }));
+    if (hasTcpOrRtcPeer) transportLabel = [...chatConnections.values()].some(p => p.transport === 'tcp' && p.tcpOpen) ? 'tcp' : 'webrtc';
+    else if (hasTcpServer) transportLabel = 'tcp';
+  }
+
+  // Always show locally if Supabase Postgres INSERT didn't already render it via local echo
+  if (transportLabel !== 'supabase') {
+    const localMessage = {
+      id: crypto.randomUUID(),
+      room,
+      userId: devos.id,
+      name: devos.name,
+      handle: devos.handle,
+      avatarColor: devos.avatarColor,
+      avatarUrl: devos.avatarUrl,
+      authProvider: devos.authProvider,
+      transport: transportLabel,
+      text,
+      attachments: finalAttachments.map(({ file, ...rest }) => rest),
+      sentAt: Date.now()
+    };
+    seenChatMessages.add(localMessage.id);
+    addChatMessage(localMessage, { local: true });
+
+    if (hasTcpOrRtcPeer || hasTcpServer) {
+      const wireAttachments = [];
+      let skippedLargeForLan = 0;
+      for (const att of finalAttachments) {
+        if (att.url.startsWith('https://')) {
+          wireAttachments.push({ id: att.id, kind: att.kind, name: att.name, mime: att.mime, size: att.size, url: att.url });
+        } else if (att.file && att.file.size <= 2200000) {
+          try {
+            const dataUrl = await readChatFileAsDataUrl(att.file);
+            if (isSafeChatMediaUrl(dataUrl, att.kind)) {
+              wireAttachments.push({ id: att.id, kind: att.kind, name: att.name, mime: att.mime, size: att.size, url: dataUrl });
+            }
+          } catch {}
+        } else if (att.file) {
+          skippedLargeForLan++;
+        }
+      }
+      broadcastChatMessage({ ...localMessage, attachments: wireAttachments });
+      if (skippedLargeForLan) {
+        setChatStatus(`Adjunto > 2,2 MB mostrado localmente. Conecta Supabase Storage para compartir vídeos o imágenes grandes en la nube.`);
+      }
+    } else if (!supaConnected) {
+      setChatStatus(`Mostrado en #${room} (vista previa local). Conecta Supabase Cloud o Direct Sockets LAN para sincronizar con otras personas.`);
+    }
+  } else if (hasTcpOrRtcPeer) {
+    // Also mirror already-uploaded Supabase URLs to active LAN/WebRTC peers
+    const wireMessage = {
+      id: `lan-${crypto.randomUUID()}`,
+      room,
+      userId: devos.id,
+      name: devos.name,
+      handle: devos.handle,
+      avatarColor: devos.avatarColor,
+      avatarUrl: devos.avatarUrl,
+      authProvider: devos.authProvider,
+      transport: 'supabase',
+      text,
+      attachments: finalAttachments,
+      sentAt: Date.now()
+    };
+    seenChatMessages.add(wireMessage.id);
+    broadcastChatMessage(wireMessage);
+  }
 }
 
 function disconnectChatPeer(peerId) {
@@ -9506,6 +9866,7 @@ menu.addEventListener('click', event => {
     renderHistory();
     openChromeDialog('#historyDialog');
   }
+  if (action === 'devosAccount') openDevosAccountDialog();
   if (action === 'googleAccounts') openChromeDialog('#googleAccountsDialog');
   if (action === 'shortcuts') {
     renderShortcutManager();
@@ -9927,7 +10288,8 @@ $('#chatDisplayName').addEventListener('change', event => {
   state.chatName = event.target.value.trim().slice(0, 32) || 'Invitado';
   event.target.value = state.chatName;
   localStorage.setItem('chatName', state.chatName);
-  setChatStatus(`Tu nombre para las próximas invitaciones es ${state.chatName}.`);
+  if (typeof syncDevosNameFromChat === 'function') syncDevosNameFromChat(state.chatName);
+  setChatStatus(`Tu nombre visible en sala es ${state.chatName}.`);
 });
 $('#createChatInvite').addEventListener('click', createChatInvite);
 $('#copyChatInvite').addEventListener('click', () => copyChatCode('chatInviteCode', 'Invitación'));
@@ -9940,8 +10302,24 @@ $('#chatPeerList').addEventListener('click', event => {
 });
 $('#chatComposer').addEventListener('submit', event => {
   event.preventDefault();
-  sendChatMessage($('#chatMessageInput').value);
-  $('#chatMessageInput').value = '';
+  const input = $('#chatMessageInput');
+  const val = input.value;
+  input.value = '';
+  input.style.height = '';
+  sendChatMessage(val);
+});
+$('#chatMessageInput')?.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault();
+    $('#chatComposer')?.requestSubmit();
+  }
+});
+$('#chatMessageInput')?.addEventListener('paste', event => {
+  const files = [...(event.clipboardData?.files || [])].filter(f => /^(image|video)\//i.test(f.type));
+  if (files.length && typeof queueChatMediaFiles === 'function') {
+    event.preventDefault();
+    queueChatMediaFiles(files);
+  }
 });
 $('#easterCloseTarget').addEventListener('click', shootEasterEggArrow);
 $('#easterRetry').addEventListener('click', resetEasterEgg);
@@ -10195,7 +10573,8 @@ function renderFendevHubPage() {
     { icon: 'calc', title: 'Calculadora Científica', url: 'fendev://calc', desc: 'Expresiones científicas, trigonometría, bases HEX/DEC/BIN, conversor e historial.' },
     { icon: 'vault', title: 'Carpeta Cifrada', url: 'fendev://vault', desc: 'Bóveda local AES-GCM de 256 bits para guardar notas secretas y archivos.' },
     { icon: 'aircast', title: 'AirCast · Apple TV', url: 'fendev://aircast', desc: 'Duplica la pantalla de Fennec a tu Apple TV por AirPlay con soporte de PIN en pantalla y Direct Sockets.' },
-    { icon: 'chat', title: 'Chat Direct Sockets', url: 'fendev://chat', desc: 'Salas de chat instantáneas en red local por Direct Sockets (TCPServerSocket / UDPSocket) y respaldo WebRTC.' },
+    { icon: 'chat', title: 'Fennec Chat', url: 'fendev://chat', desc: 'Salas en tiempo real con Supabase Realtime + Storage (imágenes y vídeos), Direct Sockets LAN y WebRTC.' },
+    { icon: 'devos', title: 'Cuenta Fennec (Devos)', url: 'fendev://devos', desc: 'Inicia sesión o crea tu cuenta Fennec (Devos) con Auth0 SPA (PKCE en memoria) sincronizada con Fennec Chat.' },
     { icon: 'audio', title: 'Reproductor de Audio', url: 'fendev://audio', desc: 'Escucha archivos .mp3, .ogg y .wav locales con Web Audio sin salir de Fennec.' },
     { icon: 'viewer', title: 'Visor de Archivos', url: 'fendev://viewer', desc: 'Abre imágenes, SVG, PDF, vídeo y texto localmente sin subir archivos.' },
     { icon: 'readme', title: 'README y Novedades', url: 'fendev://readme', desc: 'Historial completo de versiones y guía técnica de Fennec.' },
@@ -12920,7 +13299,7 @@ async function attachDirectTcpPeer(tcpSocket, { incoming = false, labelHost = ''
       const { value, done } = await reader.read();
       if (done) break;
       buffer += dec.decode(value, { stream: true });
-      if (buffer.length > 260000) buffer = buffer.slice(-120000);
+      if (buffer.length > 8500000) buffer = buffer.slice(-2500000);
       let nlIdx;
       while ((nlIdx = buffer.indexOf('\n')) !== -1) {
         const line = buffer.slice(0, nlIdx).trim();
@@ -12932,11 +13311,13 @@ async function attachDirectTcpPeer(tcpSocket, { incoming = false, labelHost = ''
           peer.name = String(pkt.name || peer.name).trim().slice(0, 32) || 'Par TCP';
           setChatStatus(`${incoming ? 'Se unió' : 'Conectado por Direct Socket TCP con'} ${peer.name} (${remoteIp}).`);
           renderChatPeers();
-        } else if (pkt.type === 'chat-message' && pkt.message && typeof pkt.message.id === 'string' && typeof pkt.message.text === 'string') {
+        } else if (pkt.type === 'chat-message' && pkt.message && typeof pkt.message.id === 'string' &&
+          ((typeof pkt.message.text === 'string' && pkt.message.text.trim()) ||
+           (Array.isArray(pkt.message.attachments) && pkt.message.attachments.length > 0))) {
           if (!seenChatMessages.has(pkt.message.id)) {
             seenChatMessages.add(pkt.message.id);
             if (seenChatMessages.size > 1000) seenChatMessages.delete(seenChatMessages.values().next().value);
-            addChatMessage(pkt.message);
+            addChatMessage({ ...pkt.message, transport: pkt.message.transport || 'tcp' });
             broadcastChatMessage(pkt.message, peerId);
           }
         } else if (pkt.type === 'typing') {
@@ -12964,7 +13345,7 @@ async function attachDirectTcpPeer(tcpSocket, { incoming = false, labelHost = ''
 async function toggleDirectSocketsChatServer() {
   if (!hasDirectSocketsApi() || typeof window.TCPServerSocket !== 'function') {
     toast('TCPServerSocket requiere instalar Fennec como IWA con Direct Sockets.');
-    setChatStatus('TCPServerSocket no está disponible fuera del entorno IWA; puedes usar el modo WebRTC desplegable.');
+    setChatStatus('TCPServerSocket no está disponible fuera del entorno IWA; puedes usar Supabase Cloud o WebRTC.');
     return;
   }
   if (dsChatServer.server) {
@@ -13057,21 +13438,1529 @@ function initDirectSocketsChat() {
   $('#chatCopyEndpointBtn')?.addEventListener('click', async () => {
     const txt = $('#chatServerEndpoint')?.textContent?.trim() || '';
     if (!txt) return;
-    try { await navigator.clipboard.writeText(txt); toast(`Dirección ${txt} copiada.`); } catch {}
+    try { await copyTextToClipboard(txt, `Dirección ${txt} copiada.`); } catch {}
   });
-  $('#chatMessageInput')?.addEventListener('input', () => {
+  $('#chatMessageInput')?.addEventListener('input', ev => {
+    const el = ev.target;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(110, Math.max(38, el.scrollHeight))}px`;
     const now = Date.now();
     if (now - dsChatServer.lastTypingSentAt < 1500) return;
     dsChatServer.lastTypingSentAt = now;
+    const identity = typeof getCurrentDevosIdentity === 'function' ? getCurrentDevosIdentity() : { name: state.chatName };
     chatConnections.forEach(peer => {
       if (peer.transport === 'tcp' && peer.tcpOpen) {
-        peer.sendJson({ type: 'typing', name: state.chatName }).catch(() => {});
+        peer.sendJson({ type: 'typing', name: identity.name }).catch(() => {});
       }
     });
+    if (typeof broadcastSupabaseTyping === 'function') broadcastSupabaseTyping();
   });
   $$('.chat-emoji-btn[data-chat-quick]').forEach(btn => {
-    btn.addEventListener('click', () => sendChatMessage(btn.dataset.chatQuick));
+    btn.addEventListener('click', () => sendChatMessage(btn.dataset.chatQuick, { includeAttachments: false }));
   });
+}
+
+/* ============================================================================
+ * Auth0 SPA PKCE · Cuenta Fennec (Devos) & fendev://devos
+ * ============================================================================ */
+
+const devosProfile = (() => {
+  const saved = readSaved('devosProfile', null);
+  const defaultId = localStorage.getItem('fennecDevosLocalId') || (() => {
+    const id = `devos-${crypto.randomUUID().slice(0, 12)}`;
+    try { localStorage.setItem('fennecDevosLocalId', id); } catch {}
+    return id;
+  })();
+  return {
+    id: String(saved?.id || defaultId),
+    displayName: String(saved?.displayName || state.chatName || 'Invitado Devos').slice(0, 32),
+    handle: String(saved?.handle || 'devos').replace(/^@+/, '').replace(/[^a-z0-9._-]/gi, '').slice(0, 28) || 'devos',
+    bio: String(saved?.bio || 'Explorando Fennec Star').slice(0, 90),
+    avatarColor: /^#[0-9a-f]{6}$/i.test(String(saved?.avatarColor || '')) ? saved.avatarColor : '#7c6cff',
+    avatarDataUrl: isSafeChatMediaUrl(saved?.avatarDataUrl, 'image') ? saved.avatarDataUrl : ''
+  };
+})();
+
+const devosAuth0Config = (() => {
+  const saved = readSaved('devosAuth0Config', {});
+  return {
+    domain: String(saved?.domain || '').trim(),
+    clientId: String(saved?.clientId || '').trim(),
+    audience: String(saved?.audience || '').trim()
+  };
+})();
+
+const devosAuthState = {
+  client: null,
+  configKey: '',
+  isAuthenticated: false,
+  user: null,
+  busy: false,
+  statusText: 'Tu sesión se conserva exclusivamente en memoria con PKCE.'
+};
+
+let fennecAuth0WorkerPolicy = null;
+
+function getAuth0TrustedWorkerUrl() {
+  const rawUrl = new URL('/vendor/auth0-spa-js.worker.production.js', location.origin).href;
+  if (window.trustedTypes && typeof window.trustedTypes.createPolicy === 'function') {
+    if (!fennecAuth0WorkerPolicy) {
+      try {
+        fennecAuth0WorkerPolicy = window.trustedTypes.createPolicy('fennec-vendor-worker', {
+          createScriptURL: input => {
+            if (input === rawUrl || input === '/vendor/auth0-spa-js.worker.production.js') return input;
+            throw new TypeError('Blocked worker URL');
+          }
+        });
+      } catch {
+        return undefined;
+      }
+    }
+    try {
+      return fennecAuth0WorkerPolicy.createScriptURL(rawUrl);
+    } catch {
+      return undefined;
+    }
+  }
+  return rawUrl;
+}
+
+function normalizeAuth0Domain(rawDomain) {
+  let clean = String(rawDomain || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '').toLowerCase();
+  if (!clean || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(clean) || clean.includes(' ')) return '';
+  return clean;
+}
+
+function saveDevosProfile() {
+  try { localStorage.setItem('devosProfile', JSON.stringify(devosProfile)); } catch {}
+}
+
+function saveDevosAuth0Config() {
+  try {
+    // Public SPA configuration only — never stores client_secret or tokens
+    localStorage.setItem('devosAuth0Config', JSON.stringify({
+      domain: devosAuth0Config.domain,
+      clientId: devosAuth0Config.clientId,
+      audience: devosAuth0Config.audience
+    }));
+  } catch {}
+}
+
+function syncDevosNameFromChat(name) {
+  const clean = String(name || '').trim().slice(0, 32);
+  if (!clean) return;
+  devosProfile.displayName = clean;
+  saveDevosProfile();
+  renderDevosAccountUI();
+}
+
+function getCurrentDevosIdentity() {
+  const authUser = devosAuthState.isAuthenticated ? devosAuthState.user : null;
+  if (authUser) {
+    const authName = String(authUser.name || authUser.nickname || authUser.email || devosProfile.displayName).slice(0, 32);
+    const rawHandle = authUser.nickname || (authUser.email ? authUser.email.split('@')[0] : devosProfile.handle);
+    return {
+      id: String(authUser.sub || devosProfile.id),
+      name: authName,
+      handle: String(rawHandle || 'devos').replace(/^@+/, '').replace(/[^a-z0-9._-]/gi, '').slice(0, 28) || 'devos',
+      bio: devosProfile.bio,
+      email: String(authUser.email || ''),
+      sub: String(authUser.sub || ''),
+      avatarColor: devosProfile.avatarColor || '#7c6cff',
+      avatarUrl: isSafeChatMediaUrl(devosProfile.avatarDataUrl || authUser.picture, 'image')
+        ? (devosProfile.avatarDataUrl || authUser.picture)
+        : '',
+      authProvider: 'auth0'
+    };
+  }
+  return {
+    id: devosProfile.id,
+    name: devosProfile.displayName || state.chatName || 'Invitado Devos',
+    handle: devosProfile.handle || 'devos',
+    bio: devosProfile.bio || '',
+    email: '',
+    sub: '',
+    avatarColor: devosProfile.avatarColor || '#7c6cff',
+    avatarUrl: isSafeChatMediaUrl(devosProfile.avatarDataUrl, 'image') ? devosProfile.avatarDataUrl : '',
+    authProvider: 'devos-local'
+  };
+}
+
+function createDevosAvatarNode({ name = 'F', avatarUrl = '', avatarColor = '#7c6cff', sizeClass = 'chat-avatar-sm' } = {}) {
+  const wrap = document.createElement('span');
+  wrap.className = `chat-avatar ${sizeClass}`;
+  wrap.style.setProperty('--avatar-bg', /^#[0-9a-f]{6}$/i.test(avatarColor) ? avatarColor : '#7c6cff');
+  if (isSafeChatMediaUrl(avatarUrl, 'image')) {
+    const img = document.createElement('img');
+    img.src = avatarUrl;
+    img.alt = String(name || 'Avatar');
+    wrap.append(img);
+  } else {
+    wrap.textContent = (String(name || 'F').trim()[0] || 'F').toUpperCase();
+  }
+  return wrap;
+}
+
+function setDevosStatusMessage(msg) {
+  devosAuthState.statusText = String(msg || '');
+  if ($('#devosDialogStatusText')) $('#devosDialogStatusText').textContent = devosAuthState.statusText;
+  if ($('#devosPageStatusText')) $('#devosPageStatusText').textContent = devosAuthState.statusText;
+}
+
+function renderDevosAccountUI() {
+  const identity = getCurrentDevosIdentity();
+  const hasAuth0Sdk = typeof window.auth0?.createAuth0Client === 'function';
+  const hasConfig = Boolean(devosAuth0Config.domain && devosAuth0Config.clientId);
+
+  // Sync toolbar button
+  const tbAvatar = $('#devosToolbarAvatar');
+  const tbIcon = $('#devosToolbarIcon');
+  const tbDot = $('#devosToolbarStatusDot');
+  const tbBtn = $('#devosAccountButton');
+  if (tbBtn) {
+    tbBtn.title = identity.authProvider === 'auth0'
+      ? `Cuenta Fennec (Devos) · ${identity.name} (Auth0)`
+      : `Cuenta Fennec (Devos) · ${identity.name}`;
+  }
+  if (tbAvatar && tbIcon) {
+    if (identity.avatarUrl) {
+      tbAvatar.src = identity.avatarUrl;
+      tbAvatar.hidden = false;
+      tbIcon.style.display = 'none';
+    } else {
+      tbAvatar.hidden = true;
+      tbAvatar.removeAttribute('src');
+      tbIcon.style.display = '';
+    }
+  }
+  if (tbDot) tbDot.hidden = identity.authProvider !== 'auth0';
+
+  // Sync #chatPage identity card & header chip
+  const chatDisplayInput = $('#chatDisplayName');
+  if (chatDisplayInput && document.activeElement !== chatDisplayInput) {
+    chatDisplayInput.value = identity.name;
+  }
+  state.chatName = identity.name;
+  try { localStorage.setItem('chatName', identity.name); } catch {}
+  if ($('#chatDevosNameLabel')) $('#chatDevosNameLabel').textContent = identity.name;
+  if ($('#chatDevosHandleLabel')) {
+    $('#chatDevosHandleLabel').textContent = `@${identity.handle} · ${identity.authProvider === 'auth0' ? 'Auth0 Verificado' : 'Perfil Local'}`;
+  }
+  if ($('#chatDevosAuthPill')) {
+    $('#chatDevosAuthPill').textContent = identity.authProvider === 'auth0' ? 'Auth0' : 'Devos Local';
+  }
+  const chatAvatarHost = $('#chatDevosAvatarBadge');
+  if (chatAvatarHost) {
+    chatAvatarHost.replaceWith(createDevosAvatarNode({
+      name: identity.name,
+      avatarUrl: identity.avatarUrl,
+      avatarColor: identity.avatarColor,
+      sizeClass: 'chat-avatar-sm'
+    }));
+    // Re-assign ID cleanly after replaceWith
+    $('#chatDevosIdentityBtn .chat-avatar')?.setAttribute('id', 'chatDevosAvatarBadge');
+  }
+
+  // Render Avatar in Dialog & Page
+  const dialogAv = $('#devosDialogAvatar');
+  if (dialogAv) {
+    const fresh = createDevosAvatarNode({
+      name: identity.name,
+      avatarUrl: identity.avatarUrl,
+      avatarColor: identity.avatarColor,
+      sizeClass: 'chat-avatar-md'
+    });
+    fresh.id = 'devosDialogAvatar';
+    dialogAv.replaceWith(fresh);
+  }
+  const pageAv = $('#devosPageAvatar');
+  if (pageAv) {
+    const fresh = createDevosAvatarNode({
+      name: identity.name,
+      avatarUrl: identity.avatarUrl,
+      avatarColor: identity.avatarColor,
+      sizeClass: 'chat-avatar-lg'
+    });
+    fresh.id = 'devosPageAvatar';
+    pageAv.replaceWith(fresh);
+  }
+
+  // Labels across Dialog & Page
+  if ($('#devosDialogName')) $('#devosDialogName').textContent = identity.name;
+  if ($('#devosPageName')) $('#devosPageName').textContent = identity.name;
+  if ($('#devosDialogHandle')) $('#devosDialogHandle').textContent = `@${identity.handle}${identity.bio ? ` · ${identity.bio}` : ''}`;
+  if ($('#devosPageHandle')) $('#devosPageHandle').textContent = `@${identity.handle}${identity.bio ? ` · ${identity.bio}` : ''}`;
+
+  const authBadgeText = identity.authProvider === 'auth0' ? 'Auth0 Verificado' : 'Perfil Devos Local';
+  if ($('#devosDialogAuthBadge')) $('#devosDialogAuthBadge').textContent = authBadgeText;
+  if ($('#devosPageAuthBadge')) $('#devosPageAuthBadge').textContent = authBadgeText;
+
+  const emailText = identity.authProvider === 'auth0'
+    ? (identity.email || 'Sesión Auth0 activa en memoria')
+    : (hasConfig ? `Tenant listo: ${devosAuth0Config.domain}` : 'Sin tenant Auth0 configurado · Perfil Devos local activo');
+  if ($('#devosDialogEmail')) $('#devosDialogEmail').textContent = emailText;
+  if ($('#devosPageEmail')) $('#devosPageEmail').textContent = emailText;
+
+  const subEl = $('#devosPageSub');
+  if (subEl) {
+    if (identity.authProvider === 'auth0' && identity.sub) {
+      subEl.textContent = `sub: ${identity.sub}`;
+      subEl.hidden = false;
+    } else {
+      subEl.hidden = true;
+    }
+  }
+
+  // Buttons visibility
+  const signedIn = identity.authProvider === 'auth0';
+  if ($('#devosDialogLogoutBtn')) $('#devosDialogLogoutBtn').hidden = !signedIn;
+  if ($('#devosPageLogoutBtn')) $('#devosPageLogoutBtn').hidden = !signedIn;
+
+  // Fill profile inputs unless actively typing
+  const syncInputVal = (selector, val) => {
+    const el = $(selector);
+    if (el && document.activeElement !== el) el.value = val;
+  };
+  syncInputVal('#devosDialogDisplayNameInput', devosProfile.displayName);
+  syncInputVal('#devosPageDisplayNameInput', devosProfile.displayName);
+  syncInputVal('#devosDialogHandleInput', devosProfile.handle);
+  syncInputVal('#devosPageHandleInput', devosProfile.handle);
+  syncInputVal('#devosDialogBioInput', devosProfile.bio);
+  syncInputVal('#devosPageBioInput', devosProfile.bio);
+  syncInputVal('#devosDialogColorInput', devosProfile.avatarColor);
+  syncInputVal('#devosPageColorInput', devosProfile.avatarColor);
+  syncInputVal('#devosDialogDomainInput', devosAuth0Config.domain);
+  syncInputVal('#devosPageDomainInput', devosAuth0Config.domain);
+  syncInputVal('#devosDialogClientIdInput', devosAuth0Config.clientId);
+  syncInputVal('#devosPageClientIdInput', devosAuth0Config.clientId);
+  syncInputVal('#devosDialogAudienceInput', devosAuth0Config.audience);
+  syncInputVal('#devosPageAudienceInput', devosAuth0Config.audience);
+
+  if ($('#devosDialogOriginCode')) $('#devosDialogOriginCode').textContent = location.origin;
+  if ($('#devosPageOriginCode')) $('#devosPageOriginCode').textContent = location.origin;
+
+  const sdkPill = $('#devosPageSdkPill');
+  if (sdkPill) {
+    if (!hasAuth0Sdk) {
+      sdkPill.textContent = 'Auth0 SDK no disponible';
+      sdkPill.classList.remove('ready');
+      sdkPill.classList.add('fallback');
+    } else if (signedIn) {
+      sdkPill.textContent = `Auth0 Activo · ${devosAuth0Config.domain}`;
+      sdkPill.classList.add('ready');
+      sdkPill.classList.remove('fallback');
+    } else if (hasConfig && devosAuthState.client) {
+      sdkPill.textContent = `Auth0 Listo (PKCE) · ${devosAuth0Config.domain}`;
+      sdkPill.classList.add('ready');
+      sdkPill.classList.remove('fallback');
+    } else {
+      sdkPill.textContent = 'Auth0 SDK v2.31.0 listo (falta Domain y Client ID)';
+      sdkPill.classList.remove('ready');
+      sdkPill.classList.add('fallback');
+    }
+  }
+}
+
+async function ensureDevosAuth0Client({ silent = false } = {}) {
+  if (typeof window.auth0?.createAuth0Client !== 'function') {
+    if (!silent) setDevosStatusMessage('El bundle local @auth0/auth0-spa-js no se cargó.');
+    return null;
+  }
+  const domain = normalizeAuth0Domain(devosAuth0Config.domain);
+  const clientId = String(devosAuth0Config.clientId || '').trim();
+  const audience = String(devosAuth0Config.audience || '').trim();
+  if (!domain || !clientId) {
+    devosAuthState.client = null;
+    devosAuthState.configKey = '';
+    return null;
+  }
+  const nextKey = `${domain}|${clientId}|${audience}`;
+  if (devosAuthState.client && devosAuthState.configKey === nextKey) {
+    return devosAuthState.client;
+  }
+  const workerUrl = getAuth0TrustedWorkerUrl();
+  try {
+    const client = await window.auth0.createAuth0Client({
+      domain,
+      clientId,
+      cacheLocation: 'memory',
+      useRefreshTokens: true,
+      ...(workerUrl ? { workerUrl } : {}),
+      authorizationParams: {
+        redirect_uri: location.origin,
+        scope: 'openid profile email offline_access',
+        ...(audience ? { audience } : {})
+      }
+    });
+    devosAuthState.client = client;
+    devosAuthState.configKey = nextKey;
+
+    if (location.search.includes('code=') && location.search.includes('state=')) {
+      try {
+        await client.handleRedirectCallback();
+        history.replaceState({}, document.title, location.pathname);
+        setDevosStatusMessage('Sesión Auth0 completada tras redirección.');
+      } catch (cbErr) {
+        setDevosStatusMessage(`Error procesando retorno de Auth0: ${cbErr?.message || cbErr}`);
+      }
+    }
+
+    const authed = await client.isAuthenticated();
+    devosAuthState.isAuthenticated = Boolean(authed);
+    devosAuthState.user = authed ? await client.getUser() : null;
+    if (devosAuthState.user) {
+      devosProfile.displayName = String(devosAuthState.user.name || devosAuthState.user.nickname || devosProfile.displayName).slice(0, 32);
+      if (devosAuthState.user.nickname) {
+        devosProfile.handle = String(devosAuthState.user.nickname).replace(/[^a-z0-9._-]/gi, '').slice(0, 28) || devosProfile.handle;
+      }
+      saveDevosProfile();
+    }
+    renderDevosAccountUI();
+    return client;
+  } catch (err) {
+    devosAuthState.client = null;
+    devosAuthState.configKey = '';
+    if (!silent) {
+      setDevosStatusMessage(`No se pudo inicializar Auth0: ${err?.message || err}`);
+    }
+    renderDevosAccountUI();
+    return null;
+  }
+}
+
+async function triggerDevosAuthFlow({ signup = false, redirect = false } = {}) {
+  const domain = normalizeAuth0Domain(devosAuth0Config.domain);
+  const clientId = String(devosAuth0Config.clientId || '').trim();
+  if (!domain || !clientId) {
+    setDevosStatusMessage('Configura tu Auth0 Domain y Client ID SPA antes de iniciar sesión o crear una cuenta.');
+    toast('Introduce Domain y Client ID de Auth0 en Configuración Auth0.');
+    const details = $('#devosAccountDialog .devos-auth0-details');
+    if (details) details.open = true;
+    $('#devosDialogDomainInput')?.focus() || $('#devosPageDomainInput')?.focus();
+    return;
+  }
+
+  let client = devosAuthState.client;
+  if (!client || devosAuthState.configKey !== `${domain}|${clientId}|${devosAuth0Config.audience || ''}`) {
+    client = await ensureDevosAuth0Client();
+  }
+  if (!client) return;
+
+  const authParams = {
+    redirect_uri: location.origin,
+    scope: 'openid profile email offline_access',
+    ...(devosAuth0Config.audience ? { audience: devosAuth0Config.audience } : {}),
+    ...(signup ? { screen_hint: 'signup' } : {})
+  };
+
+  try {
+    setDevosStatusMessage(signup ? 'Abriendo registro de Cuenta Fennec (Devos) en Auth0…' : 'Iniciando sesión con Auth0…');
+    if (redirect) {
+      await client.loginWithRedirect({ authorizationParams: authParams });
+      return;
+    }
+    // Call loginWithPopup synchronously once client is pre-warmed so Chromium treats it as user gesture
+    await client.loginWithPopup({ authorizationParams: authParams });
+    const authed = await client.isAuthenticated();
+    devosAuthState.isAuthenticated = Boolean(authed);
+    devosAuthState.user = authed ? await client.getUser() : null;
+    if (devosAuthState.user) {
+      devosProfile.displayName = String(devosAuthState.user.name || devosAuthState.user.nickname || devosProfile.displayName).slice(0, 32);
+      if (devosAuthState.user.nickname) {
+        devosProfile.handle = String(devosAuthState.user.nickname).replace(/[^a-z0-9._-]/gi, '').slice(0, 28) || devosProfile.handle;
+      }
+      saveDevosProfile();
+      setDevosStatusMessage(`Sesión activa como ${devosProfile.displayName} (Auth0 PKCE en memoria).`);
+      toast(`Bienvenido, ${devosProfile.displayName}`);
+      if (typeof fennecSupabaseState !== 'undefined' && fennecSupabaseState.connected && fennecSupabaseState.useAuth0Jwt) {
+        connectSupabaseChat({ silent: true }).catch(() => {});
+      }
+    }
+    renderDevosAccountUI();
+  } catch (err) {
+    const msg = String(err?.message || err || '');
+    if (/popup closed/i.test(msg)) {
+      setDevosStatusMessage('Ventana de Auth0 cerrada antes de completar el acceso.');
+    } else if (/popup/i.test(msg)) {
+      setDevosStatusMessage('El entorno bloqueó la ventana emergente de Auth0. Usa «Acceso redirección» o «Registro redirección».');
+    } else {
+      setDevosStatusMessage(`Error de Auth0: ${msg}`);
+    }
+  }
+}
+
+async function logoutDevosAuth0() {
+  const client = devosAuthState.client;
+  devosAuthState.isAuthenticated = false;
+  devosAuthState.user = null;
+  setDevosStatusMessage('Sesión Auth0 cerrada en Fennec. Perfil Devos local activo.');
+  renderDevosAccountUI();
+  if (typeof fennecSupabaseState !== 'undefined' && fennecSupabaseState.connected && fennecSupabaseState.useAuth0Jwt) {
+    connectSupabaseChat({ silent: true }).catch(() => {});
+  }
+  if (client && typeof client.logout === 'function') {
+    try {
+      await client.logout({ logoutParams: { returnTo: location.origin } });
+    } catch {}
+  }
+  toast('Sesión Auth0 cerrada.');
+}
+
+function saveDevosProfileFromInputs({ nameSelector, handleSelector, bioSelector, colorSelector }) {
+  const nextName = String($(nameSelector)?.value || '').trim().slice(0, 32);
+  const nextHandle = String($(handleSelector)?.value || '').trim().replace(/^@+/, '').replace(/[^a-z0-9._-]/gi, '').slice(0, 28);
+  const nextBio = String($(bioSelector)?.value || '').trim().slice(0, 90);
+  const nextColor = String($(colorSelector)?.value || '#7c6cff').trim();
+  if (!nextName) return toast('Escribe un nombre visible para tu cuenta Devos.');
+
+  devosProfile.displayName = nextName;
+  devosProfile.handle = nextHandle || 'devos';
+  devosProfile.bio = nextBio;
+  if (/^#[0-9a-f]{6}$/i.test(nextColor)) devosProfile.avatarColor = nextColor;
+  saveDevosProfile();
+  state.chatName = devosProfile.displayName;
+  try { localStorage.setItem('chatName', state.chatName); } catch {}
+  setDevosStatusMessage(`Perfil Devos guardado como ${devosProfile.displayName} (@${devosProfile.handle}).`);
+  renderDevosAccountUI();
+  toast('Cuenta Fennec (Devos) actualizada.');
+}
+
+async function saveDevosAuth0FromInputs({ domainSelector, clientIdSelector, audienceSelector }) {
+  const rawDomain = String($(domainSelector)?.value || '').trim();
+  const cleanDomain = normalizeAuth0Domain(rawDomain);
+  const cleanClientId = String($(clientIdSelector)?.value || '').trim();
+  const cleanAudience = String($(audienceSelector)?.value || '').trim();
+  if (!cleanDomain) return toast('Introduce un dominio Auth0 válido (sin https://, ej. tu-tenant.us.auth0.com).');
+  if (!cleanClientId || cleanClientId.length < 8) return toast('Introduce un Auth0 Client ID público válido.');
+  if (/secret|sb_secret_/i.test(cleanClientId)) return toast('No introduzcas client_secret en la aplicación SPA.');
+
+  devosAuth0Config.domain = cleanDomain;
+  devosAuth0Config.clientId = cleanClientId;
+  devosAuth0Config.audience = cleanAudience;
+  saveDevosAuth0Config();
+  setDevosStatusMessage(`Preparando Auth0 PKCE para ${cleanDomain}…`);
+  await ensureDevosAuth0Client();
+  toast('Auth0 configurado y listo.');
+}
+
+function resizeAvatarFileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\//i.test(file.type)) return reject(new Error('Selecciona un archivo de imagen válido.'));
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Imagen no compatible.'));
+      img.onload = () => {
+        const size = 128;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const scale = Math.max(size / (img.width || size), size / (img.height || size));
+        const sw = size / scale;
+        const sh = size / scale;
+        const sx = Math.max(0, ((img.width || size) - sw) / 2);
+        const sy = Math.max(0, ((img.height || size) - sh) / 2);
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, size, size);
+        try {
+          resolve(canvas.toDataURL('image/webp', 0.86));
+        } catch {
+          resolve(canvas.toDataURL('image/png'));
+        }
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function openDevosAccountDialog() {
+  renderDevosAccountUI();
+  openChromeDialog('#devosAccountDialog');
+}
+
+function initDevosAuth() {
+  $('#devosAccountButton')?.addEventListener('click', openDevosAccountDialog);
+  $('#chatDevosIdentityBtn')?.addEventListener('click', openDevosAccountDialog);
+  $('#chatOpenDevosBtn')?.addEventListener('click', () => navigate(activeTab(), INTERNAL_PAGE_URLS.devos));
+  $('#devosDialogOpenCenterBtn')?.addEventListener('click', () => {
+    $('#devosAccountDialog')?.close();
+    navigate(activeTab(), INTERNAL_PAGE_URLS.devos);
+  });
+  $('#devosDialogOpenChatBtn')?.addEventListener('click', () => {
+    $('#devosAccountDialog')?.close();
+    navigate(activeTab(), INTERNAL_PAGE_URLS.chat);
+  });
+  $('#devosPageGoChatBtn')?.addEventListener('click', () => navigate(activeTab(), INTERNAL_PAGE_URLS.chat));
+
+  $('#devosDialogLoginPopupBtn')?.addEventListener('click', () => triggerDevosAuthFlow({ signup: false, redirect: false }));
+  $('#devosPageLoginPopupBtn')?.addEventListener('click', () => triggerDevosAuthFlow({ signup: false, redirect: false }));
+  $('#devosDialogSignupPopupBtn')?.addEventListener('click', () => triggerDevosAuthFlow({ signup: true, redirect: false }));
+  $('#devosPageSignupPopupBtn')?.addEventListener('click', () => triggerDevosAuthFlow({ signup: true, redirect: false }));
+  $('#devosDialogLoginRedirectBtn')?.addEventListener('click', () => triggerDevosAuthFlow({ signup: false, redirect: true }));
+  $('#devosPageLoginRedirectBtn')?.addEventListener('click', () => triggerDevosAuthFlow({ signup: false, redirect: true }));
+  $('#devosDialogSignupRedirectBtn')?.addEventListener('click', () => triggerDevosAuthFlow({ signup: true, redirect: true }));
+  $('#devosPageSignupRedirectBtn')?.addEventListener('click', () => triggerDevosAuthFlow({ signup: true, redirect: true }));
+  $('#devosDialogLogoutBtn')?.addEventListener('click', logoutDevosAuth0);
+  $('#devosPageLogoutBtn')?.addEventListener('click', logoutDevosAuth0);
+
+  $('#devosDialogProfileForm')?.addEventListener('submit', ev => {
+    ev.preventDefault();
+    saveDevosProfileFromInputs({
+      nameSelector: '#devosDialogDisplayNameInput',
+      handleSelector: '#devosDialogHandleInput',
+      bioSelector: '#devosDialogBioInput',
+      colorSelector: '#devosDialogColorInput'
+    });
+  });
+  $('#devosPageProfileForm')?.addEventListener('submit', ev => {
+    ev.preventDefault();
+    saveDevosProfileFromInputs({
+      nameSelector: '#devosPageDisplayNameInput',
+      handleSelector: '#devosPageHandleInput',
+      bioSelector: '#devosPageBioInput',
+      colorSelector: '#devosPageColorInput'
+    });
+  });
+
+  $('#devosDialogAuth0Form')?.addEventListener('submit', ev => {
+    ev.preventDefault();
+    saveDevosAuth0FromInputs({
+      domainSelector: '#devosDialogDomainInput',
+      clientIdSelector: '#devosDialogClientIdInput',
+      audienceSelector: '#devosDialogAudienceInput'
+    });
+  });
+  $('#devosPageAuth0Form')?.addEventListener('submit', ev => {
+    ev.preventDefault();
+    saveDevosAuth0FromInputs({
+      domainSelector: '#devosPageDomainInput',
+      clientIdSelector: '#devosPageClientIdInput',
+      audienceSelector: '#devosPageAudienceInput'
+    });
+  });
+
+  $('#devosPageResetAuth0Btn')?.addEventListener('click', () => {
+    devosAuth0Config.domain = '';
+    devosAuth0Config.clientId = '';
+    devosAuth0Config.audience = '';
+    devosAuthState.client = null;
+    devosAuthState.configKey = '';
+    devosAuthState.isAuthenticated = false;
+    devosAuthState.user = null;
+    saveDevosAuth0Config();
+    setDevosStatusMessage('Configuración de tenant Auth0 borrada.');
+    renderDevosAccountUI();
+    toast('Configuración Auth0 limpiada.');
+  });
+
+  const copyOrigin = () => copyTextToClipboard(location.origin, 'Origen copiado para Auth0 Dashboard.');
+  $('#devosDialogCopyOriginBtn')?.addEventListener('click', copyOrigin);
+  $('#devosPageCopyOriginBtn')?.addEventListener('click', copyOrigin);
+
+  $('#devosPageAvatarFileInput')?.addEventListener('change', async ev => {
+    const file = ev.target.files?.[0];
+    ev.target.value = '';
+    if (!file) return;
+    try {
+      devosProfile.avatarDataUrl = await resizeAvatarFileToDataUrl(file);
+      saveDevosProfile();
+      renderDevosAccountUI();
+      toast('Avatar Devos actualizado.');
+    } catch (err) {
+      toast(err?.message || 'No se pudo procesar la imagen.');
+    }
+  });
+  $('#devosPageResetAvatarBtn')?.addEventListener('click', () => {
+    devosProfile.avatarDataUrl = '';
+    saveDevosProfile();
+    renderDevosAccountUI();
+    toast('Foto de avatar eliminada.');
+  });
+
+  renderDevosAccountUI();
+  if (devosAuth0Config.domain && devosAuth0Config.clientId) {
+    ensureDevosAuth0Client({ silent: true }).catch(() => {});
+  }
+}
+
+/* ============================================================================
+ * Supabase Cloud Realtime & Storage Multimedia Chat · fendev://chat
+ * ============================================================================ */
+
+const FENNEC_SUPABASE_SETUP_SQL = `-- Ejecuta este SQL en tu Supabase Dashboard -> SQL Editor
+create table if not exists public.fennec_messages (
+  id uuid primary key default gen_random_uuid(),
+  room text not null default 'general' check (char_length(room) between 1 and 48),
+  user_id text not null check (char_length(user_id) between 2 and 160),
+  author_name text not null check (char_length(author_name) between 1 and 48),
+  author_handle text,
+  author_avatar text,
+  auth_provider text not null default 'devos-local',
+  body text not null default '' check (char_length(body) <= 2000),
+  media_url text,
+  media_type text check (media_type in ('image', 'video') or media_type is null),
+  media_name text,
+  media_mime text,
+  media_size bigint,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_fennec_messages_room_created_at
+  on public.fennec_messages (room, created_at desc);
+
+alter table public.fennec_messages enable row level security;
+
+grant usage on schema public to anon, authenticated;
+grant select, insert, delete on table public.fennec_messages to anon, authenticated;
+
+drop policy if exists fennec_messages_select_all on public.fennec_messages;
+create policy fennec_messages_select_all on public.fennec_messages
+  for select to anon, authenticated using (true);
+
+drop policy if exists fennec_messages_insert_authenticated on public.fennec_messages;
+create policy fennec_messages_insert_authenticated on public.fennec_messages
+  for insert to authenticated
+  with check ((select coalesce(auth.jwt() ->> 'sub', (auth.uid())::text)) = user_id and (char_length(trim(body)) > 0 or media_url is not null));
+
+drop policy if exists fennec_messages_insert_anon_devos on public.fennec_messages;
+create policy fennec_messages_insert_anon_devos on public.fennec_messages
+  for insert to anon
+  with check (auth_provider = 'devos-local' and char_length(user_id) between 4 and 128 and (char_length(trim(body)) > 0 or media_url is not null));
+
+drop policy if exists fennec_messages_delete_own on public.fennec_messages;
+create policy fennec_messages_delete_own on public.fennec_messages
+  for delete to authenticated
+  using ((select coalesce(auth.jwt() ->> 'sub', (auth.uid())::text)) = user_id);
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'fennec_messages'
+  ) then
+    alter publication supabase_realtime add table public.fennec_messages;
+  end if;
+end $$;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('fennec-chat-media', 'fennec-chat-media', true, 52428800,
+  array['image/png','image/jpeg','image/webp','image/gif','image/avif','video/mp4','video/webm','video/ogg','video/quicktime'])
+on conflict (id) do update
+  set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists fennec_chat_media_select on storage.objects;
+create policy fennec_chat_media_select on storage.objects
+  for select to anon, authenticated using (bucket_id = 'fennec-chat-media');
+
+drop policy if exists fennec_chat_media_insert on storage.objects;
+create policy fennec_chat_media_insert on storage.objects
+  for insert to anon, authenticated with check (bucket_id = 'fennec-chat-media');
+
+drop policy if exists fennec_chat_media_update_own on storage.objects;
+create policy fennec_chat_media_update_own on storage.objects
+  for update to authenticated
+  using (bucket_id = 'fennec-chat-media' and (select coalesce(auth.jwt() ->> 'sub', (auth.uid())::text)) = owner_id)
+  with check (bucket_id = 'fennec-chat-media' and (select coalesce(auth.jwt() ->> 'sub', (auth.uid())::text)) = owner_id);
+
+drop policy if exists fennec_chat_media_delete_own on storage.objects;
+create policy fennec_chat_media_delete_own on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'fennec-chat-media' and (select coalesce(auth.jwt() ->> 'sub', (auth.uid())::text)) = owner_id);`;
+
+const SUPABASE_CHAT_BUCKET = 'fennec-chat-media';
+
+const fennecSupabaseState = (() => {
+  const saved = readSaved('fennecSupabaseConfig', {});
+  return {
+    url: String(saved?.url || '').trim(),
+    key: String(saved?.key || '').trim(),
+    useAuth0Jwt: saved?.useAuth0Jwt !== false,
+    client: null,
+    channel: null,
+    connected: false,
+    connecting: false,
+    lastError: '',
+    schemaReady: true,
+    activeRoom: sanitizeChatRoomName(localStorage.getItem('fennecChatActiveRoom') || 'general'),
+    activeTab: 'supabase',
+    messagesByRoom: new Map(),
+    pendingAttachments: [],
+    presenceUsers: [],
+    lastTypingBroadcastAt: 0
+  };
+})();
+
+function saveFennecSupabaseConfig() {
+  try {
+    localStorage.setItem('fennecSupabaseConfig', JSON.stringify({
+      url: fennecSupabaseState.url,
+      key: fennecSupabaseState.key,
+      useAuth0Jwt: Boolean(fennecSupabaseState.useAuth0Jwt)
+    }));
+  } catch {}
+}
+
+function validateSupabasePublicCredentials(rawUrl, rawKey) {
+  let cleanUrl = String(rawUrl || '').trim().replace(/\/+$/, '');
+  const cleanKey = String(rawKey || '').trim();
+  if (!cleanUrl) return { ok: false, error: 'Introduce tu Supabase Project URL (https://tuproyecto.supabase.co).' };
+  let parsed;
+  try { parsed = new URL(cleanUrl); } catch {
+    return { ok: false, error: 'La URL de Supabase no es válida.' };
+  }
+  const isLocal = parsed.protocol === 'http:' && /^(127\.0\.0\.1|localhost)$/i.test(parsed.hostname);
+  if (parsed.protocol !== 'https:' && !isLocal) {
+    return { ok: false, error: 'Usa HTTPS para tu Project URL de Supabase.' };
+  }
+  if (!cleanKey || cleanKey.length < 20) {
+    return { ok: false, error: 'Introduce tu Publishable Key o Anon Key de Supabase.' };
+  }
+  if (/^sb_secret_/i.test(cleanKey)) {
+    return { ok: false, error: 'Por seguridad, nunca uses una clave secreta (sb_secret_) en el navegador; usa la clave publishable o anon.' };
+  }
+  if (cleanKey.split('.').length === 3) {
+    try {
+      const b64 = cleanKey.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const payload = JSON.parse(atob(b64));
+      if (payload?.role === 'service_role') {
+        return { ok: false, error: 'Por seguridad, nunca uses una clave service_role en el cliente; usa únicamente la clave anon / publishable.' };
+      }
+    } catch {}
+  }
+  return { ok: true, url: cleanUrl, key: cleanKey };
+}
+
+function updateSupabaseChatStatusUI() {
+  const badge = $('#chatSupaStatusBadge');
+  if (badge) {
+    badge.classList.remove('online', 'connecting', 'error', 'offline');
+    if (fennecSupabaseState.connecting) {
+      badge.textContent = 'Supabase: conectando…';
+      badge.classList.add('connecting');
+    } else if (fennecSupabaseState.connected) {
+      badge.textContent = fennecSupabaseState.schemaReady
+        ? `Supabase Cloud · #${fennecSupabaseState.activeRoom}`
+        : `Supabase Realtime · sin tabla SQL`;
+      badge.classList.add('online');
+    } else if (fennecSupabaseState.lastError) {
+      badge.textContent = 'Supabase: error de conexión';
+      badge.classList.add('error');
+    } else {
+      badge.textContent = 'Supabase: sin configurar';
+      badge.classList.add('offline');
+    }
+  }
+  if ($('#chatSupabaseDisconnectBtn')) {
+    $('#chatSupabaseDisconnectBtn').hidden = !fennecSupabaseState.connected && !fennecSupabaseState.connecting;
+  }
+  if ($('#chatActiveRoomTitle')) $('#chatActiveRoomTitle').textContent = `#${fennecSupabaseState.activeRoom}`;
+  if ($('#chatActiveRoomMeta')) {
+    const parts = [];
+    if (fennecSupabaseState.connected) parts.push('Supabase en vivo');
+    const peerCount = [...chatConnections.values()].filter(isChatPeerOpen).length;
+    if (peerCount || dsChatServer.server) parts.push(`Direct Sockets (${peerCount})`);
+    if (!parts.length) parts.push('Vista local / Listo para Supabase o LAN');
+    $('#chatActiveRoomMeta').textContent = parts.join(' · ');
+  }
+  if ($('#chatMessageInput')) {
+    $('#chatMessageInput').placeholder = `Escribe un mensaje en #${fennecSupabaseState.activeRoom}, pega una foto o adjunta un vídeo…`;
+  }
+}
+
+function renderSupabasePresenceList() {
+  const list = $('#chatPresenceList');
+  const count = $('#chatPresenceCount');
+  if (!list) return;
+  const users = fennecSupabaseState.presenceUsers || [];
+  if (count) count.textContent = String(users.length);
+  list.replaceChildren();
+  if (!fennecSupabaseState.connected) {
+    const p = document.createElement('p');
+    p.className = 'chat-empty';
+    p.textContent = 'Conecta Supabase para ver quién está activo en tiempo real.';
+    list.append(p);
+    return;
+  }
+  if (!users.length) {
+    const p = document.createElement('p');
+    p.className = 'chat-empty';
+    p.textContent = `Aún no hay otros usuarios conectados en #${fennecSupabaseState.activeRoom}.`;
+    list.append(p);
+    return;
+  }
+  users.forEach(u => {
+    const chip = document.createElement('span');
+    chip.className = 'chat-presence-chip';
+    const dot = document.createElement('span');
+    dot.className = 'chat-presence-dot';
+    const label = document.createElement('b');
+    label.textContent = String(u.name || 'Devos').slice(0, 28);
+    chip.append(dot, label);
+    if (u.authProvider === 'auth0') {
+      const v = document.createElement('small');
+      v.textContent = 'Auth0';
+      chip.append(v);
+    }
+    list.append(chip);
+  });
+}
+
+function convertSupabaseRowToChatMessage(row) {
+  if (!row || typeof row !== 'object') return null;
+  const attachments = [];
+  if (row.media_url && row.media_type && isSafeChatMediaUrl(row.media_url, row.media_type)) {
+    attachments.push({
+      id: `${row.id || crypto.randomUUID()}-media`,
+      kind: row.media_type === 'video' ? 'video' : 'image',
+      name: String(row.media_name || (row.media_type === 'video' ? 'video.mp4' : 'imagen')),
+      mime: String(row.media_mime || ''),
+      size: Number(row.media_size) || 0,
+      url: String(row.media_url)
+    });
+  }
+  return {
+    id: `sb-${row.id}`,
+    dbId: String(row.id || ''),
+    room: sanitizeChatRoomName(row.room || 'general'),
+    userId: String(row.user_id || ''),
+    name: String(row.author_name || 'Usuario Fennec'),
+    handle: String(row.author_handle || ''),
+    avatarUrl: isSafeChatMediaUrl(row.author_avatar, 'image') ? String(row.author_avatar) : '',
+    authProvider: String(row.auth_provider || 'devos-local'),
+    transport: 'supabase',
+    text: String(row.body || ''),
+    attachments,
+    sentAt: row.created_at ? new Date(row.created_at).getTime() : Date.now()
+  };
+}
+
+function removeSupabaseChatMessageByDbId(dbId, roomName = fennecSupabaseState.activeRoom) {
+  const cleanRoom = sanitizeChatRoomName(roomName);
+  const bucket = fennecSupabaseState.messagesByRoom.get(cleanRoom) || [];
+  const filtered = bucket.filter(m => m.dbId !== dbId && m.id !== `sb-${dbId}`);
+  fennecSupabaseState.messagesByRoom.set(cleanRoom, filtered);
+  if (cleanRoom === fennecSupabaseState.activeRoom) renderActiveChatRoomMessages();
+}
+
+async function deleteSupabaseChatMessage(dbId, localId = '') {
+  if (!fennecSupabaseState.client || !dbId) return;
+  try {
+    const { error } = await fennecSupabaseState.client
+      .from('fennec_messages')
+      .delete()
+      .eq('id', dbId);
+    if (error) throw error;
+    removeSupabaseChatMessageByDbId(dbId, fennecSupabaseState.activeRoom);
+    toast('Mensaje eliminado de Supabase.');
+  } catch (err) {
+    toast(`No se pudo eliminar: ${err?.message || 'requiere sesión propietaria'}`);
+  }
+}
+
+async function loadSupabaseRoomHistory(roomName = fennecSupabaseState.activeRoom) {
+  const client = fennecSupabaseState.client;
+  if (!client) return;
+  const cleanRoom = sanitizeChatRoomName(roomName);
+  try {
+    const { data, error } = await client
+      .from('fennec_messages')
+      .select('*')
+      .eq('room', cleanRoom)
+      .order('created_at', { ascending: false })
+      .limit(80);
+    if (error) throw error;
+    fennecSupabaseState.schemaReady = true;
+    const rows = Array.isArray(data) ? data.reverse() : [];
+    const mapped = rows.map(convertSupabaseRowToChatMessage).filter(Boolean);
+    mapped.forEach(m => seenChatMessages.add(m.id));
+    fennecSupabaseState.messagesByRoom.set(cleanRoom, mapped);
+    if (cleanRoom === fennecSupabaseState.activeRoom) renderActiveChatRoomMessages();
+    updateSupabaseChatStatusUI();
+  } catch (err) {
+    const code = String(err?.code || '');
+    const msg = String(err?.message || '');
+    if (code === '42P01' || code === 'PGRST205' || /does not exist|fennec_messages/i.test(msg)) {
+      fennecSupabaseState.schemaReady = false;
+      setChatStatus('Conectado por Realtime Broadcast. Pulsa «Copiar SQL» para crear public.fennec_messages y Storage.');
+      updateSupabaseChatStatusUI();
+    } else {
+      setChatStatus(`Aviso cargando historial: ${msg}`);
+    }
+  }
+}
+
+async function subscribeSupabaseRoomChannel(roomName = fennecSupabaseState.activeRoom) {
+  const client = fennecSupabaseState.client;
+  if (!client) return;
+  const cleanRoom = sanitizeChatRoomName(roomName);
+  if (fennecSupabaseState.channel) {
+    try { await client.removeChannel(fennecSupabaseState.channel); } catch {}
+    fennecSupabaseState.channel = null;
+  }
+  const identity = getCurrentDevosIdentity();
+  const channel = client.channel(`fennec-room:${cleanRoom}`, {
+    config: {
+      broadcast: { self: false },
+      presence: { key: identity.id }
+    }
+  });
+  fennecSupabaseState.channel = channel;
+
+  channel
+    .on('postgres_changes', {
+      event: 'INSERT',
+      schema: 'public',
+      table: 'fennec_messages',
+      filter: `room=eq.${cleanRoom}`
+    }, payload => {
+      const msg = convertSupabaseRowToChatMessage(payload?.new);
+      if (!msg) return;
+      if (!seenChatMessages.has(msg.id)) {
+        seenChatMessages.add(msg.id);
+        addChatMessage(msg, { local: msg.userId === getCurrentDevosIdentity().id });
+      }
+    })
+    .on('postgres_changes', {
+      event: 'DELETE',
+      schema: 'public',
+      table: 'fennec_messages',
+      filter: `room=eq.${cleanRoom}`
+    }, payload => {
+      if (payload?.old?.id) removeSupabaseChatMessageByDbId(String(payload.old.id), cleanRoom);
+    })
+    .on('broadcast', { event: 'chat-message' }, payload => {
+      const msg = payload?.payload;
+      if (!msg || typeof msg.id !== 'string' || seenChatMessages.has(msg.id)) return;
+      seenChatMessages.add(msg.id);
+      addChatMessage({ ...msg, room: cleanRoom, transport: 'supabase' });
+    })
+    .on('broadcast', { event: 'typing' }, payload => {
+      const p = payload?.payload;
+      if (p?.userId !== getCurrentDevosIdentity().id && p?.name) {
+        showRemoteChatTyping(String(p.name).slice(0, 28));
+      }
+    })
+    .on('presence', { event: 'sync' }, () => {
+      try {
+        const stateObj = channel.presenceState() || {};
+        const flat = [];
+        Object.values(stateObj).forEach(arr => {
+          if (Array.isArray(arr) && arr.length) flat.push(arr[0]);
+        });
+        fennecSupabaseState.presenceUsers = flat;
+        renderSupabasePresenceList();
+      } catch {}
+    });
+
+  channel.subscribe(async status => {
+    if (fennecSupabaseState.channel !== channel) return;
+    if (status === 'SUBSCRIBED') {
+      fennecSupabaseState.connecting = false;
+      fennecSupabaseState.connected = true;
+      fennecSupabaseState.lastError = '';
+      try {
+        const me = getCurrentDevosIdentity();
+        await channel.track({
+          id: me.id,
+          name: me.name,
+          handle: me.handle,
+          authProvider: me.authProvider,
+          onlineAt: new Date().toISOString()
+        });
+      } catch {}
+      updateSupabaseChatStatusUI();
+      renderSupabasePresenceList();
+      setChatStatus(`Conectado a Supabase Realtime en #${cleanRoom}.`);
+    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+      fennecSupabaseState.connecting = false;
+      fennecSupabaseState.connected = false;
+      fennecSupabaseState.lastError = 'No se pudo suscribir al canal Realtime.';
+      updateSupabaseChatStatusUI();
+      setChatStatus('Error conectando canal Realtime de Supabase. Revisa Project URL y Publishable Key.');
+    }
+  });
+}
+
+async function disconnectSupabaseChat({ silent = false } = {}) {
+  const client = fennecSupabaseState.client;
+  if (client && fennecSupabaseState.channel) {
+    try { await client.removeChannel(fennecSupabaseState.channel); } catch {}
+  }
+  fennecSupabaseState.channel = null;
+  fennecSupabaseState.client = null;
+  fennecSupabaseState.connected = false;
+  fennecSupabaseState.connecting = false;
+  fennecSupabaseState.presenceUsers = [];
+  updateSupabaseChatStatusUI();
+  renderSupabasePresenceList();
+  if (!silent) {
+    setChatStatus('Desconectado de Supabase Cloud.');
+    toast('Supabase desconectado.');
+  }
+}
+
+async function connectSupabaseChat({ silent = false } = {}) {
+  if (typeof window.supabase?.createClient !== 'function') {
+    if (!silent) toast('El bundle local @supabase/supabase-js no se cargó.');
+    return false;
+  }
+  const urlVal = $('#chatSupabaseUrl')?.value ?? fennecSupabaseState.url;
+  const keyVal = $('#chatSupabaseKey')?.value ?? fennecSupabaseState.key;
+  const useAuth0 = $('#chatSupabaseUseAuth0') ? Boolean($('#chatSupabaseUseAuth0').checked) : fennecSupabaseState.useAuth0Jwt;
+
+  const check = validateSupabasePublicCredentials(urlVal, keyVal);
+  if (!check.ok) {
+    fennecSupabaseState.lastError = check.error;
+    updateSupabaseChatStatusUI();
+    if (!silent) {
+      setChatStatus(check.error);
+      toast(check.error);
+    }
+    return false;
+  }
+
+  fennecSupabaseState.url = check.url;
+  fennecSupabaseState.key = check.key;
+  fennecSupabaseState.useAuth0Jwt = useAuth0;
+  saveFennecSupabaseConfig();
+
+  await disconnectSupabaseChat({ silent: true });
+  fennecSupabaseState.connecting = true;
+  fennecSupabaseState.lastError = '';
+  updateSupabaseChatStatusUI();
+
+  try {
+    const clientOptions = {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false
+      },
+      realtime: {
+        worker: false
+      }
+    };
+    if (useAuth0 && devosAuthState.isAuthenticated && devosAuthState.client) {
+      clientOptions.accessToken = async () => {
+        try {
+          const claims = await devosAuthState.client.getIdTokenClaims();
+          return claims?.__raw || null;
+        } catch {
+          return null;
+        }
+      };
+    }
+
+    fennecSupabaseState.client = window.supabase.createClient(check.url, check.key, clientOptions);
+    await loadSupabaseRoomHistory(fennecSupabaseState.activeRoom);
+    await subscribeSupabaseRoomChannel(fennecSupabaseState.activeRoom);
+    if (!silent) toast('Conectando con Supabase…');
+    return true;
+  } catch (err) {
+    fennecSupabaseState.connecting = false;
+    fennecSupabaseState.connected = false;
+    fennecSupabaseState.lastError = err?.message || 'Error al crear cliente Supabase';
+    updateSupabaseChatStatusUI();
+    if (!silent) setChatStatus(fennecSupabaseState.lastError);
+    return false;
+  }
+}
+
+function broadcastSupabaseTyping() {
+  if (!fennecSupabaseState.connected || !fennecSupabaseState.channel) return;
+  const now = Date.now();
+  if (now - fennecSupabaseState.lastTypingBroadcastAt < 1600) return;
+  fennecSupabaseState.lastTypingBroadcastAt = now;
+  const me = getCurrentDevosIdentity();
+  try {
+    fennecSupabaseState.channel.send({
+      type: 'broadcast',
+      event: 'typing',
+      payload: { userId: me.id, name: me.name }
+    });
+  } catch {}
+}
+
+function setChatUploadProgress(visible, percent = 0, label = '') {
+  const wrap = $('#chatUploadProgressWrap');
+  const bar = $('#chatUploadProgressBar');
+  const text = $('#chatUploadStatusText');
+  if (!wrap) return;
+  wrap.hidden = !visible;
+  if (bar) bar.style.width = `${Math.max(0, Math.min(100, Math.round(percent)))}%`;
+  if (text && label) text.textContent = label;
+}
+
+async function uploadMediaFileToSupabase(file, room, index, total) {
+  const client = fennecSupabaseState.client;
+  if (!client) throw new Error('Supabase no conectado.');
+  const ext = (file.name.split('.').pop() || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
+  const baseName = (file.name.replace(/\.[^.]+$/, '') || 'archivo').replace(/[^a-z0-9_-]+/gi, '-').slice(0, 40) || 'media';
+  const filePath = `${sanitizeChatRoomName(room)}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}-${baseName}${ext ? `.${ext}` : ''}`;
+  const kind = /^video\//i.test(file.type) || /\.(mp4|webm|ogv|mov)$/i.test(file.name) ? 'video' : 'image';
+  const contentType = guessedFileType(file) || (kind === 'video' ? 'video/mp4' : 'image/png');
+
+  setChatUploadProgress(true, Math.max(12, Math.round(((index + 0.3) / total) * 100)), `Subiendo ${file.name} (${index + 1}/${total})…`);
+
+  const { data, error } = await client.storage
+    .from(SUPABASE_CHAT_BUCKET)
+    .upload(filePath, file, {
+      cacheControl: '3600',
+      contentType,
+      upsert: false
+    });
+  if (error) {
+    throw new Error(`Storage (${SUPABASE_CHAT_BUCKET}): ${error.message}`);
+  }
+  const { data: pubData } = client.storage.from(SUPABASE_CHAT_BUCKET).getPublicUrl(data?.path || filePath);
+  const publicUrl = pubData?.publicUrl || '';
+  if (!isSafeChatMediaUrl(publicUrl, kind)) {
+    throw new Error('Supabase no devolvió una URL pública HTTPS válida.');
+  }
+  setChatUploadProgress(true, Math.round(((index + 1) / total) * 100), `Subido ${file.name}`);
+  return {
+    id: crypto.randomUUID(),
+    kind,
+    name: file.name,
+    mime: contentType,
+    size: file.size,
+    url: publicUrl
+  };
+}
+
+async function sendSupabaseChatMessage({ text, queuedAttachments, room, devos }) {
+  const client = fennecSupabaseState.client;
+  if (!client || !fennecSupabaseState.connected) return { sent: false };
+  const cleanRoom = sanitizeChatRoomName(room);
+  const uploaded = [];
+  if (queuedAttachments.length) {
+    try {
+      for (let i = 0; i < queuedAttachments.length; i++) {
+        const item = queuedAttachments[i];
+        const uploadedItem = await uploadMediaFileToSupabase(item.file, cleanRoom, i, queuedAttachments.length);
+        uploaded.push(uploadedItem);
+      }
+    } finally {
+      setTimeout(() => setChatUploadProgress(false, 0), 450);
+    }
+  }
+
+  const sendRows = uploaded.length ? uploaded : [null];
+  let savedToDb = false;
+
+  if (fennecSupabaseState.schemaReady) {
+    for (let i = 0; i < sendRows.length; i++) {
+      const media = sendRows[i];
+      const rowPayload = {
+        room: cleanRoom,
+        user_id: devos.id,
+        author_name: devos.name,
+        author_handle: devos.handle || null,
+        author_avatar: isSafeChatMediaUrl(devos.avatarUrl, 'image') ? devos.avatarUrl : null,
+        auth_provider: devos.authProvider,
+        body: i === 0 ? text : '',
+        media_url: media ? media.url : null,
+        media_type: media ? media.kind : null,
+        media_name: media ? media.name : null,
+        media_mime: media ? media.mime : null,
+        media_size: media ? media.size : null
+      };
+      const { data, error } = await client
+        .from('fennec_messages')
+        .insert(rowPayload)
+        .select('*')
+        .single();
+      if (error) {
+        const msg = String(error.message || '');
+        if (/does not exist|fennec_messages/i.test(msg)) {
+          fennecSupabaseState.schemaReady = false;
+          updateSupabaseChatStatusUI();
+          break;
+        }
+        throw error;
+      }
+      if (data) {
+        savedToDb = true;
+        const normalized = convertSupabaseRowToChatMessage(data);
+        if (normalized && !seenChatMessages.has(normalized.id)) {
+          seenChatMessages.add(normalized.id);
+          addChatMessage(normalized, { local: true });
+        }
+      }
+    }
+  }
+
+  if (!savedToDb && fennecSupabaseState.channel) {
+    // Broadcast fallback if user hasn't created public.fennec_messages yet
+    const wireAttachments = uploaded.length
+      ? uploaded
+      : queuedAttachments.map(q => ({
+        id: q.id, kind: q.kind, name: q.name, mime: q.mime, size: q.size, url: q.previewUrl
+      }));
+    const bcMsg = {
+      id: `bc-${crypto.randomUUID()}`,
+      room: cleanRoom,
+      userId: devos.id,
+      name: devos.name,
+      handle: devos.handle,
+      avatarColor: devos.avatarColor,
+      avatarUrl: devos.avatarUrl,
+      authProvider: devos.authProvider,
+      transport: 'supabase',
+      text,
+      attachments: wireAttachments,
+      sentAt: Date.now()
+    };
+    seenChatMessages.add(bcMsg.id);
+    addChatMessage(bcMsg, { local: true });
+    await fennecSupabaseState.channel.send({
+      type: 'broadcast',
+      event: 'chat-message',
+      payload: {
+        ...bcMsg,
+        // Don't send local blob URLs over broadcast if Storage wasn't used
+        attachments: uploaded
+      }
+    });
+  }
+
+  return { sent: true, attachments: uploaded };
+}
+
+function renderChatAttachmentStrip() {
+  const strip = $('#chatAttachmentStrip');
+  if (!strip) return;
+  const list = fennecSupabaseState.pendingAttachments;
+  strip.replaceChildren();
+  if (!list.length) {
+    strip.hidden = true;
+    return;
+  }
+  strip.hidden = false;
+  list.forEach(item => {
+    const pill = document.createElement('div');
+    pill.className = 'chat-attach-pill';
+    if (item.kind === 'image') {
+      const img = document.createElement('img');
+      img.className = 'chat-attach-thumb';
+      img.src = item.previewUrl;
+      img.alt = item.name;
+      pill.append(img);
+    } else {
+      const vid = document.createElement('video');
+      vid.className = 'chat-attach-thumb';
+      vid.src = item.previewUrl;
+      vid.muted = true;
+      vid.preload = 'metadata';
+      pill.append(vid);
+    }
+    const meta = document.createElement('div');
+    meta.className = 'chat-attach-meta';
+    const b = document.createElement('b');
+    b.textContent = item.name;
+    const sm = document.createElement('small');
+    const sizeText = item.size >= 1048576
+      ? `${(item.size / 1048576).toFixed(1)} MB`
+      : `${Math.max(1, Math.round(item.size / 1024))} KB`;
+    sm.textContent = `${item.kind === 'video' ? 'Vídeo' : 'Imagen'} · ${sizeText}`;
+    meta.append(b, sm);
+
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'chat-attach-remove';
+    rm.setAttribute('aria-label', `Quitar ${item.name}`);
+    rm.textContent = '✕';
+    rm.addEventListener('click', () => {
+      try { URL.revokeObjectURL(item.previewUrl); } catch {}
+      fennecSupabaseState.pendingAttachments = fennecSupabaseState.pendingAttachments.filter(x => x.id !== item.id);
+      renderChatAttachmentStrip();
+    });
+
+    pill.append(meta, rm);
+    strip.append(pill);
+  });
+}
+
+function queueChatMediaFiles(fileList) {
+  const incoming = [...(fileList || [])];
+  if (!incoming.length) return;
+  const MAX_FILES = 4;
+  const MAX_BYTES = 50 * 1024 * 1024;
+  let added = 0;
+  for (const file of incoming) {
+    if (fennecSupabaseState.pendingAttachments.length >= MAX_FILES) {
+      toast(`Máximo ${MAX_FILES} archivos multimedia por mensaje.`);
+      break;
+    }
+    const mime = guessedFileType(file);
+    const isImg = /^image\//i.test(mime);
+    const isVid = /^video\//i.test(mime);
+    if (!isImg && !isVid) {
+      toast(`"${file.name}" no es una imagen ni un vídeo compatible.`);
+      continue;
+    }
+    if (file.size > MAX_BYTES) {
+      toast(`"${file.name}" supera el límite de 50 MB.`);
+      continue;
+    }
+    fennecSupabaseState.pendingAttachments.push({
+      id: crypto.randomUUID(),
+      kind: isVid ? 'video' : 'image',
+      name: file.name,
+      mime: mime || (isVid ? 'video/mp4' : 'image/png'),
+      size: file.size,
+      file,
+      previewUrl: URL.createObjectURL(file)
+    });
+    added++;
+  }
+  if (added) renderChatAttachmentStrip();
+}
+
+function openChatMediaLightbox(url, title = 'Imagen compartida') {
+  if (!isSafeChatMediaUrl(url, 'image')) return;
+  const img = $('#chatLightboxImg');
+  const cap = $('#chatLightboxCaption');
+  const dl = $('#chatLightboxDownload');
+  if (img) {
+    img.src = url;
+    img.alt = title;
+    img.hidden = false;
+  }
+  if (cap) cap.textContent = String(title || 'Vista previa');
+  if (dl) {
+    dl.href = url;
+    dl.download = String(title || 'imagen.png');
+  }
+  openChromeDialog('#chatMediaLightboxDialog');
+}
+
+function switchChatTransportTab(tabName) {
+  const target = ['supabase', 'lan', 'webrtc'].includes(tabName) ? tabName : 'supabase';
+  fennecSupabaseState.activeTab = target;
+  $$('.chat-transport-tab[data-chat-tab]').forEach(btn => {
+    const active = btn.dataset.chatTab === target;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  $$('.chat-transport-panel[data-chat-tabpanel]').forEach(panel => {
+    panel.hidden = panel.dataset.chatTabpanel !== target;
+  });
+}
+
+async function setFennecChatRoom(rawRoom) {
+  const cleanRoom = sanitizeChatRoomName(rawRoom);
+  fennecSupabaseState.activeRoom = cleanRoom;
+  try { localStorage.setItem('fennecChatActiveRoom', cleanRoom); } catch {}
+  $$('#chatChannelList [data-chat-room]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.chatRoom === cleanRoom);
+  });
+  updateSupabaseChatStatusUI();
+  renderActiveChatRoomMessages();
+  if (fennecSupabaseState.connected && fennecSupabaseState.client) {
+    await loadSupabaseRoomHistory(cleanRoom);
+    await subscribeSupabaseRoomChannel(cleanRoom);
+  }
+}
+
+function refreshFennecChatUI() {
+  if ($('#chatSupabaseUrl') && document.activeElement !== $('#chatSupabaseUrl')) {
+    $('#chatSupabaseUrl').value = fennecSupabaseState.url;
+  }
+  if ($('#chatSupabaseKey') && document.activeElement !== $('#chatSupabaseKey')) {
+    $('#chatSupabaseKey').value = fennecSupabaseState.key;
+  }
+  if ($('#chatSupabaseUseAuth0')) {
+    $('#chatSupabaseUseAuth0').checked = Boolean(fennecSupabaseState.useAuth0Jwt);
+  }
+  renderDevosAccountUI();
+  updateSupabaseChatStatusUI();
+  renderSupabasePresenceList();
+  renderChatAttachmentStrip();
+  renderActiveChatRoomMessages();
+}
+
+function initFennecSupabaseChat() {
+  // Transport tabs
+  $$('.chat-transport-tab[data-chat-tab]').forEach(btn => {
+    btn.addEventListener('click', () => switchChatTransportTab(btn.dataset.chatTab));
+  });
+
+  // Channel switching
+  $('#chatChannelList')?.addEventListener('click', ev => {
+    const btn = ev.target.closest('[data-chat-room]');
+    if (btn) setFennecChatRoom(btn.dataset.chatRoom);
+  });
+  $('#chatCustomRoomForm')?.addEventListener('submit', ev => {
+    ev.preventDefault();
+    const input = $('#chatCustomRoomInput');
+    const clean = sanitizeChatRoomName(input?.value);
+    if (!clean) return;
+    if (input) input.value = '';
+    setFennecChatRoom(clean);
+  });
+
+  // Supabase connection & SQL export
+  $('#chatSupabaseConnectBtn')?.addEventListener('click', () => connectSupabaseChat({ silent: false }));
+  $('#chatSupabaseDisconnectBtn')?.addEventListener('click', () => disconnectSupabaseChat({ silent: false }));
+  $('#chatCopySupabaseSqlBtn')?.addEventListener('click', () => {
+    copyTextToClipboard(FENNEC_SUPABASE_SETUP_SQL, 'SQL de migración Supabase copiado.');
+  });
+  $('#chatSupabaseUseAuth0')?.addEventListener('change', ev => {
+    fennecSupabaseState.useAuth0Jwt = Boolean(ev.target.checked);
+    saveFennecSupabaseConfig();
+    if (fennecSupabaseState.connected) connectSupabaseChat({ silent: true });
+  });
+
+  // Room toolbar actions
+  $('#chatReloadHistoryBtn')?.addEventListener('click', () => {
+    if (!fennecSupabaseState.connected) return toast('Conecta Supabase primero para cargar el historial.');
+    loadSupabaseRoomHistory(fennecSupabaseState.activeRoom).then(() => toast('Historial actualizado.'));
+  });
+  $('#chatClearViewBtn')?.addEventListener('click', () => {
+    fennecSupabaseState.messagesByRoom.set(fennecSupabaseState.activeRoom, []);
+    renderActiveChatRoomMessages();
+    toast(`Vista local de #${fennecSupabaseState.activeRoom} limpiada.`);
+  });
+
+  // Multimedia picker & Drag-and-drop
+  $('#chatAttachBtn')?.addEventListener('click', () => $('#chatMediaInput')?.click());
+  $('#chatMediaInput')?.addEventListener('change', ev => {
+    queueChatMediaFiles(ev.target.files);
+    ev.target.value = '';
+  });
+
+  const dropArea = $('#chatStageDropArea');
+  const dropOverlay = $('#chatDropOverlay');
+  let dragDepth = 0;
+  dropArea?.addEventListener('dragenter', ev => {
+    if (![...(ev.dataTransfer?.types || [])].includes('Files')) return;
+    dragDepth++;
+    if (dropOverlay) dropOverlay.hidden = false;
+  });
+  dropArea?.addEventListener('dragover', ev => {
+    if (![...(ev.dataTransfer?.types || [])].includes('Files')) return;
+    ev.preventDefault();
+    if (dropOverlay) dropOverlay.hidden = false;
+  });
+  dropArea?.addEventListener('dragleave', () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0 && dropOverlay) dropOverlay.hidden = true;
+  });
+  dropArea?.addEventListener('drop', ev => {
+    ev.preventDefault();
+    dragDepth = 0;
+    if (dropOverlay) dropOverlay.hidden = true;
+    queueChatMediaFiles(ev.dataTransfer?.files || []);
+  });
+
+  switchChatTransportTab('supabase');
+  refreshFennecChatUI();
+  if (fennecSupabaseState.url && fennecSupabaseState.key) {
+    connectSupabaseChat({ silent: true }).catch(() => {});
+  }
 }
 
 /* ============================================================================
@@ -15082,7 +16971,9 @@ function initWindowResizeOverlay() {
   ['ThemeStudio', initThemeStudio],
   ['TaskbarCustomizer', initTaskbarCustomizer],
   ['StartPageEnhancements', initStartPageEnhancements],
+  ['DevosAuth', initDevosAuth],
   ['DirectSocketsChat', initDirectSocketsChat],
+  ['FennecSupabaseChat', initFennecSupabaseChat],
   ['AirCastPage', initAirCastPage],
   ['Missingno', initMissingno],
   ['WindowResizeOverlay', initWindowResizeOverlay],
