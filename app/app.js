@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.2.5.1';
+const APP_VERSION = '1.3.0.1';
 const APP_CODENAME = 'Beta';
 const BUILD_UPDATE_CHANNEL = 'beta';
 const FENDEV_VERSION = '1.4.0';
@@ -6960,8 +6960,17 @@ function isSafeChatMediaUrl(rawUrl, kind = '') {
 }
 
 function sanitizeChatRoomName(rawRoom) {
-  const cleaned = String(rawRoom || 'general').toLowerCase().trim().replace(/^#/, '').replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 36);
+  const cleaned = String(rawRoom || 'general').toLowerCase().trim().replace(/^#/, '').replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
   return cleaned || 'general';
+}
+
+function getChatRoomLabel(roomKey) {
+  const key = sanitizeChatRoomName(roomKey);
+  if (typeof findFennecChannelByRoom === 'function') {
+    const found = findFennecChannelByRoom(key);
+    if (found?.channel?.name) return `#${found.channel.name}`;
+  }
+  return `#${key}`;
 }
 
 function sanitizeChatAttachments(rawAttachments) {
@@ -6987,9 +6996,12 @@ function renderChatEmptyState(roomName) {
   const box = document.createElement('div');
   box.className = 'chat-empty-state chat-empty';
   const title = document.createElement('strong');
-  title.textContent = `Bienvenido a #${roomName}`;
+  title.textContent = `¡Bienvenido a ${getChatRoomLabel(roomName)}!`;
   const desc = document.createElement('p');
-  desc.textContent = 'Escribe un mensaje, arrastra una imagen o vídeo aquí, o conecta tu proyecto Supabase en el panel izquierdo.';
+  const found = typeof findFennecChannelByRoom === 'function' ? findFennecChannelByRoom(roomName) : null;
+  desc.textContent = found?.channel?.topic
+    ? `${found.channel.topic} · Este es el principio del canal.`
+    : 'Este es el principio del canal. Escribe un mensaje o arrastra una imagen o un vídeo aquí.';
   box.append(title, desc);
   return box;
 }
@@ -7033,10 +7045,17 @@ function buildChatMessageNode(message) {
     handle.textContent = `@${String(message.handle).replace(/^@+/, '').slice(0, 28)}`;
     authorWrap.append(handle);
   }
-  if (message.authProvider === 'auth0' || message.authProvider === 'devos-local') {
+  const providerBadges = {
+    auth0: ['Auth0 · Devos', ' verified'],
+    fennec: ['Cuenta Fennec', ' verified'],
+    guest: ['Invitado', ''],
+    'devos-local': ['Devos', '']
+  };
+  if (providerBadges[message.authProvider]) {
+    const [label, extra] = providerBadges[message.authProvider];
     const badge = document.createElement('span');
-    badge.className = `chat-devos-tag${message.authProvider === 'auth0' ? ' verified' : ''}`;
-    badge.textContent = message.authProvider === 'auth0' ? 'Auth0 · Devos' : 'Devos';
+    badge.className = `chat-devos-tag${extra}`;
+    badge.textContent = label;
     authorWrap.append(badge);
   }
   const transportLabels = { supabase: 'Supabase', tcp: 'TCP LAN', webrtc: 'WebRTC', local: 'Vista local' };
@@ -13499,6 +13518,16 @@ const devosAuthState = {
   statusText: 'Tu sesión se conserva exclusivamente en memoria con PKCE.'
 };
 
+// Fennec Cloud (Supabase Auth): correo + contraseña o invitado. La sesión la guarda supabase-js.
+const fennecCloudAuth = {
+  user: null,
+  session: null,
+  ready: false,
+  authSub: null,
+  preferAuth0: false,
+  localGuest: localStorage.getItem('fennecChatLocalGuest') === '1'
+};
+
 let fennecAuth0WorkerPolicy = null;
 
 function getAuth0TrustedWorkerUrl() {
@@ -13555,6 +13584,24 @@ function syncDevosNameFromChat(name) {
 }
 
 function getCurrentDevosIdentity() {
+  const cloudUser = fennecCloudAuth.user;
+  if (cloudUser && !(devosAuthState.isAuthenticated && fennecCloudAuth.preferAuth0)) {
+    const meta = cloudUser.user_metadata || {};
+    const isGuest = Boolean(cloudUser.is_anonymous);
+    const emailPrefix = cloudUser.email ? String(cloudUser.email).split('@')[0] : '';
+    const cloudName = String(meta.display_name || meta.name || devosProfile.displayName || emailPrefix || 'Devos').slice(0, 32);
+    return {
+      id: String(cloudUser.id),
+      name: cloudName,
+      handle: String(meta.handle || emailPrefix || devosProfile.handle || 'devos').replace(/^@+/, '').replace(/[^a-z0-9._-]/gi, '').slice(0, 28) || 'devos',
+      bio: devosProfile.bio,
+      email: String(cloudUser.email || ''),
+      sub: String(cloudUser.id),
+      avatarColor: devosProfile.avatarColor || '#7c6cff',
+      avatarUrl: isSafeChatMediaUrl(devosProfile.avatarDataUrl, 'image') ? devosProfile.avatarDataUrl : '',
+      authProvider: isGuest ? 'guest' : 'fennec'
+    };
+  }
   const authUser = devosAuthState.isAuthenticated ? devosAuthState.user : null;
   if (authUser) {
     const authName = String(authUser.name || authUser.nickname || authUser.email || devosProfile.displayName).slice(0, 32);
@@ -14167,7 +14214,297 @@ create policy fennec_chat_media_update_own on storage.objects
 drop policy if exists fennec_chat_media_delete_own on storage.objects;
 create policy fennec_chat_media_delete_own on storage.objects
   for delete to authenticated
-  using (bucket_id = 'fennec-chat-media' and (select coalesce(auth.jwt() ->> 'sub', (auth.uid())::text)) = owner_id);`;
+  using (bucket_id = 'fennec-chat-media' and (select coalesce(auth.jwt() ->> 'sub', (auth.uid())::text)) = owner_id);
+
+-- Fennec 1.3.0 · Servidores y canales (estilo Discord) para fendev://chat
+-- Requiere la migración 20261204083000_fennec_devos_chat.sql.
+-- Funciona con Supabase Auth (correo + contraseña o invitados anónimos) y con Auth0 Third-Party Auth.
+
+create or replace function public.fennec_uid()
+returns text
+language sql
+stable
+set search_path = ''
+as $$
+  select coalesce(auth.jwt() ->> 'sub', (auth.uid())::text, '');
+$$;
+
+create table if not exists public.fennec_servers (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(trim(name)) between 1 and 48),
+  icon text not null default '🦊' check (char_length(icon) between 1 and 8),
+  color text not null default '#7c6cff' check (color ~ '^#[0-9a-fA-F]{6}$'),
+  owner_id text not null check (char_length(owner_id) between 2 and 160),
+  invite_code text not null unique default upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.fennec_server_members (
+  server_id uuid not null references public.fennec_servers (id) on delete cascade,
+  user_id text not null check (char_length(user_id) between 2 and 160),
+  role text not null default 'member' check (role in ('owner', 'admin', 'member')),
+  display_name text not null default 'Devos' check (char_length(display_name) between 1 and 48),
+  avatar_url text check (avatar_url is null or avatar_url ~ '^https://'),
+  joined_at timestamptz not null default now(),
+  primary key (server_id, user_id)
+);
+
+create index if not exists idx_fennec_server_members_user on public.fennec_server_members (user_id);
+
+create table if not exists public.fennec_channels (
+  id uuid primary key default gen_random_uuid(),
+  server_id uuid not null references public.fennec_servers (id) on delete cascade,
+  name text not null check (name ~ '^[a-z0-9_-]{1,32}$'),
+  topic text not null default '' check (char_length(topic) <= 120),
+  position integer not null default 0,
+  created_by text not null,
+  created_at timestamptz not null default now(),
+  unique (server_id, name)
+);
+
+create index if not exists idx_fennec_channels_server on public.fennec_channels (server_id, position);
+
+alter table public.fennec_messages add column if not exists server_id uuid references public.fennec_servers (id) on delete cascade;
+alter table public.fennec_messages add column if not exists channel_id uuid references public.fennec_channels (id) on delete cascade;
+create index if not exists idx_fennec_messages_channel_created_at on public.fennec_messages (channel_id, created_at desc);
+
+-- Funciones auxiliares (security definer para evitar recursión de RLS)
+create or replace function public.fennec_is_member(p_server uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.fennec_server_members m
+    where m.server_id = p_server and m.user_id = public.fennec_uid()
+  );
+$$;
+
+create or replace function public.fennec_member_role(p_server uuid)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select m.role from public.fennec_server_members m
+  where m.server_id = p_server and m.user_id = public.fennec_uid();
+$$;
+
+create or replace function public.fennec_channel_in_server(p_channel uuid, p_server uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.fennec_channels c where c.id = p_channel and c.server_id = p_server);
+$$;
+
+-- Crear servidor: crea el servidor, te hace propietario y añade #general y #multimedia
+create or replace function public.fennec_create_server(
+  p_name text,
+  p_icon text default '🦊',
+  p_color text default '#7c6cff',
+  p_display_name text default 'Devos',
+  p_avatar text default null
+)
+returns public.fennec_servers
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid text := public.fennec_uid();
+  v_server public.fennec_servers;
+begin
+  if v_uid = '' then
+    raise exception 'Necesitas iniciar sesión para crear servidores' using errcode = '28000';
+  end if;
+  if (select count(*) from public.fennec_servers s where s.owner_id = v_uid) >= 25 then
+    raise exception 'Has alcanzado el máximo de 25 servidores propios';
+  end if;
+  insert into public.fennec_servers (name, icon, color, owner_id)
+  values (
+    left(trim(p_name), 48),
+    coalesce(nullif(left(trim(p_icon), 8), ''), '🦊'),
+    case when p_color ~ '^#[0-9a-fA-F]{6}$' then p_color else '#7c6cff' end,
+    v_uid
+  )
+  returning * into v_server;
+
+  insert into public.fennec_server_members (server_id, user_id, role, display_name, avatar_url)
+  values (
+    v_server.id, v_uid, 'owner',
+    left(coalesce(nullif(trim(p_display_name), ''), 'Devos'), 48),
+    case when p_avatar ~ '^https://' then p_avatar else null end
+  );
+
+  insert into public.fennec_channels (server_id, name, topic, position, created_by)
+  values
+    (v_server.id, 'general', 'Canal principal del servidor', 0, v_uid),
+    (v_server.id, 'multimedia', 'Fotos y vídeos', 1, v_uid);
+
+  return v_server;
+end;
+$$;
+
+-- Unirse con código de invitación
+create or replace function public.fennec_join_server(
+  p_code text,
+  p_display_name text default 'Devos',
+  p_avatar text default null
+)
+returns public.fennec_servers
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid text := public.fennec_uid();
+  v_server public.fennec_servers;
+begin
+  if v_uid = '' then
+    raise exception 'Necesitas iniciar sesión para unirte a servidores' using errcode = '28000';
+  end if;
+  select * into v_server from public.fennec_servers s where s.invite_code = upper(trim(p_code));
+  if not found then
+    raise exception 'Código de invitación no válido';
+  end if;
+  insert into public.fennec_server_members (server_id, user_id, role, display_name, avatar_url)
+  values (
+    v_server.id, v_uid, 'member',
+    left(coalesce(nullif(trim(p_display_name), ''), 'Devos'), 48),
+    case when p_avatar ~ '^https://' then p_avatar else null end
+  )
+  on conflict (server_id, user_id) do update set display_name = excluded.display_name;
+  return v_server;
+end;
+$$;
+
+revoke execute on function public.fennec_create_server(text, text, text, text, text) from public, anon;
+revoke execute on function public.fennec_join_server(text, text, text) from public, anon;
+grant execute on function public.fennec_create_server(text, text, text, text, text) to authenticated;
+grant execute on function public.fennec_join_server(text, text, text) to authenticated;
+grant execute on function public.fennec_uid() to anon, authenticated;
+grant execute on function public.fennec_is_member(uuid) to anon, authenticated;
+grant execute on function public.fennec_member_role(uuid) to authenticated;
+grant execute on function public.fennec_channel_in_server(uuid, uuid) to anon, authenticated;
+
+alter table public.fennec_servers enable row level security;
+alter table public.fennec_server_members enable row level security;
+alter table public.fennec_channels enable row level security;
+
+grant select, update, delete on table public.fennec_servers to authenticated;
+grant select, delete on table public.fennec_server_members to authenticated;
+grant select, insert, update, delete on table public.fennec_channels to authenticated;
+
+drop policy if exists fennec_servers_select_member on public.fennec_servers;
+create policy fennec_servers_select_member on public.fennec_servers
+  for select to authenticated using ((select public.fennec_is_member(id)));
+
+drop policy if exists fennec_servers_update_owner on public.fennec_servers;
+create policy fennec_servers_update_owner on public.fennec_servers
+  for update to authenticated
+  using (owner_id = (select public.fennec_uid()))
+  with check (owner_id = (select public.fennec_uid()));
+
+drop policy if exists fennec_servers_delete_owner on public.fennec_servers;
+create policy fennec_servers_delete_owner on public.fennec_servers
+  for delete to authenticated using (owner_id = (select public.fennec_uid()));
+
+drop policy if exists fennec_members_select_member on public.fennec_server_members;
+create policy fennec_members_select_member on public.fennec_server_members
+  for select to authenticated using ((select public.fennec_is_member(server_id)));
+
+drop policy if exists fennec_members_delete_self_or_admin on public.fennec_server_members;
+create policy fennec_members_delete_self_or_admin on public.fennec_server_members
+  for delete to authenticated
+  using (
+    (user_id = (select public.fennec_uid()) and role <> 'owner')
+    or ((select public.fennec_member_role(server_id)) in ('owner', 'admin') and role <> 'owner')
+  );
+
+drop policy if exists fennec_channels_select_member on public.fennec_channels;
+create policy fennec_channels_select_member on public.fennec_channels
+  for select to authenticated using ((select public.fennec_is_member(server_id)));
+
+drop policy if exists fennec_channels_insert_admin on public.fennec_channels;
+create policy fennec_channels_insert_admin on public.fennec_channels
+  for insert to authenticated
+  with check (
+    created_by = (select public.fennec_uid())
+    and (select public.fennec_member_role(server_id)) in ('owner', 'admin')
+  );
+
+drop policy if exists fennec_channels_update_admin on public.fennec_channels;
+create policy fennec_channels_update_admin on public.fennec_channels
+  for update to authenticated
+  using ((select public.fennec_member_role(server_id)) in ('owner', 'admin'))
+  with check ((select public.fennec_member_role(server_id)) in ('owner', 'admin'));
+
+drop policy if exists fennec_channels_delete_admin on public.fennec_channels;
+create policy fennec_channels_delete_admin on public.fennec_channels
+  for delete to authenticated
+  using ((select public.fennec_member_role(server_id)) in ('owner', 'admin'));
+
+-- Mensajes: las salas públicas (channel_id nulo) siguen abiertas; los canales de servidor solo para miembros
+drop policy if exists fennec_messages_select_all on public.fennec_messages;
+create policy fennec_messages_select_all on public.fennec_messages
+  for select to anon, authenticated
+  using (channel_id is null or (select public.fennec_is_member(server_id)));
+
+drop policy if exists fennec_messages_insert_authenticated on public.fennec_messages;
+create policy fennec_messages_insert_authenticated on public.fennec_messages
+  for insert to authenticated
+  with check (
+    (select public.fennec_uid()) = user_id
+    and (char_length(trim(body)) > 0 or media_url is not null)
+    and (
+      (channel_id is null and server_id is null)
+      or (
+        (select public.fennec_is_member(server_id))
+        and (select public.fennec_channel_in_server(channel_id, server_id))
+      )
+    )
+  );
+
+drop policy if exists fennec_messages_insert_anon_devos on public.fennec_messages;
+create policy fennec_messages_insert_anon_devos on public.fennec_messages
+  for insert to anon
+  with check (
+    auth_provider = 'devos-local'
+    and channel_id is null and server_id is null
+    and char_length(user_id) between 4 and 128
+    and (char_length(trim(body)) > 0 or media_url is not null)
+  );
+
+drop policy if exists fennec_messages_delete_own on public.fennec_messages;
+create policy fennec_messages_delete_own on public.fennec_messages
+  for delete to authenticated
+  using (
+    (select public.fennec_uid()) = user_id
+    or (server_id is not null and (select public.fennec_member_role(server_id)) in ('owner', 'admin'))
+  );
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'fennec_channels'
+  ) then
+    alter publication supabase_realtime add table public.fennec_channels;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'fennec_server_members'
+  ) then
+    alter publication supabase_realtime add table public.fennec_server_members;
+  end if;
+end $$;
+`;
 
 const SUPABASE_CHAT_BUCKET = 'fennec-chat-media';
 
@@ -14255,7 +14592,8 @@ function updateSupabaseChatStatusUI() {
   if ($('#chatSupabaseDisconnectBtn')) {
     $('#chatSupabaseDisconnectBtn').hidden = !fennecSupabaseState.connected && !fennecSupabaseState.connecting;
   }
-  if ($('#chatActiveRoomTitle')) $('#chatActiveRoomTitle').textContent = `#${fennecSupabaseState.activeRoom}`;
+  const roomLabel = typeof getChatRoomLabel === 'function' ? getChatRoomLabel(fennecSupabaseState.activeRoom) : `#${fennecSupabaseState.activeRoom}`;
+  if ($('#chatActiveRoomTitle')) $('#chatActiveRoomTitle').textContent = roomLabel;
   if ($('#chatActiveRoomMeta')) {
     const parts = [];
     if (fennecSupabaseState.connected) parts.push('Supabase en vivo');
@@ -14265,7 +14603,7 @@ function updateSupabaseChatStatusUI() {
     $('#chatActiveRoomMeta').textContent = parts.join(' · ');
   }
   if ($('#chatMessageInput')) {
-    $('#chatMessageInput').placeholder = `Escribe un mensaje en #${fennecSupabaseState.activeRoom}, pega una foto o adjunta un vídeo…`;
+    $('#chatMessageInput').placeholder = `Escribe un mensaje en ${roomLabel}, pega una foto o adjunta un vídeo…`;
   }
 }
 
@@ -14363,11 +14701,16 @@ async function loadSupabaseRoomHistory(roomName = fennecSupabaseState.activeRoom
   const client = fennecSupabaseState.client;
   if (!client) return;
   const cleanRoom = sanitizeChatRoomName(roomName);
+  const foundChannel = typeof findFennecChannelByRoom === 'function' ? findFennecChannelByRoom(cleanRoom) : null;
+  const isCloudChannel = foundChannel?.server?.kind === 'cloud' && foundChannel?.channel?.id;
   try {
-    const { data, error } = await client
+    let query = client
       .from('fennec_messages')
-      .select('*')
-      .eq('room', cleanRoom)
+      .select('*');
+    query = isCloudChannel
+      ? query.eq('channel_id', foundChannel.channel.id)
+      : query.eq('room', cleanRoom).is('channel_id', null);
+    const { data, error } = await query
       .order('created_at', { ascending: false })
       .limit(80);
     if (error) throw error;
@@ -14395,6 +14738,9 @@ async function subscribeSupabaseRoomChannel(roomName = fennecSupabaseState.activ
   const client = fennecSupabaseState.client;
   if (!client) return;
   const cleanRoom = sanitizeChatRoomName(roomName);
+  const foundChannel = typeof findFennecChannelByRoom === 'function' ? findFennecChannelByRoom(cleanRoom) : null;
+  const isCloudChannel = foundChannel?.server?.kind === 'cloud' && foundChannel?.channel?.id;
+  const pgFilter = isCloudChannel ? `channel_id=eq.${foundChannel.channel.id}` : `room=eq.${cleanRoom}`;
   if (fennecSupabaseState.channel) {
     try { await client.removeChannel(fennecSupabaseState.channel); } catch {}
     fennecSupabaseState.channel = null;
@@ -14413,7 +14759,7 @@ async function subscribeSupabaseRoomChannel(roomName = fennecSupabaseState.activ
       event: 'INSERT',
       schema: 'public',
       table: 'fennec_messages',
-      filter: `room=eq.${cleanRoom}`
+      filter: pgFilter
     }, payload => {
       const msg = convertSupabaseRowToChatMessage(payload?.new);
       if (!msg) return;
@@ -14426,7 +14772,7 @@ async function subscribeSupabaseRoomChannel(roomName = fennecSupabaseState.activ
       event: 'DELETE',
       schema: 'public',
       table: 'fennec_messages',
-      filter: `room=eq.${cleanRoom}`
+      filter: pgFilter
     }, payload => {
       if (payload?.old?.id) removeSupabaseChatMessageByDbId(String(payload.old.id), cleanRoom);
     })
@@ -14532,17 +14878,18 @@ async function connectSupabaseChat({ silent = false } = {}) {
   updateSupabaseChatStatusUI();
 
   try {
+    const useAuth0Access = Boolean(useAuth0 && devosAuthState.isAuthenticated && devosAuthState.client);
     const clientOptions = {
       auth: {
-        persistSession: false,
-        autoRefreshToken: false,
+        persistSession: !useAuth0Access,
+        autoRefreshToken: !useAuth0Access,
         detectSessionInUrl: false
       },
       realtime: {
         worker: false
       }
     };
-    if (useAuth0 && devosAuthState.isAuthenticated && devosAuthState.client) {
+    if (useAuth0Access) {
       clientOptions.accessToken = async () => {
         try {
           const claims = await devosAuthState.client.getIdTokenClaims();
@@ -14554,6 +14901,12 @@ async function connectSupabaseChat({ silent = false } = {}) {
     }
 
     fennecSupabaseState.client = window.supabase.createClient(check.url, check.key, clientOptions);
+    if (!useAuth0Access && typeof syncFennecCloudSession === 'function') {
+      await syncFennecCloudSession(fennecSupabaseState.client);
+    }
+    if (typeof loadFennecCloudServers === 'function') {
+      await loadFennecCloudServers();
+    }
     await loadSupabaseRoomHistory(fennecSupabaseState.activeRoom);
     await subscribeSupabaseRoomChannel(fennecSupabaseState.activeRoom);
     if (!silent) toast('Conectando con Supabase…');
@@ -14651,10 +15004,14 @@ async function sendSupabaseChatMessage({ text, queuedAttachments, room, devos })
   let savedToDb = false;
 
   if (fennecSupabaseState.schemaReady) {
+    const foundChannel = typeof findFennecChannelByRoom === 'function' ? findFennecChannelByRoom(cleanRoom) : null;
+    const isCloudChannel = foundChannel?.server?.kind === 'cloud' && foundChannel?.channel?.id;
     for (let i = 0; i < sendRows.length; i++) {
       const media = sendRows[i];
       const rowPayload = {
         room: cleanRoom,
+        server_id: isCloudChannel ? foundChannel.server.id : null,
+        channel_id: isCloudChannel ? foundChannel.channel.id : null,
         user_id: devos.id,
         author_name: devos.name,
         author_handle: devos.handle || null,
@@ -14850,6 +15207,338 @@ function switchChatTransportTab(tabName) {
   });
 }
 
+/* ============================================================================
+ * Servidores, Canales (estilo Discord) & Inicio de Sesión Fácil
+ * ============================================================================ */
+
+const FENNEC_HOME_ROOMS = [
+  { id: 'general', name: 'general', topic: 'Sala principal pública de Fennec', roomKey: 'general' },
+  { id: 'multimedia', name: 'multimedia', topic: 'Comparte imágenes y vídeos', roomKey: 'multimedia' },
+  { id: 'desarrollo', name: 'desarrollo', topic: 'Fennec Devos y extensiones', roomKey: 'desarrollo' },
+  { id: 'offtopic', name: 'offtopic', topic: 'Charla libre', roomKey: 'offtopic' }
+];
+
+const fennecServersState = (() => {
+  const savedLocal = readSaved('fennecLocalServers', []);
+  const savedCustomRooms = readSaved('fennecCustomHomeRooms', []);
+  return {
+    activeServerId: localStorage.getItem('fennecChatActiveServer') || 'home',
+    cloudServers: [],
+    localServers: Array.isArray(savedLocal) ? savedLocal : [],
+    customHomeRooms: Array.isArray(savedCustomRooms) ? savedCustomRooms : []
+  };
+})();
+
+function saveLocalFennecServers() {
+  try { localStorage.setItem('fennecLocalServers', JSON.stringify(fennecServersState.localServers)); } catch {}
+}
+
+function saveCustomHomeRooms() {
+  try { localStorage.setItem('fennecCustomHomeRooms', JSON.stringify(fennecServersState.customHomeRooms)); } catch {}
+}
+
+function getAllFennecServers() {
+  return [...fennecServersState.cloudServers, ...fennecServersState.localServers];
+}
+
+function getActiveFennecServer() {
+  if (fennecServersState.activeServerId === 'home') return null;
+  return getAllFennecServers().find(s => s.id === fennecServersState.activeServerId) || null;
+}
+
+function findFennecChannelByRoom(roomKey) {
+  const clean = sanitizeChatRoomName(roomKey);
+  for (const srv of getAllFennecServers()) {
+    const ch = (srv.channels || []).find(c => c.roomKey === clean);
+    if (ch) return { server: srv, channel: ch };
+  }
+  return null;
+}
+
+function getChannelsForActiveServer() {
+  const srv = getActiveFennecServer();
+  if (srv) return srv.channels || [];
+  const base = [...FENNEC_HOME_ROOMS];
+  for (const r of fennecServersState.customHomeRooms) {
+    const clean = sanitizeChatRoomName(r);
+    if (!base.some(b => b.roomKey === clean)) {
+      base.push({ id: clean, name: clean, topic: 'Sala pública personalizada', roomKey: clean });
+    }
+  }
+  return base;
+}
+
+async function syncFennecCloudSession(client) {
+  if (!client?.auth) return;
+  try {
+    const { data } = await client.auth.getSession();
+    fennecCloudAuth.session = data?.session || null;
+    fennecCloudAuth.user = data?.session?.user || null;
+    fennecCloudAuth.ready = true;
+  } catch {}
+  if (!fennecCloudAuth.authSub) {
+    try {
+      const { data: subData } = client.auth.onAuthStateChange((_event, session) => {
+        fennecCloudAuth.session = session || null;
+        fennecCloudAuth.user = session?.user || null;
+        if (fennecCloudAuth.user) {
+          fennecCloudAuth.localGuest = false;
+          try { localStorage.removeItem('fennecChatLocalGuest'); } catch {}
+          loadFennecCloudServers().catch(() => {});
+        } else {
+          fennecServersState.cloudServers = [];
+        }
+        renderDevosAccountUI();
+        renderChatAuthGate();
+        renderChatServerRail();
+        renderChatChannelSidebar();
+        renderChatMemberSidebar();
+      });
+      fennecCloudAuth.authSub = subData?.subscription || null;
+    } catch {}
+  }
+}
+
+async function loadFennecCloudServers() {
+  const client = fennecSupabaseState.client;
+  const uid = fennecCloudAuth.user?.id || (devosAuthState.isAuthenticated ? devosAuthState.user?.sub : '');
+  if (!client || !uid) {
+    fennecServersState.cloudServers = [];
+    renderChatServerRail();
+    renderChatChannelSidebar();
+    renderChatMemberSidebar();
+    return;
+  }
+  try {
+    const { data: servers, error: sErr } = await client
+      .from('fennec_servers')
+      .select('id, name, icon, color, owner_id, invite_code, created_at')
+      .order('created_at', { ascending: true });
+    if (sErr) throw sErr;
+    if (!Array.isArray(servers) || !servers.length) {
+      fennecServersState.cloudServers = [];
+      renderChatServerRail();
+      renderChatChannelSidebar();
+      renderChatMemberSidebar();
+      return;
+    }
+    const serverIds = servers.map(s => s.id);
+    const [{ data: channels }, { data: members }] = await Promise.all([
+      client.from('fennec_channels').select('id, server_id, name, topic, position').in('server_id', serverIds).order('position', { ascending: true }),
+      client.from('fennec_server_members').select('server_id, user_id, role, display_name, avatar_url').in('server_id', serverIds)
+    ]);
+    fennecServersState.cloudServers = servers.map(s => {
+      const sChannels = (channels || []).filter(c => c.server_id === s.id).map(c => ({
+        id: c.id,
+        name: c.name,
+        topic: c.topic || '',
+        roomKey: `ch-${c.id}`
+      }));
+      const sMembers = (members || []).filter(m => m.server_id === s.id).map(m => ({
+        userId: m.user_id,
+        name: m.display_name || 'Devos',
+        role: m.role || 'member',
+        avatarUrl: m.avatar_url || ''
+      }));
+      const myMember = sMembers.find(m => m.userId === uid);
+      return {
+        id: s.id,
+        name: s.name,
+        icon: s.icon || '🦊',
+        color: s.color || '#7c6cff',
+        kind: 'cloud',
+        ownerId: s.owner_id,
+        role: myMember?.role || (s.owner_id === uid ? 'owner' : 'member'),
+        inviteCode: s.invite_code,
+        channels: sChannels,
+        members: sMembers
+      };
+    });
+  } catch (err) {
+    // Table may not exist yet if user hasn't run the 2nd migration
+    fennecServersState.cloudServers = [];
+  }
+  renderChatServerRail();
+  renderChatChannelSidebar();
+  renderChatMemberSidebar();
+}
+
+function renderChatAuthGate() {
+  const gate = $('#chatAuthGate');
+  if (!gate) return;
+  const signedIn = Boolean(fennecCloudAuth.user || fennecCloudAuth.localGuest || devosAuthState.isAuthenticated);
+  gate.hidden = signedIn;
+  const auth0Btn = $('#chatAuthAuth0Btn');
+  if (auth0Btn) auth0Btn.hidden = !(devosAuth0Config.domain && devosAuth0Config.clientId);
+  if ($('#chatAuthSupaUrl') && !$('#chatAuthSupaUrl').value && fennecSupabaseState.url) {
+    $('#chatAuthSupaUrl').value = fennecSupabaseState.url;
+  }
+  if ($('#chatAuthSupaKey') && !$('#chatAuthSupaKey').value && fennecSupabaseState.key) {
+    $('#chatAuthSupaKey').value = fennecSupabaseState.key;
+  }
+}
+
+function renderChatServerRail() {
+  const list = $('#chatServerList');
+  if (!list) return;
+  list.replaceChildren();
+  const homeBtn = $('.dc-home-btn[data-server-id="home"]');
+  if (homeBtn) homeBtn.classList.toggle('active', fennecServersState.activeServerId === 'home');
+
+  getAllFennecServers().forEach(srv => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `dc-server-btn${fennecServersState.activeServerId === srv.id ? ' active' : ''}`;
+    btn.dataset.serverId = srv.id;
+    btn.title = `${srv.name}${srv.kind === 'local' ? ' (Local)' : ''}`;
+    btn.setAttribute('aria-label', srv.name);
+    btn.style.setProperty('--srv-color', /^#[0-9a-f]{6}$/i.test(srv.color) ? srv.color : '#7c6cff');
+    btn.textContent = srv.icon || (srv.name[0] || 'F').toUpperCase();
+    list.append(btn);
+  });
+}
+
+function renderChatChannelSidebar() {
+  const srv = getActiveFennecServer();
+  if ($('#chatServerTitle')) $('#chatServerTitle').textContent = srv ? srv.name : 'Inicio';
+  if ($('#chatServerSubline')) {
+    $('#chatServerSubline').textContent = srv
+      ? (srv.kind === 'cloud' ? `Servidor Cloud · Código ${srv.inviteCode || '—'}` : 'Servidor Local / LAN')
+      : 'Salas públicas de Fennec';
+  }
+  if ($('#chatChannelCategory')) $('#chatChannelCategory').textContent = srv ? 'Canales de texto' : 'Salas públicas';
+  if ($('#chatCustomRoomForm')) $('#chatCustomRoomForm').hidden = Boolean(srv);
+
+  const list = $('#chatChannelList');
+  if (list) {
+    list.replaceChildren();
+    const channels = getChannelsForActiveServer();
+    channels.forEach(ch => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `chat-channel-btn${fennecSupabaseState.activeRoom === ch.roomKey ? ' active' : ''}`;
+      btn.dataset.chatRoom = ch.roomKey;
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = `#${ch.name}`;
+      btn.append(nameSpan);
+      if (ch.topic) {
+        const sm = document.createElement('small');
+        sm.textContent = ch.topic;
+        btn.append(sm);
+      }
+      list.append(btn);
+    });
+  }
+
+  // User panel at bottom of channel sidebar
+  const me = getCurrentDevosIdentity();
+  if ($('#chatUserPanelName')) $('#chatUserPanelName').textContent = me.name;
+  if ($('#chatUserPanelStatus')) {
+    $('#chatUserPanelStatus').textContent = me.authProvider === 'fennec'
+      ? 'Cuenta Fennec'
+      : (me.authProvider === 'auth0' ? 'Auth0 Verificado' : 'Invitado');
+  }
+  const avHost = $('#chatUserPanelAvatar');
+  if (avHost) {
+    const fresh = createDevosAvatarNode({
+      name: me.name,
+      avatarUrl: me.avatarUrl,
+      avatarColor: me.avatarColor,
+      sizeClass: 'chat-avatar-sm'
+    });
+    fresh.id = 'chatUserPanelAvatar';
+    avHost.replaceWith(fresh);
+  }
+
+  // Server menu actions visibility
+  const menu = $('#chatServerMenu');
+  if (menu) {
+    const canManage = !srv || srv.kind === 'local' || ['owner', 'admin'].includes(srv.role);
+    const isOwner = Boolean(srv && (srv.kind === 'local' || srv.role === 'owner'));
+    const chItem = menu.querySelector('[data-server-action="channel"]');
+    const invItem = menu.querySelector('[data-server-action="invite"]');
+    const leaveItem = menu.querySelector('[data-server-action="leave"]');
+    const delItem = menu.querySelector('[data-server-action="delete"]');
+    if (chItem) chItem.hidden = !canManage;
+    if (invItem) invItem.hidden = !srv;
+    if (leaveItem) leaveItem.hidden = !srv || isOwner;
+    if (delItem) delItem.hidden = !isOwner;
+  }
+}
+
+function renderChatMemberSidebar() {
+  const list = $('#chatMemberList');
+  const count = $('#chatMemberCount');
+  if (!list) return;
+  list.replaceChildren();
+  const srv = getActiveFennecServer();
+  let members = [];
+  if (srv && srv.kind === 'cloud' && Array.isArray(srv.members) && srv.members.length) {
+    members = srv.members;
+  } else if (fennecSupabaseState.presenceUsers?.length) {
+    members = fennecSupabaseState.presenceUsers.map(u => ({
+      name: u.name || 'Devos',
+      role: u.authProvider === 'auth0' ? 'Auth0' : 'En línea',
+      avatarUrl: ''
+    }));
+  } else {
+    const me = getCurrentDevosIdentity();
+    members = [{ name: me.name, role: me.authProvider === 'guest' ? 'Invitado' : 'Tú', avatarUrl: me.avatarUrl }];
+  }
+  if (count) count.textContent = String(members.length);
+  members.forEach(m => {
+    const row = document.createElement('div');
+    row.className = 'dc-member-row';
+    const av = createDevosAvatarNode({ name: m.name, avatarUrl: m.avatarUrl, sizeClass: 'chat-avatar-sm' });
+    const copy = document.createElement('div');
+    copy.className = 'dc-member-copy';
+    const b = document.createElement('b');
+    b.textContent = m.name;
+    const sm = document.createElement('small');
+    sm.textContent = m.role === 'owner' ? 'Propietario' : (m.role === 'admin' ? 'Admin' : (m.role === 'member' ? 'Miembro' : m.role));
+    copy.append(b, sm);
+    row.append(av, copy);
+    list.append(row);
+  });
+}
+
+async function selectFennecServer(serverId) {
+  fennecServersState.activeServerId = serverId || 'home';
+  try { localStorage.setItem('fennecChatActiveServer', fennecServersState.activeServerId); } catch {}
+  renderChatServerRail();
+  renderChatChannelSidebar();
+  renderChatMemberSidebar();
+  const channels = getChannelsForActiveServer();
+  if (channels.length && !channels.some(c => c.roomKey === fennecSupabaseState.activeRoom)) {
+    await setFennecChatRoom(channels[0].roomKey);
+  }
+}
+
+function encodeLocalServerInvite(srv) {
+  const payload = {
+    v: 1,
+    name: srv.name,
+    icon: srv.icon,
+    color: srv.color,
+    channels: (srv.channels || []).map(c => ({ name: c.name, topic: c.topic || '' }))
+  };
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  let bin = '';
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return `FNL-${btoa(bin)}`;
+}
+
+function decodeLocalServerInvite(code) {
+  const raw = String(code || '').trim();
+  if (!raw.startsWith('FNL-')) return null;
+  const bin = atob(raw.slice(4));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const data = JSON.parse(new TextDecoder().decode(bytes));
+  if (!data?.name) return null;
+  return data;
+}
+
 async function setFennecChatRoom(rawRoom) {
   const cleanRoom = sanitizeChatRoomName(rawRoom);
   fennecSupabaseState.activeRoom = cleanRoom;
@@ -14876,6 +15565,10 @@ function refreshFennecChatUI() {
     $('#chatSupabaseUseAuth0').checked = Boolean(fennecSupabaseState.useAuth0Jwt);
   }
   renderDevosAccountUI();
+  renderChatAuthGate();
+  renderChatServerRail();
+  renderChatChannelSidebar();
+  renderChatMemberSidebar();
   updateSupabaseChatStatusUI();
   renderSupabasePresenceList();
   renderChatAttachmentStrip();
@@ -14954,6 +15647,339 @@ function initFennecSupabaseChat() {
     dragDepth = 0;
     if (dropOverlay) dropOverlay.hidden = true;
     queueChatMediaFiles(ev.dataTransfer?.files || []);
+  });
+
+  // Server rail & Discord-style dialogs
+  $('#chatServerRail')?.addEventListener('click', ev => {
+    const btn = ev.target.closest('.dc-server-btn[data-server-id]');
+    if (btn) selectFennecServer(btn.dataset.serverId);
+  });
+  $('#chatOpenConnectionBtn')?.addEventListener('click', () => openChromeDialog('#chatConnectionDialog'));
+  $('#chatCreateServerBtn')?.addEventListener('click', () => {
+    if ($('#chatServerFormMsg')) $('#chatServerFormMsg').textContent = '';
+    openChromeDialog('#chatServerDialog');
+  });
+  $('#chatJoinServerBtn')?.addEventListener('click', () => {
+    if ($('#chatJoinFormMsg')) $('#chatJoinFormMsg').textContent = '';
+    openChromeDialog('#chatJoinDialog');
+  });
+  $('#chatAddChannelBtn')?.addEventListener('click', () => {
+    if ($('#chatChannelFormMsg')) $('#chatChannelFormMsg').textContent = '';
+    openChromeDialog('#chatChannelDialog');
+  });
+
+  // Server dropdown menu
+  $('#chatServerMenuBtn')?.addEventListener('click', () => {
+    const menu = $('#chatServerMenu');
+    const btn = $('#chatServerMenuBtn');
+    if (!menu || !btn) return;
+    const next = menu.hidden;
+    menu.hidden = !next;
+    btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+  });
+  $('#chatServerMenu')?.addEventListener('click', async ev => {
+    const item = ev.target.closest('[data-server-action]');
+    if (!item) return;
+    $('#chatServerMenu').hidden = true;
+    $('#chatServerMenuBtn')?.setAttribute('aria-expanded', 'false');
+    const action = item.dataset.serverAction;
+    const srv = getActiveFennecServer();
+    if (action === 'connection') return openChromeDialog('#chatConnectionDialog');
+    if (action === 'channel') return openChromeDialog('#chatChannelDialog');
+    if (action === 'invite' && srv) {
+      const code = srv.kind === 'cloud' ? (srv.inviteCode || '—') : encodeLocalServerInvite(srv);
+      if ($('#chatInviteCodeValue')) $('#chatInviteCodeValue').textContent = code;
+      return openChromeDialog('#chatInviteDialog');
+    }
+    if (action === 'leave' && srv && srv.kind === 'cloud' && fennecSupabaseState.client) {
+      const uid = getCurrentDevosIdentity().id;
+      await fennecSupabaseState.client.from('fennec_server_members').delete().eq('server_id', srv.id).eq('user_id', uid);
+      await loadFennecCloudServers();
+      await selectFennecServer('home');
+      toast(`Has salido de ${srv.name}.`);
+    }
+    if (action === 'delete' && srv) {
+      if (srv.kind === 'local') {
+        fennecServersState.localServers = fennecServersState.localServers.filter(s => s.id !== srv.id);
+        saveLocalFennecServers();
+      } else if (fennecSupabaseState.client) {
+        await fennecSupabaseState.client.from('fennec_servers').delete().eq('id', srv.id);
+        await loadFennecCloudServers();
+      }
+      await selectFennecServer('home');
+      toast(`Servidor "${srv.name}" eliminado.`);
+    }
+  });
+  $('#chatInviteCopyBtn')?.addEventListener('click', () => {
+    const code = $('#chatInviteCodeValue')?.textContent?.trim();
+    if (code) copyTextToClipboard(code, 'Código de invitación copiado.');
+  });
+
+  // Server creation preview & submit
+  let selectedServerEmoji = '🦊';
+  const updateServerPreview = () => {
+    const iconEl = $('#chatServerPreviewIcon');
+    const nameEl = $('#chatServerPreviewName');
+    const color = $('#chatServerColorInput')?.value || '#7c6cff';
+    if (iconEl) {
+      iconEl.textContent = selectedServerEmoji;
+      iconEl.style.background = color;
+    }
+    if (nameEl) nameEl.textContent = $('#chatServerNameInput')?.value?.trim() || 'Mi servidor';
+  };
+  $('#chatServerNameInput')?.addEventListener('input', updateServerPreview);
+  $('#chatServerColorInput')?.addEventListener('input', updateServerPreview);
+  $$('.dc-emoji-choice[data-server-emoji]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedServerEmoji = btn.dataset.serverEmoji || '🦊';
+      updateServerPreview();
+    });
+  });
+
+  $('#chatServerForm')?.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const name = $('#chatServerNameInput')?.value?.trim().slice(0, 48);
+    const color = $('#chatServerColorInput')?.value || '#7c6cff';
+    const kind = document.querySelector('input[name="chatServerKind"]:checked')?.value || 'local';
+    const msgEl = $('#chatServerFormMsg');
+    if (!name) return;
+
+    if (kind === 'cloud') {
+      const uid = fennecCloudAuth.user?.id || (devosAuthState.isAuthenticated ? devosAuthState.user?.sub : '');
+      if (!fennecSupabaseState.client || !uid) {
+        if (msgEl) msgEl.textContent = 'Para servidores en la nube inicia sesión en Supabase (o elige Local / LAN).';
+        return;
+      }
+      try {
+        const me = getCurrentDevosIdentity();
+        const { data, error } = await fennecSupabaseState.client.rpc('fennec_create_server', {
+          p_name: name,
+          p_icon: selectedServerEmoji,
+          p_color: color,
+          p_display_name: me.name,
+          p_avatar: isSafeChatMediaUrl(me.avatarUrl, 'image') ? me.avatarUrl : null
+        });
+        if (error) throw error;
+        await loadFennecCloudServers();
+        $('#chatServerDialog')?.close();
+        $('#chatServerForm').reset();
+        if (data?.id) await selectFennecServer(data.id);
+        toast(`Servidor "${name}" creado en la nube.`);
+      } catch (err) {
+        if (msgEl) msgEl.textContent = err?.message || 'No se pudo crear el servidor en Supabase.';
+      }
+      return;
+    }
+
+    const id = `loc-${crypto.randomUUID().slice(0, 8)}`;
+    const newSrv = {
+      id,
+      name,
+      icon: selectedServerEmoji,
+      color,
+      kind: 'local',
+      channels: [
+        { id: 'general', name: 'general', topic: 'Canal principal', roomKey: `srv-${id}-general` },
+        { id: 'multimedia', name: 'multimedia', topic: 'Fotos y vídeos', roomKey: `srv-${id}-multimedia` }
+      ],
+      members: []
+    };
+    fennecServersState.localServers.push(newSrv);
+    saveLocalFennecServers();
+    $('#chatServerDialog')?.close();
+    $('#chatServerForm').reset();
+    await selectFennecServer(id);
+    toast(`Servidor local "${name}" creado.`);
+  });
+
+  // Join server by invite code
+  $('#chatJoinForm')?.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const code = $('#chatJoinCodeInput')?.value?.trim();
+    const msgEl = $('#chatJoinFormMsg');
+    if (!code) return;
+    if (code.startsWith('FNL-')) {
+      try {
+        const decoded = decodeLocalServerInvite(code);
+        if (!decoded) throw new Error('Código local no válido.');
+        const id = `loc-${crypto.randomUUID().slice(0, 8)}`;
+        const newSrv = {
+          id,
+          name: String(decoded.name).slice(0, 48),
+          icon: String(decoded.icon || '🦊').slice(0, 8),
+          color: /^#[0-9a-f]{6}$/i.test(decoded.color) ? decoded.color : '#7c6cff',
+          kind: 'local',
+          channels: (decoded.channels || [{ name: 'general', topic: '' }]).map(c => {
+            const cn = sanitizeChatRoomName(c.name);
+            return { id: cn, name: cn, topic: String(c.topic || ''), roomKey: `srv-${id}-${cn}` };
+          }),
+          members: []
+        };
+        fennecServersState.localServers.push(newSrv);
+        saveLocalFennecServers();
+        $('#chatJoinDialog')?.close();
+        $('#chatJoinForm').reset();
+        await selectFennecServer(id);
+        toast(`Te has unido a "${newSrv.name}".`);
+      } catch (err) {
+        if (msgEl) msgEl.textContent = err?.message || 'Código local inválido.';
+      }
+      return;
+    }
+    if (!fennecSupabaseState.client) {
+      if (msgEl) msgEl.textContent = 'Conecta Supabase e inicia sesión para unirte a un servidor en la nube.';
+      return;
+    }
+    try {
+      const me = getCurrentDevosIdentity();
+      const { data, error } = await fennecSupabaseState.client.rpc('fennec_join_server', {
+        p_code: code,
+        p_display_name: me.name,
+        p_avatar: isSafeChatMediaUrl(me.avatarUrl, 'image') ? me.avatarUrl : null
+      });
+      if (error) throw error;
+      await loadFennecCloudServers();
+      $('#chatJoinDialog')?.close();
+      $('#chatJoinForm').reset();
+      if (data?.id) await selectFennecServer(data.id);
+      toast(`Te has unido a "${data?.name || 'servidor'}".`);
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err?.message || 'No se pudo unir con ese código.';
+    }
+  });
+
+  // Create channel
+  $('#chatChannelForm')?.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const rawName = $('#chatChannelNameInput')?.value;
+    const topic = String($('#chatChannelTopicInput')?.value || '').trim().slice(0, 120);
+    const cleanName = sanitizeChatRoomName(rawName).slice(0, 32);
+    const msgEl = $('#chatChannelFormMsg');
+    if (!cleanName) return;
+    const srv = getActiveFennecServer();
+    if (!srv) {
+      if (!fennecServersState.customHomeRooms.includes(cleanName) && !FENNEC_HOME_ROOMS.some(r => r.roomKey === cleanName)) {
+        fennecServersState.customHomeRooms.push(cleanName);
+        saveCustomHomeRooms();
+      }
+      $('#chatChannelDialog')?.close();
+      $('#chatChannelForm').reset();
+      renderChatChannelSidebar();
+      await setFennecChatRoom(cleanName);
+      return;
+    }
+    if (srv.kind === 'local') {
+      if (!srv.channels.some(c => c.name === cleanName)) {
+        srv.channels.push({ id: cleanName, name: cleanName, topic, roomKey: `srv-${srv.id}-${cleanName}` });
+        saveLocalFennecServers();
+      }
+      $('#chatChannelDialog')?.close();
+      $('#chatChannelForm').reset();
+      renderChatChannelSidebar();
+      await setFennecChatRoom(`srv-${srv.id}-${cleanName}`);
+      return;
+    }
+    if (!fennecSupabaseState.client) {
+      if (msgEl) msgEl.textContent = 'Supabase no conectado.';
+      return;
+    }
+    try {
+      const uid = getCurrentDevosIdentity().id;
+      const { data, error } = await fennecSupabaseState.client
+        .from('fennec_channels')
+        .insert({ server_id: srv.id, name: cleanName, topic, position: srv.channels.length, created_by: uid })
+        .select('*')
+        .single();
+      if (error) throw error;
+      await loadFennecCloudServers();
+      $('#chatChannelDialog')?.close();
+      $('#chatChannelForm').reset();
+      if (data?.id) await setFennecChatRoom(`ch-${data.id}`);
+      toast(`Canal #${cleanName} creado.`);
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err?.message || 'No se pudo crear el canal.';
+    }
+  });
+
+  // Easy Login Gate (#chatAuthGate)
+  let authGateMode = 'login';
+  $$('.chat-auth-tabs [data-auth-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      authGateMode = btn.dataset.authMode === 'signup' ? 'signup' : 'login';
+      $$('.chat-auth-tabs [data-auth-mode]').forEach(b => {
+        const active = b.dataset.authMode === authGateMode;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      if ($('#chatAuthNameRow')) $('#chatAuthNameRow').hidden = authGateMode !== 'signup';
+      if ($('#chatAuthSubmit')) $('#chatAuthSubmit').textContent = authGateMode === 'signup' ? 'Crear cuenta' : 'Entrar';
+      if ($('#chatAuthMessage')) $('#chatAuthMessage').textContent = '';
+    });
+  });
+
+  $('#chatAuthGuestBtn')?.addEventListener('click', () => {
+    fennecCloudAuth.localGuest = true;
+    try { localStorage.setItem('fennecChatLocalGuest', '1'); } catch {}
+    renderChatAuthGate();
+    renderDevosAccountUI();
+    renderChatChannelSidebar();
+    renderChatMemberSidebar();
+  });
+  $('#chatAuthAuth0Btn')?.addEventListener('click', () => {
+    fennecCloudAuth.preferAuth0 = true;
+    triggerDevosAuthFlow({ signup: false });
+  });
+  $('#chatAuthSupaSave')?.addEventListener('click', async () => {
+    if ($('#chatSupabaseUrl')) $('#chatSupabaseUrl').value = $('#chatAuthSupaUrl')?.value || '';
+    if ($('#chatSupabaseKey')) $('#chatSupabaseKey').value = $('#chatAuthSupaKey')?.value || '';
+    const ok = await connectSupabaseChat({ silent: false });
+    if (ok && $('#chatAuthMessage')) $('#chatAuthMessage').textContent = 'Servidor conectado. Ya puedes entrar con tu correo o crear cuenta.';
+  });
+  $('#chatAuthForm')?.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const msgEl = $('#chatAuthMessage');
+    if (!fennecSupabaseState.client) {
+      if (msgEl) msgEl.textContent = 'Primero configura tu servidor Supabase abajo, o pulsa «Entrar como invitado».';
+      if ($('#chatAuthServerDetails')) $('#chatAuthServerDetails').open = true;
+      return;
+    }
+    const email = $('#chatAuthEmail')?.value?.trim();
+    const password = $('#chatAuthPassword')?.value || '';
+    const displayName = $('#chatAuthName')?.value?.trim().slice(0, 32);
+    if (!email || password.length < 6) return;
+    if (msgEl) msgEl.textContent = authGateMode === 'signup' ? 'Creando cuenta…' : 'Iniciando sesión…';
+    try {
+      const res = authGateMode === 'signup'
+        ? await fennecSupabaseState.client.auth.signUp({ email, password, options: { data: { display_name: displayName || email.split('@')[0] } } })
+        : await fennecSupabaseState.client.auth.signInWithPassword({ email, password });
+      if (res.error) throw res.error;
+      if (!res.data?.session) {
+        if (msgEl) msgEl.textContent = 'Cuenta creada. Revisa tu correo para confirmarla y luego inicia sesión.';
+        return;
+      }
+      fennecCloudAuth.session = res.data.session;
+      fennecCloudAuth.user = res.data.user;
+      fennecCloudAuth.localGuest = false;
+      try { localStorage.removeItem('fennecChatLocalGuest'); } catch {}
+      await loadFennecCloudServers();
+      refreshFennecChatUI();
+      toast('Sesión iniciada.');
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err?.message || 'Error de autenticación.';
+    }
+  });
+  $('#chatLogoutBtn')?.addEventListener('click', async () => {
+    if (fennecSupabaseState.client?.auth) {
+      try { await fennecSupabaseState.client.auth.signOut(); } catch {}
+    }
+    fennecCloudAuth.user = null;
+    fennecCloudAuth.session = null;
+    fennecCloudAuth.localGuest = false;
+    try { localStorage.removeItem('fennecChatLocalGuest'); } catch {}
+    fennecServersState.cloudServers = [];
+    await selectFennecServer('home');
+    renderChatAuthGate();
+    renderDevosAccountUI();
   });
 
   switchChatTransportTab('supabase');
