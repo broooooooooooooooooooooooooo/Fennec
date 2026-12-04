@@ -367,144 +367,49 @@
           </div>
         </header>
 
-        <div class="chat-modern-workspace">
-          <aside class="chat-sidebar-rail">
-            <section class="chat-card chat-identity-card">
-              <div class="chat-card-head">
-                <h2>Tu identidad en sala</h2>
-                <button id="chatOpenDevosBtn" type="button" class="secondary-button chat-mini-btn">Auth0 / Devos</button>
-              </div>
-              <label class="chat-name-field">Nombre visible en el chat
-                <input id="chatDisplayName" maxlength="32" autocomplete="nickname" placeholder="Ej. Luna">
-              </label>
-            </section>
+        <div class="chat-modern-workspace dc-workspace">
+          <nav id="chatServerRail" class="dc-server-rail" aria-label="Servidores">
+            <button type="button" class="dc-server-btn dc-home-btn active" data-server-id="home" title="Inicio · Salas públicas" aria-label="Inicio · Salas públicas">
+              <img src="/icon.png" alt="" aria-hidden="true">
+            </button>
+            <span class="dc-rail-sep" aria-hidden="true"></span>
+            <div id="chatServerList" class="dc-server-list"></div>
+            <button id="chatCreateServerBtn" type="button" class="dc-server-btn dc-action-btn" title="Crear un servidor" aria-label="Crear un servidor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+            <button id="chatJoinServerBtn" type="button" class="dc-server-btn dc-action-btn" title="Unirse con un código de invitación" aria-label="Unirse a un servidor"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></button>
+          </nav>
 
-            <section class="chat-card chat-channels-card">
-              <div class="chat-card-head">
-                <h2>Canales y salas</h2>
-                <span class="chat-mini-pill">Tiempo real</span>
+          <aside class="dc-channel-col" aria-label="Canales">
+            <div class="dc-server-header">
+              <button id="chatServerMenuBtn" type="button" class="dc-server-title-btn" aria-haspopup="menu" aria-expanded="false">
+                <span id="chatServerTitle">Inicio</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div id="chatServerMenu" class="dc-server-menu" role="menu" hidden>
+                <button type="button" role="menuitem" data-server-action="invite">Invitar personas</button>
+                <button type="button" role="menuitem" data-server-action="channel">Crear canal</button>
+                <button type="button" role="menuitem" data-server-action="connection">Conexión y red</button>
+                <button type="button" role="menuitem" data-server-action="leave" class="danger">Salir del servidor</button>
+                <button type="button" role="menuitem" data-server-action="delete" class="danger">Eliminar servidor</button>
               </div>
-              <div id="chatChannelList" class="chat-channel-list" role="tablist" aria-label="Salas de chat">
-                <button type="button" class="chat-channel-btn active" data-chat-room="general"><span>#general</span><small>Sala principal</small></button>
-                <button type="button" class="chat-channel-btn" data-chat-room="multimedia"><span>#multimedia</span><small>Fotos y vídeos</small></button>
-                <button type="button" class="chat-channel-btn" data-chat-room="desarrollo"><span>#desarrollo</span><small>Fennec Devos</small></button>
-                <button type="button" class="chat-channel-btn" data-chat-room="juegos"><span>#offtopic</span><small>Charla libre</small></button>
+            </div>
+            <p id="chatServerSubline" class="dc-server-subline">Salas públicas de Fennec</p>
+            <div class="dc-channel-scroll">
+              <div class="dc-cat-head">
+                <span id="chatChannelCategory">Salas públicas</span>
+                <button id="chatAddChannelBtn" type="button" class="dc-cat-add" title="Crear canal" aria-label="Crear canal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
               </div>
+              <div id="chatChannelList" class="chat-channel-list dc-channel-list" role="tablist" aria-label="Canales"></div>
               <form id="chatCustomRoomForm" class="chat-room-form">
-                <input id="chatCustomRoomInput" type="text" maxlength="36" placeholder="Otra sala (ej. equipo)" aria-label="Nombre de sala personalizada">
+                <input id="chatCustomRoomInput" type="text" maxlength="32" placeholder="Otra sala pública" aria-label="Nombre de sala pública">
                 <button type="submit" class="secondary-button chat-mini-btn">Ir</button>
               </form>
-            </section>
-
-            <section class="chat-card chat-transport-card">
-              <div class="chat-transport-tabs" role="tablist" aria-label="Modo de transporte">
-                <button type="button" class="chat-transport-tab active" data-chat-tab="supabase" role="tab" aria-selected="true">Supabase Cloud</button>
-                <button type="button" class="chat-transport-tab" data-chat-tab="lan" role="tab" aria-selected="false">LAN Sockets</button>
-                <button type="button" class="chat-transport-tab" data-chat-tab="webrtc" role="tab" aria-selected="false">WebRTC P2P</button>
-              </div>
-
-              <div class="chat-transport-panel" data-chat-tabpanel="supabase">
-                <div class="chat-card-head">
-                  <h2>Supabase Realtime + Storage</h2>
-                  <button id="chatCopySupabaseSqlBtn" type="button" class="secondary-button chat-mini-btn">Copiar SQL</button>
-                </div>
-                <p>Conecta tu proyecto Supabase usando la <strong>URL</strong> y clave pública (<strong>Publishable / anon key</strong>) para chat persistente y subida de imágenes y vídeos.</p>
-                <div class="chat-supa-form">
-                  <label>Project URL
-                    <input id="chatSupabaseUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://tuproyecto.supabase.co">
-                  </label>
-                  <label>Publishable / Anon Key (pública)
-                    <input id="chatSupabaseKey" type="text" autocomplete="off" spellcheck="false" placeholder="sb_publishable_... o eyJhbGciOi...">
-                  </label>
-                  <label class="chat-check-row">
-                    <input id="chatSupabaseUseAuth0" type="checkbox" checked>
-                    <span>Enviar token JWT de Auth0 a Supabase cuando haya sesión (Third-Party Auth)</span>
-                  </label>
-                  <div class="chat-btn-row">
-                    <button id="chatSupabaseConnectBtn" type="button" class="primary-button">Conectar Supabase</button>
-                    <button id="chatSupabaseDisconnectBtn" type="button" class="secondary-button" hidden>Desconectar</button>
-                  </div>
-                </div>
-                <p id="chatSupabaseSchemaNote" class="chat-inline-note">Pulsa <b>Copiar SQL</b> y ejecútalo en Supabase SQL Editor para crear <code>public.fennec_messages</code> y el bucket <code>fennec-chat-media</code>.</p>
-                <div class="chat-presence-box">
-                  <div class="chat-card-head">
-                    <h3>En línea en la sala</h3>
-                    <span id="chatPresenceCount" class="chat-mini-pill">0</span>
-                  </div>
-                  <div id="chatPresenceList" class="chat-presence-list">
-                    <p class="chat-empty">Conecta Supabase para ver quién está activo en tiempo real.</p>
-                  </div>
-                </div>
-              </div>
-
-              <div class="chat-transport-panel" data-chat-tabpanel="lan" hidden>
-                <label class="chat-beacon-toggle">
-                  <input id="chatLanBeaconToggle" type="checkbox" checked>
-                  <span>Anunciar en Wi-Fi / LAN (UDP <code>239.255.70.69:45870</code>)</span>
-                </label>
-                <div class="chat-ds-subblock">
-                  <div class="chat-card-head">
-                    <h3>Radar LAN (UDPSocket)</h3>
-                    <button id="chatScanLanBtn" class="secondary-button chat-mini-btn" type="button">Escanear</button>
-                  </div>
-                  <div id="chatLanPeersList" class="chat-lan-list">
-                    <p class="chat-empty">Buscando salas de Fennec en la red local…</p>
-                  </div>
-                </div>
-                <div class="chat-ds-subblock">
-                  <div class="chat-card-head">
-                    <h3>Alojar Sala TCP</h3>
-                    <span id="chatServerStatePill" class="chat-mini-pill">Inactivo</span>
-                  </div>
-                  <div class="chat-inline-fields">
-                    <label>Puerto TCP<input id="chatServerPort" type="number" min="1024" max="65535" value="45871"></label>
-                    <button id="chatToggleServerBtn" class="primary-button" type="button">Iniciar sala TCP</button>
-                  </div>
-                  <div id="chatServerEndpointRow" class="chat-endpoint-box" hidden>
-                    <code id="chatServerEndpoint">0.0.0.0:45871</code>
-                    <button id="chatCopyEndpointBtn" class="secondary-button chat-mini-btn" type="button">Copiar</button>
-                  </div>
-                </div>
-                <div class="chat-ds-subblock">
-                  <h3>Unirse por IP Directa</h3>
-                  <div class="chat-connect-row">
-                    <input id="chatConnectHost" type="text" placeholder="Ej. 192.168.1.42" aria-label="Dirección IP o host">
-                    <input id="chatConnectPort" type="number" min="1" max="65535" value="45871" aria-label="Puerto TCP">
-                    <button id="chatConnectTcpBtn" class="primary-button" type="button">Conectar</button>
-                  </div>
-                </div>
-                <div class="chat-ds-subblock">
-                  <div class="chat-card-head">
-                    <h3>Conexiones LAN / P2P</h3>
-                    <span id="chatPeerCountBadge" class="chat-mini-pill">0</span>
-                  </div>
-                  <div id="chatPeerList" class="chat-peer-list"><p class="chat-empty">Todavía no hay conexiones.</p></div>
-                </div>
-              </div>
-
-              <div class="chat-transport-panel" data-chat-tabpanel="webrtc" hidden>
-                <div class="chat-webrtc-body">
-                  <section class="chat-subcard">
-                    <h3>1. Crear invitación</h3>
-                    <button id="createChatInvite" class="primary-button" type="button">Crear código de invitación</button>
-                    <textarea id="chatInviteCode" class="chat-code" readonly aria-label="Código de invitación generado" placeholder="El código aparecerá aquí"></textarea>
-                    <button id="copyChatInvite" class="secondary-button" type="button">Copiar invitación</button>
-                  </section>
-                  <section class="chat-subcard">
-                    <h3>2. Aceptar invitación</h3>
-                    <textarea id="chatIncomingInvite" class="chat-code" aria-label="Invitación recibida" placeholder="Pega el código de invitación"></textarea>
-                    <button id="acceptChatInvite" class="primary-button" type="button">Crear respuesta</button>
-                    <textarea id="chatAnswerCode" class="chat-code" readonly aria-label="Respuesta generada" placeholder="La respuesta aparecerá aquí"></textarea>
-                    <button id="copyChatAnswer" class="secondary-button" type="button">Copiar respuesta</button>
-                  </section>
-                  <section class="chat-subcard chat-answer-card">
-                    <h3>3. Completar conexión</h3>
-                    <textarea id="chatIncomingAnswer" class="chat-code" aria-label="Respuesta recibida" placeholder="Pega el código de respuesta"></textarea>
-                    <button id="completeChatConnection" class="primary-button" type="button">Conectar WebRTC</button>
-                  </section>
-                </div>
-              </div>
-            </section>
+            </div>
+            <div class="dc-user-panel">
+              <span id="chatUserPanelAvatar" class="chat-avatar chat-avatar-sm">F</span>
+              <div class="dc-user-copy"><b id="chatUserPanelName">Invitado</b><small id="chatUserPanelStatus">Sin sesión</small></div>
+              <button id="chatOpenConnectionBtn" type="button" class="dc-icon-btn" title="Conexión y ajustes" aria-label="Conexión y ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+              <button id="chatLogoutBtn" type="button" class="dc-icon-btn" title="Cerrar sesión" aria-label="Cerrar sesión"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button>
+            </div>
           </aside>
 
           <section id="chatStageDropArea" class="chat-card chat-stage-card">
@@ -563,6 +468,42 @@
             </form>
             <p id="chatStatus" class="chat-status" role="status" aria-live="polite">Listo para chatear: conecta Supabase para historial y Storage en la nube o usa Direct Sockets en LAN.</p>
           </section>
+
+          <aside class="dc-member-col" aria-label="Miembros">
+            <div class="dc-cat-head"><span>Miembros — <b id="chatMemberCount">0</b></span></div>
+            <div id="chatMemberList" class="dc-member-list"></div>
+          </aside>
+        </div>
+
+        <div id="chatAuthGate" class="chat-auth-gate" hidden>
+          <div class="chat-auth-card" role="dialog" aria-modal="false" aria-labelledby="chatAuthTitle">
+            <img class="chat-auth-logo" src="/icon.png" alt="" aria-hidden="true">
+            <h2 id="chatAuthTitle">¡Hola de nuevo!</h2>
+            <p id="chatAuthLead" class="chat-auth-lead">Entra con tu cuenta Fennec (Devos) para chatear en tus servidores.</p>
+            <div class="chat-auth-tabs" role="tablist">
+              <button type="button" class="active" data-auth-mode="login" role="tab" aria-selected="true">Iniciar sesión</button>
+              <button type="button" data-auth-mode="signup" role="tab" aria-selected="false">Crear cuenta</button>
+            </div>
+            <form id="chatAuthForm" class="chat-auth-form">
+              <label id="chatAuthNameRow" hidden><span>Nombre visible</span><input id="chatAuthName" type="text" maxlength="32" autocomplete="nickname" placeholder="Ej. Luna"></label>
+              <label><span>Correo electrónico</span><input id="chatAuthEmail" type="email" autocomplete="email" required placeholder="tu@correo.com"></label>
+              <label><span>Contraseña</span><input id="chatAuthPassword" type="password" minlength="6" autocomplete="current-password" required placeholder="Mínimo 6 caracteres"></label>
+              <button id="chatAuthSubmit" type="submit" class="primary-button">Entrar</button>
+            </form>
+            <p id="chatAuthMessage" class="chat-auth-msg" role="status" aria-live="polite"></p>
+            <div class="chat-auth-divider"><span>o</span></div>
+            <div class="chat-auth-alt">
+              <button id="chatAuthGuestBtn" type="button" class="secondary-button">Entrar como invitado</button>
+              <button id="chatAuthAuth0Btn" type="button" class="secondary-button" hidden>Continuar con Auth0</button>
+            </div>
+            <details id="chatAuthServerDetails" class="chat-auth-server">
+              <summary>Servidor Fennec Cloud (Supabase)</summary>
+              <p id="chatAuthServerNote">Pega la URL y la clave pública de tu proyecto una sola vez. Quien publique Fennec puede dejarlas fijas en <code>fennec-cloud.json</code> y nadie tendrá que tocar esto.</p>
+              <label><span>Project URL</span><input id="chatAuthSupaUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://tuproyecto.supabase.co"></label>
+              <label><span>Publishable / Anon key</span><input id="chatAuthSupaKey" type="text" autocomplete="off" spellcheck="false" placeholder="sb_publishable_..."></label>
+              <button id="chatAuthSupaSave" type="button" class="secondary-button">Guardar servidor</button>
+            </details>
+          </div>
         </div>
       </div>
     </section>
@@ -1864,6 +1805,169 @@
         </div>
       </form>
     </details>
+  </dialog>
+  <dialog id="chatConnectionDialog" class="panel-dialog chat-connection-dialog" aria-labelledby="chatConnectionTitle">
+    <div class="dialog-head"><div><span class="eyebrow">FENNEC CHAT</span><h2 id="chatConnectionTitle">Conexión y red</h2></div><button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="chat-connection-body">
+      <section class="chat-card chat-identity-card">
+        <div class="chat-card-head">
+          <h2>Tu identidad en sala</h2>
+          <button id="chatOpenDevosBtn" type="button" class="secondary-button chat-mini-btn">Auth0 / Devos</button>
+        </div>
+        <label class="chat-name-field">Nombre visible en el chat
+          <input id="chatDisplayName" maxlength="32" autocomplete="nickname" placeholder="Ej. Luna">
+        </label>
+      </section>
+      <section class="chat-card chat-transport-card">
+        <div class="chat-transport-tabs" role="tablist" aria-label="Modo de transporte">
+          <button type="button" class="chat-transport-tab active" data-chat-tab="supabase" role="tab" aria-selected="true">Supabase Cloud</button>
+          <button type="button" class="chat-transport-tab" data-chat-tab="lan" role="tab" aria-selected="false">LAN Sockets</button>
+          <button type="button" class="chat-transport-tab" data-chat-tab="webrtc" role="tab" aria-selected="false">WebRTC P2P</button>
+        </div>
+
+        <div class="chat-transport-panel" data-chat-tabpanel="supabase">
+          <div class="chat-card-head">
+            <h2>Supabase Realtime + Storage</h2>
+            <button id="chatCopySupabaseSqlBtn" type="button" class="secondary-button chat-mini-btn">Copiar SQL</button>
+          </div>
+          <p>Conecta tu proyecto Supabase usando la <strong>URL</strong> y clave pública (<strong>Publishable / anon key</strong>) para chat persistente y subida de imágenes y vídeos.</p>
+          <div class="chat-supa-form">
+            <label>Project URL
+              <input id="chatSupabaseUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://tuproyecto.supabase.co">
+            </label>
+            <label>Publishable / Anon Key (pública)
+              <input id="chatSupabaseKey" type="text" autocomplete="off" spellcheck="false" placeholder="sb_publishable_... o eyJhbGciOi...">
+            </label>
+            <label class="chat-check-row">
+              <input id="chatSupabaseUseAuth0" type="checkbox" checked>
+              <span>Enviar token JWT de Auth0 a Supabase cuando haya sesión (Third-Party Auth)</span>
+            </label>
+            <div class="chat-btn-row">
+              <button id="chatSupabaseConnectBtn" type="button" class="primary-button">Conectar Supabase</button>
+              <button id="chatSupabaseDisconnectBtn" type="button" class="secondary-button" hidden>Desconectar</button>
+            </div>
+          </div>
+          <p id="chatSupabaseSchemaNote" class="chat-inline-note">Pulsa <b>Copiar SQL</b> y ejecútalo en Supabase SQL Editor para crear <code>public.fennec_messages</code> y el bucket <code>fennec-chat-media</code>.</p>
+          <div class="chat-presence-box">
+            <div class="chat-card-head">
+              <h3>En línea en la sala</h3>
+              <span id="chatPresenceCount" class="chat-mini-pill">0</span>
+            </div>
+            <div id="chatPresenceList" class="chat-presence-list">
+              <p class="chat-empty">Conecta Supabase para ver quién está activo en tiempo real.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="chat-transport-panel" data-chat-tabpanel="lan" hidden>
+          <label class="chat-beacon-toggle">
+            <input id="chatLanBeaconToggle" type="checkbox" checked>
+            <span>Anunciar en Wi-Fi / LAN (UDP <code>239.255.70.69:45870</code>)</span>
+          </label>
+          <div class="chat-ds-subblock">
+            <div class="chat-card-head">
+              <h3>Radar LAN (UDPSocket)</h3>
+              <button id="chatScanLanBtn" class="secondary-button chat-mini-btn" type="button">Escanear</button>
+            </div>
+            <div id="chatLanPeersList" class="chat-lan-list">
+              <p class="chat-empty">Buscando salas de Fennec en la red local…</p>
+            </div>
+          </div>
+          <div class="chat-ds-subblock">
+            <div class="chat-card-head">
+              <h3>Alojar Sala TCP</h3>
+              <span id="chatServerStatePill" class="chat-mini-pill">Inactivo</span>
+            </div>
+            <div class="chat-inline-fields">
+              <label>Puerto TCP<input id="chatServerPort" type="number" min="1024" max="65535" value="45871"></label>
+              <button id="chatToggleServerBtn" class="primary-button" type="button">Iniciar sala TCP</button>
+            </div>
+            <div id="chatServerEndpointRow" class="chat-endpoint-box" hidden>
+              <code id="chatServerEndpoint">0.0.0.0:45871</code>
+              <button id="chatCopyEndpointBtn" class="secondary-button chat-mini-btn" type="button">Copiar</button>
+            </div>
+          </div>
+          <div class="chat-ds-subblock">
+            <h3>Unirse por IP Directa</h3>
+            <div class="chat-connect-row">
+              <input id="chatConnectHost" type="text" placeholder="Ej. 192.168.1.42" aria-label="Dirección IP o host">
+              <input id="chatConnectPort" type="number" min="1" max="65535" value="45871" aria-label="Puerto TCP">
+              <button id="chatConnectTcpBtn" class="primary-button" type="button">Conectar</button>
+            </div>
+          </div>
+          <div class="chat-ds-subblock">
+            <div class="chat-card-head">
+              <h3>Conexiones LAN / P2P</h3>
+              <span id="chatPeerCountBadge" class="chat-mini-pill">0</span>
+            </div>
+            <div id="chatPeerList" class="chat-peer-list"><p class="chat-empty">Todavía no hay conexiones.</p></div>
+          </div>
+        </div>
+
+        <div class="chat-transport-panel" data-chat-tabpanel="webrtc" hidden>
+          <div class="chat-webrtc-body">
+            <section class="chat-subcard">
+              <h3>1. Crear invitación</h3>
+              <button id="createChatInvite" class="primary-button" type="button">Crear código de invitación</button>
+              <textarea id="chatInviteCode" class="chat-code" readonly aria-label="Código de invitación generado" placeholder="El código aparecerá aquí"></textarea>
+              <button id="copyChatInvite" class="secondary-button" type="button">Copiar invitación</button>
+            </section>
+            <section class="chat-subcard">
+              <h3>2. Aceptar invitación</h3>
+              <textarea id="chatIncomingInvite" class="chat-code" aria-label="Invitación recibida" placeholder="Pega el código de invitación"></textarea>
+              <button id="acceptChatInvite" class="primary-button" type="button">Crear respuesta</button>
+              <textarea id="chatAnswerCode" class="chat-code" readonly aria-label="Respuesta generada" placeholder="La respuesta aparecerá aquí"></textarea>
+              <button id="copyChatAnswer" class="secondary-button" type="button">Copiar respuesta</button>
+            </section>
+            <section class="chat-subcard chat-answer-card">
+              <h3>3. Completar conexión</h3>
+              <textarea id="chatIncomingAnswer" class="chat-code" aria-label="Respuesta recibida" placeholder="Pega el código de respuesta"></textarea>
+              <button id="completeChatConnection" class="primary-button" type="button">Conectar WebRTC</button>
+            </section>
+          </div>
+        </div>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="chatServerDialog" class="panel-dialog dc-dialog" aria-labelledby="chatServerDialogTitle">
+    <div class="dialog-head"><div><span class="eyebrow">SERVIDORES</span><h2 id="chatServerDialogTitle">Crea tu servidor</h2></div><button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <p class="dialog-copy">Tu servidor es donde tú y tus amigos pasáis el rato. Dale nombre e icono; empieza con #general y #multimedia.</p>
+    <form id="chatServerForm" class="dc-form">
+      <div class="dc-server-preview"><span id="chatServerPreviewIcon" class="dc-server-btn dc-preview-icon">🦊</span><b id="chatServerPreviewName">Mi servidor</b></div>
+      <label><span>Nombre del servidor</span><input id="chatServerNameInput" type="text" maxlength="48" required placeholder="Ej. Los Devos de Tartita"></label>
+      <div class="dc-field"><span>Icono</span><div class="dc-emoji-grid"><button type="button" class="dc-emoji-choice" data-server-emoji="🦊">🦊</button><button type="button" class="dc-emoji-choice" data-server-emoji="🚀">🚀</button><button type="button" class="dc-emoji-choice" data-server-emoji="🎮">🎮</button><button type="button" class="dc-emoji-choice" data-server-emoji="🎨">🎨</button><button type="button" class="dc-emoji-choice" data-server-emoji="📚">📚</button><button type="button" class="dc-emoji-choice" data-server-emoji="💻">💻</button><button type="button" class="dc-emoji-choice" data-server-emoji="🎵">🎵</button><button type="button" class="dc-emoji-choice" data-server-emoji="⚽">⚽</button><button type="button" class="dc-emoji-choice" data-server-emoji="🌙">🌙</button><button type="button" class="dc-emoji-choice" data-server-emoji="🔥">🔥</button><button type="button" class="dc-emoji-choice" data-server-emoji="🍕">🍕</button><button type="button" class="dc-emoji-choice" data-server-emoji="⭐">⭐</button></div></div>
+      <label class="dc-color-row"><span>Color</span><input id="chatServerColorInput" type="color" value="#7c6cff"></label>
+      <fieldset class="dc-kind-row">
+        <legend>¿Dónde se guarda?</legend>
+        <label><input type="radio" name="chatServerKind" value="cloud" checked><span><b>Nube (Fennec Cloud)</b><small>Con código de invitación para cualquiera, historial y fotos/vídeos.</small></span></label>
+        <label><input type="radio" name="chatServerKind" value="local"><span><b>Local / LAN</b><small>Sin cuenta: en este dispositivo y en tu red local.</small></span></label>
+      </fieldset>
+      <p id="chatServerFormMsg" class="chat-auth-msg" role="status"></p>
+      <div class="dc-form-actions"><button type="button" class="secondary-button" data-close>Cancelar</button><button id="chatServerCreateSubmit" type="submit" class="primary-button">Crear servidor</button></div>
+    </form>
+  </dialog>
+  <dialog id="chatJoinDialog" class="panel-dialog dc-dialog" aria-labelledby="chatJoinDialogTitle">
+    <div class="dialog-head"><div><span class="eyebrow">SERVIDORES</span><h2 id="chatJoinDialogTitle">Unirse a un servidor</h2></div><button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <p class="dialog-copy">Pega el código de invitación que te han pasado (ej. <code>K7Q2M9XA</code> o un código local <code>FNL-…</code>).</p>
+    <form id="chatJoinForm" class="dc-form">
+      <label><span>Código de invitación</span><input id="chatJoinCodeInput" type="text" maxlength="4000" required autocomplete="off" spellcheck="false" placeholder="K7Q2M9XA"></label>
+      <p id="chatJoinFormMsg" class="chat-auth-msg" role="status"></p>
+      <div class="dc-form-actions"><button type="button" class="secondary-button" data-close>Cancelar</button><button type="submit" class="primary-button">Unirse</button></div>
+    </form>
+  </dialog>
+  <dialog id="chatChannelDialog" class="panel-dialog dc-dialog" aria-labelledby="chatChannelDialogTitle">
+    <div class="dialog-head"><div><span class="eyebrow">CANALES</span><h2 id="chatChannelDialogTitle">Crear canal</h2></div><button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <form id="chatChannelForm" class="dc-form">
+      <label><span>Nombre del canal</span><div class="dc-hash-input"><b>#</b><input id="chatChannelNameInput" type="text" maxlength="32" required autocomplete="off" spellcheck="false" placeholder="nuevo-canal"></div></label>
+      <label><span>Tema (opcional)</span><input id="chatChannelTopicInput" type="text" maxlength="120" placeholder="¿De qué se habla aquí?"></label>
+      <p id="chatChannelFormMsg" class="chat-auth-msg" role="status"></p>
+      <div class="dc-form-actions"><button type="button" class="secondary-button" data-close>Cancelar</button><button type="submit" class="primary-button">Crear canal</button></div>
+    </form>
+  </dialog>
+  <dialog id="chatInviteDialog" class="panel-dialog dc-dialog" aria-labelledby="chatInviteDialogTitle">
+    <div class="dialog-head"><div><span class="eyebrow">INVITAR</span><h2 id="chatInviteDialogTitle">Invita a tus amigos</h2></div><button class="close" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <p id="chatInviteDialogCopy" class="dialog-copy">Comparte este código. Quien lo pegue en «Unirse a un servidor» entrará directamente.</p>
+    <div class="dc-invite-box"><code id="chatInviteCodeValue">--------</code><button id="chatInviteCopyBtn" type="button" class="primary-button">Copiar</button></div>
   </dialog>
   <dialog id="chatMediaLightboxDialog" class="panel-dialog chat-lightbox-dialog" aria-labelledby="chatLightboxCaption">
     <div class="dialog-head">
