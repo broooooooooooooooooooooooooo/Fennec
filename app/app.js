@@ -1,7 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-const APP_VERSION = '1.3.0.1';
+const APP_VERSION = '1.3.1.1';
 const APP_CODENAME = 'Beta';
 const BUILD_UPDATE_CHANNEL = 'beta';
 const FENDEV_VERSION = '1.4.0';
@@ -4137,7 +4137,7 @@ const EXTENSION_STORE_CATALOG = [
     tag: 'Privacidad',
     name: 'uClean Ad & Banner Blocker',
     description: 'Oculta contenedores publicitarios, anuncios patrocinados y avisos molestos en tiempo real.',
-    hide: ['.advertisement', '[class*="advertisement" i]', '[id*="ad-container" i]', 'iframe[src*="doubleclick" i]', 'iframe[src*="googlesyndication" i]', 'iframe[src*="adservice" i]', 'ins.adsbygoogle', '.adsbygoogle', '[id^="div-gpt-ad" i]', '[id^="google_ads" i]', '[class*="ad-banner" i]', '[class*="ad-slot" i]', '[class*="ad-wrapper" i]', '[class*="ad-unit" i]', '[data-ad]', '[data-ad-slot]', '[data-ad-unit]', '[data-testid*="ad-" i]', '[data-testid*="sponsor" i]', '[class*="sponsor" i]', '[aria-label*="advertisement" i]', '[aria-label*="publicidad" i]', '[class*="taboola" i]', '[class*="outbrain" i]']
+    hide: SAFE_ADBLOCK_HIDE_SELECTORS
   },
   {
     id: 'dark-reader-pro',
@@ -18019,4 +18019,3 @@ if (localStorage.getItem('fennecSetupCompleted') !== '1' && !hadSavedDataAtBoot)
   try { localStorage.setItem('fennecSetupCompleted', '1'); } catch {}
 }
 window.addEventListener('pagehide', saveSession);
-
